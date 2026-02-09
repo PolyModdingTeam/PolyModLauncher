@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace PolyModLauncher;
 
@@ -7,20 +8,21 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        System.Console.WriteLine("--- CONSOLE INITIALIZED ---");
     }
 
-    private void OnMainMenuClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void OnPlayCategoryClick(object sender, RoutedEventArgs e)
     {
-        System.Diagnostics.Debug.WriteLine("Main Menu clicked");
+        MainContentArea.Content = new PlayView();
     }
 
-    private void OnCatalogueClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void OnModsCategoryClick(object sender, RoutedEventArgs e)
     {
-        System.Diagnostics.Debug.WriteLine("Catalogue clicked");
+        MainContentArea.Content = new ModsView();
     }
 
-    private void OnSettingsClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void OnSettingsCategoryClick(object sender, RoutedEventArgs e)
     {
-        System.Diagnostics.Debug.WriteLine("Settings clicked");
+        MainContentArea.Content = new SettingsView();
     }
 }
