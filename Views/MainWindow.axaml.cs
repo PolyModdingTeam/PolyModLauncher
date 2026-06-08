@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using PolyModLauncher.Models;
 using PolyModLauncher.Services;
 using Avalonia.Controls.Primitives;
+using System.Text.Json;
+using System;
 
 namespace PolyModLauncher.Views;
 
@@ -316,7 +318,13 @@ public partial class MainWindow : Window
             Background = CreateGradientBackground(category)
         };
 
-        var mainPanel = new StackPanel { Spacing = 24 };
+        var mainPanel = new WrapPanel
+        {
+            HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+            Margin = new Thickness(20),
+            // This ensures items flow left-to-right and wrap down to the next row
+            Orientation = Avalonia.Layout.Orientation.Horizontal 
+        };
 
         var contentWrapper = new Border
         {
@@ -360,41 +368,148 @@ public partial class MainWindow : Window
         };
     }
 
-    private async Task FetchAndUpdateModernContent(StackPanel mainPanel, Category category, TextBlock loadingText)
+    private async Task FetchAndUpdateModernContent(WrapPanel panel, Category category, TextBlock loadingText)
     {
         var data = await apiClient.GetFromEndpointAsync(category.ApiEndpoint!);
-        mainPanel.Children.Remove(loadingText);
-        mainPanel.Children.Add(CreateModDataCard(data));
+
+        if (data == null) return;
+
+        ModPayload? result = null;
+        try
+        {
+            result = JsonSerializer.Deserialize<ModPayload>(data);
+        }
+        catch (JsonException ex)
+        {
+            Console.WriteLine($"Failed to parse payload: {ex.Message}");
+        }
+
+        if (result == null) return;
+
+        panel.Children.Remove(loadingText);
+
+        foreach (Mod mod in result.Mods)
+        {
+            // Add the visual card layout directly to the wrap panel
+            panel.Children.Add(CreateModDataCard(mod));
+        }
     }
 
-    private Control CreateModDataCard(string data)
+    private Control CreateModDataCard(Mod mod)
     {
+        // 1. Main Outer Card container
         var card = new Border
         {
-            Background = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
-                GradientStops = new GradientStops
-                {
-                    new GradientStop(Color.Parse("#1f2937"), 0),
-                    new GradientStop(Color.Parse("#111827"), 1)
-                }
-            },
-            CornerRadius = new(16),
-            Padding = new(24),
-            BorderThickness = new(1),
-            BorderBrush = new SolidColorBrush(Color.Parse("#374151"))
+            Width = 280,
+            Height = 360,
+            Margin = new Thickness(10),
+            Background = new SolidColorBrush(Color.Parse("#1e222b")), // Deep dark background
+            CornerRadius = new CornerRadius(12),
+            ClipToBounds = true, // Ensures image corners respect Border's CornerRadius
+            BorderThickness = new Thickness(1),
+            BorderBrush = new SolidColorBrush(Color.Parse("#2d323f"))
         };
 
-        card.Child = new TextBlock
+        // 2. Vertical layout stack inside the card
+        var contentStack = new StackPanel();
+
+        // 3. Mod Image Placeholder / Loader
+        var imageBorder = new Border
         {
-            Text = data,
-            FontSize = 13,
-            Foreground = new SolidColorBrush(textSecondary),
-            TextWrapping = TextWrapping.Wrap,
-            FontFamily = "Courier New"
+            Height = 160,
+            Background = new SolidColorBrush(Color.Parse("#161920")),
+            Child = new Image
+            {
+                Stretch = Avalonia.Media.Stretch.UniformToFill,
+                // Source = LoadBitmapFromUrl(mod.PreviewUrl) // You'll implement image loading here
+            }
         };
+        contentStack.Children.Add(imageBorder);
+
+        // 4. Content Text Container (Adds inner padding below the image)
+        var textPaddingContainer = new Border
+        {
+            Padding = new Thickness(16)
+        };
+
+        var textStack = new StackPanel();
+
+        // Row: Name and Rating Stars
+        var headerGrid = new Grid();
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Star));
+        headerGrid.ColumnDefinitions.Add(new ColumnDefinition(GridLength.Auto));
+
+        var titleText = new TextBlock
+        {
+            Text = mod.Name,
+            FontSize = 16,
+            FontWeight = Avalonia.Media.FontWeight.Bold,
+            Foreground = Brushes.White,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        };
+        Grid.SetColumn(titleText, 0);
+        headerGrid.Children.Add(titleText);
+
+        // Hardcoded simple star rating example from your payload average
+        var ratingText = new TextBlock
+        {
+            Text = "★ 5", 
+            FontSize = 14,
+            Foreground = new SolidColorBrush(Color.Parse("#fbbf24")), // Gold color
+            FontWeight = Avalonia.Media.FontWeight.Bold,
+            Margin = new Thickness(5, 0, 0, 0)
+        };
+        Grid.SetColumn(ratingText, 1);
+        headerGrid.Children.Add(ratingText);
+        
+        textStack.Children.Add(headerGrid);
+
+        // Author Text
+        var authorText = new TextBlock
+        {
+            Text = mod.OwnerId,
+            FontSize = 12,
+            Foreground = new SolidColorBrush(Color.Parse("#9ca3af")),
+            Margin = new Thickness(0, 4, 0, 12)
+        };
+        textStack.Children.Add(authorText);
+
+        // Description Text
+        var descText = new TextBlock
+        {
+            Text = mod.Description,
+            FontSize = 13,
+            Foreground = new SolidColorBrush(Color.Parse("#d1d5db")),
+            TextWrapping = TextWrapping.Wrap,
+            Height = 60, // Limit height to prevent text overflow
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 0, 0, 12)
+        };
+        textStack.Children.Add(descText);
+
+        // Category Tag Pill
+        if (mod.Tags.Count > 0)
+        {
+            var activeTag = mod.Tags[0];
+            var tagPill = new Border
+            {
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Background = new SolidColorBrush(Color.Parse(activeTag.Color ?? "#f48f14")),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(10, 4)
+            };
+            tagPill.Child = new TextBlock
+            {
+                Text = activeTag.Name,
+                FontSize = 11,
+                FontWeight = Avalonia.Media.FontWeight.SemiBold,
+                Foreground = Brushes.White
+            };
+            textStack.Children.Add(tagPill);
+        }
+        textPaddingContainer.Child = textStack;
+        contentStack.Children.Add(textPaddingContainer);
+        card.Child = contentStack;
 
         return card;
     }
@@ -452,43 +567,6 @@ public partial class MainWindow : Window
 
         welcomeCard.Child = welcomeContent;
         panel.Children.Add(welcomeCard);
-
-        // Quick actions
-        panel.Children.Add(new TextBlock
-        {
-            Text = "Quick Actions",
-            FontSize = 18,
-            FontWeight = FontWeight.Bold,
-            Foreground = new SolidColorBrush(textPrimary),
-            Margin = new(0, 12, 0, 0)
-        });
-
-        var buttonGrid = new Grid
-        {
-            ColumnDefinitions = new("*,*"),
-            RowDefinitions = new("Auto,Auto"),
-            RowSpacing = 12
-        };
-
-        var buttons = new[] 
-        { 
-            ("Browse Mods", "🧩"), 
-            ("My Account", "👤"),
-            ("Settings", "⚙️"),
-            ("Help", "❓")
-        };
-
-        int idx = 0;
-        foreach (var (text, emoji) in buttons)
-        {
-            var btn = CreateActionButton(emoji + " " + text);
-            buttonGrid.Children.Add(btn);
-            Grid.SetRow(btn, idx / 2);
-            Grid.SetColumn(btn, idx % 2);
-            idx++;
-        }
-
-        panel.Children.Add(buttonGrid);
 
         return panel;
     }
