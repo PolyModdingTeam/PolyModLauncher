@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools"
+          android:installLocation="auto">
+
+	<uses-permission android:name="android.permission.INTERNET" />
+	<!-- BepInEx (via the FusionCore engine) writes to /sdcard/FusionCore/<pkg>. -->
+	<uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+	<!-- Floating log bubble shown over the game (LogOverlay). -->
+	<uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+	<application android:label="PolyMod Launcher" android:icon="@drawable/Icon">
+
+		<!-- Replace the engine AAR's UnityPlayerActivity declaration:
+		     - drop its MAIN/LAUNCHER intent-filter so our Avalonia MainActivity is the
+		       sole launcher (tools:node="replace" discards the AAR's element, including
+		       its intent-filter),
+		     - run it in an isolated ":fusion" process so the game boot (Unity il2cpp +
+		       injected BepInEx CoreCLR) is separated from the Avalonia UI process,
+		     - keep it exported="false"; we start it from our own app via Intent. -->
+		<activity
+			android:name="com.unity3d.player.UnityPlayerActivity"
+			android:process=":fusion"
+			android:exported="false"
+			android:theme="@style/UnityThemeSelector"
+			android:screenOrientation="fullUser"
+			android:launchMode="singleTask"
+			android:configChanges="mcc|mnc|locale|touchscreen|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|fontScale|layoutDirection|density"
+			android:resizeableActivity="false"
+			android:hardwareAccelerated="false"
+			android:windowLayoutInDisplayCutoutMode="shortEdges"
+			tools:node="replace">
+			<meta-data android:name="unityplayer.UnityActivity" android:value="true" />
+			<meta-data android:name="notch_support" android:value="true" />
+		</activity>
+	</application>
+</manifest>

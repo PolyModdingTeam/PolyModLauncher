@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using Avalonia;
+using PolyModLauncher;
 
-namespace PolyModLauncher;
+namespace PolyModLauncher.Desktop;
 
 class Program
 {

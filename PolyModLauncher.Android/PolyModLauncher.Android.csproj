@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ApplicationId>dev.polymod.launcher</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <!-- FusionCore engine ships arm64-v8a native libs only (added in M2). -->
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <!-- Embed managed assemblies in the APK (even in Debug) so it is self-contained and
+         sideloadable via `adb install`. Without this, Debug uses Fast Deployment, which
+         keeps assemblies off the APK and makes a plain install abort at Mono startup. -->
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AndroidResource Include="Icon.png">
+      <Link>Resources\drawable\Icon.png</Link>
+    </AndroidResource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Android" />
+    <PackageReference Include="Xamarin.AndroidX.Core.SplashScreen" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PolyModLauncher.Core\PolyModLauncher.Core.csproj" />
+  </ItemGroup>
+
+  <!-- Embedded FusionCore engine: packages the engine's Java (classes.jar +
+       polytopia-unity-classes.jar), arm64 native libs, and BepInEx/dotnet assets
+       into the APK. Bind="false" skips C#-binding generation for its (obfuscated)
+       Unity player classes — we never call them from C#; the shared UI starts the
+       engine's UnityPlayerActivity by component name via Intent. -->
+  <ItemGroup>
+    <AndroidLibrary Update="libs\fusioncore-engine.aar" Bind="false" />
+  </ItemGroup>
+
+  <!-- Engine runtime dependencies NOT bundled inside the AAR, referenced as local AARs
+       (AndroidMavenLibrary is avoided: its POM/NuGet verification pass crashes under
+       Central Package Management — XAJDV7004). Bind="false": Java-only, called by the
+       engine's own classes, never from C#.
+       - Pine (top.canyie.pine:core:0.3.0): ART method hooking; ships libpine.so.
+       - xdl  (io.github.hexhacking:xdl:2.3.0): native symbol resolution; ships libxdl.so,
+              which the engine AAR deliberately excludes so it is provided here instead.
+       com.android.billingclient / installreferrer are intentionally omitted — the target
+       game's own dex provides those at runtime. Add only if the on-device boot reports a
+       missing Play Billing / Install Referrer class. -->
+  <ItemGroup>
+    <AndroidLibrary Update="libs\pine-core-0.3.0.aar" Bind="false" />
+    <AndroidLibrary Update="libs\xdl-2.3.0.aar" Bind="false" />
+  </ItemGroup>
+</Project>

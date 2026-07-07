@@ -1,0 +1,151 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="800"
+             x:Class="PolyModLauncher.Views.MainView">
+
+    <Panel>
+    <Border>
+        <Border.Background>
+            <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                <GradientStop Color="#0f1c3f" Offset="0" />
+                <GradientStop Color="#0f1419" Offset="1" />
+            </LinearGradientBrush>
+        </Border.Background>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Top"
+                        Spacing="14" Width="340" Margin="0,48,0,32">
+
+                <Border Width="72" Height="72" CornerRadius="16" ClipToBounds="True" HorizontalAlignment="Center">
+                    <Image Source="avares://PolyModLauncher/Assets/polymod.png" Stretch="UniformToFill" />
+                </Border>
+
+                <TextBlock Text="PolyMod Launcher" FontSize="24" FontWeight="Bold"
+                           Foreground="White" HorizontalAlignment="Center" />
+                <TextBlock Text="Launch The Battle of Polytopia with Mods"
+                           FontSize="13" Foreground="#9ca3af" TextWrapping="Wrap"
+                           TextAlignment="Center" HorizontalAlignment="Center" />
+
+                <Button x:Name="LaunchButton" Content="▶  Launch Polytopia"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                        Padding="0,16" Margin="0,8,0,0" FontSize="16" FontWeight="Bold"
+                        Foreground="White" CornerRadius="10" Click="OnLaunchClick">
+                    <Button.Background>
+                        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                            <GradientStop Color="#10b981" Offset="0" />
+                            <GradientStop Color="#059669" Offset="1" />
+                        </LinearGradientBrush>
+                    </Button.Background>
+                </Button>
+
+                <TextBlock x:Name="StatusText" Text="" FontSize="12" Foreground="#9ca3af"
+                           TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
+
+                <Button x:Name="ViewLogsButton" Content="View Logs" HorizontalAlignment="Center"
+                        Padding="16,6" FontSize="12" Foreground="#9ca3af" Background="Transparent"
+                        BorderBrush="#2d323f" BorderThickness="1" CornerRadius="8"
+                        Click="OnViewLogsClick" />
+
+                <Grid x:Name="DebugOverlayRow" ColumnDefinitions="*,Auto">
+                    <TextBlock Text="Debug: floating log over game" FontSize="12" Foreground="#9ca3af"
+                               VerticalAlignment="Center" />
+                    <ToggleSwitch Grid.Column="1" x:Name="DebugOverlaySwitch" OnContent="" OffContent=""
+                                  Margin="0" Padding="0" IsCheckedChanged="OnDebugOverlayToggled" />
+                </Grid>
+
+                <!-- PolyMod plugin (single) -->
+                <Border Height="1" Background="#2d323f" Margin="0,10" />
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="PolyMod" FontSize="18" FontWeight="Bold" Foreground="White"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="SelectPluginButton" Content="Select DLL"
+                            Padding="14,8" FontSize="13" FontWeight="SemiBold" Foreground="White"
+                            CornerRadius="8" Background="#6366f1" Click="OnSelectPluginClick" />
+                </Grid>
+
+                <Border Background="#1a1f2e" CornerRadius="8" Padding="14,10"
+                        BorderThickness="1" BorderBrush="#2d323f">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock x:Name="PluginStatus" Text="Not installed" Foreground="#9ca3af"
+                                   FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                        <Button Grid.Column="1" x:Name="RemovePluginButton" Content="Remove" IsVisible="False"
+                                Padding="10,4" FontSize="12" Foreground="White" CornerRadius="6"
+                                Background="#7f1d1d" Click="OnRemovePluginClick" />
+                    </Grid>
+                </Border>
+
+                <!-- PolyMod content mods (many) -->
+                <Border Height="1" Background="#2d323f" Margin="0,10" />
+
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="PolyMod Mods" FontSize="18" FontWeight="Bold" Foreground="White"
+                               VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="AddModButton" Content="+ Add Mod"
+                            Padding="14,8" FontSize="13" FontWeight="SemiBold" Foreground="White"
+                            CornerRadius="8" Background="#6366f1" Click="OnAddModClick" />
+                </Grid>
+
+                <TextBlock x:Name="ModsStatus" Text="" FontSize="12" Foreground="#9ca3af"
+                           TextWrapping="Wrap" />
+
+                <ItemsControl x:Name="ModsList" x:CompileBindings="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="#1a1f2e" CornerRadius="8" Padding="14,10" Margin="0,0,0,8"
+                                    BorderThickness="1" BorderBrush="#2d323f">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <TextBlock Text="{Binding}" Foreground="White" FontSize="13"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    <Button Grid.Column="1" Content="Remove" Padding="10,4" FontSize="12"
+                                            Foreground="White" CornerRadius="6" Background="#7f1d1d"
+                                            Click="OnRemoveModClick" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </Border>
+
+    <!-- Logs overlay -->
+    <Border x:Name="LogsOverlay" IsVisible="False" Background="#0f1419" Padding="16,40,16,16">
+        <Grid RowDefinitions="Auto,Auto,*">
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+                <TextBlock Text="Logs" FontSize="20" FontWeight="Bold" Foreground="White"
+                           VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="Close" Padding="14,6" FontSize="13"
+                        Foreground="White" CornerRadius="8" Background="#374151"
+                        Click="OnLogsCloseClick" />
+            </Grid>
+
+            <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,0,0,10">
+                <Button x:Name="LogSrcBepInEx" Content="BepInEx" Tag="bepinex" Padding="12,6"
+                        FontSize="12" Foreground="White" CornerRadius="8" Background="#6366f1"
+                        Click="OnLogSourceClick" />
+                <Button x:Name="LogSrcEngine" Content="Engine" Tag="engine" Padding="12,6"
+                        FontSize="12" Foreground="White" CornerRadius="8" Background="#1a1f2e"
+                        Click="OnLogSourceClick" />
+                <Button x:Name="LogSrcLogcat" Content="Logcat" Tag="logcat" Padding="12,6"
+                        FontSize="12" Foreground="White" CornerRadius="8" Background="#1a1f2e"
+                        Click="OnLogSourceClick" />
+                <Button Content="⟳" Padding="10,6" FontSize="12" Foreground="White"
+                        CornerRadius="8" Background="#374151" Click="OnLogRefreshClick" />
+                <Button Content="Copy" Padding="12,6" FontSize="12" Foreground="White"
+                        CornerRadius="8" Background="#374151" Click="OnLogCopyClick" />
+            </StackPanel>
+
+            <Border Grid.Row="2" Background="#1a1f2e" CornerRadius="8"
+                    BorderThickness="1" BorderBrush="#2d323f">
+                <ScrollViewer x:Name="LogScroll" VerticalScrollBarVisibility="Auto">
+                    <SelectableTextBlock x:Name="LogText" FontFamily="monospace" FontSize="11"
+                                         Foreground="#d1d5db" TextWrapping="Wrap" Padding="10" />
+                </ScrollViewer>
+            </Border>
+        </Grid>
+    </Border>
+    </Panel>
+</UserControl>
