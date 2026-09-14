@@ -6,6 +6,9 @@ public sealed class Navigator
 {
     private readonly Stack<IView> _stack = new();
     private ContentControl? _host;
+
+    public event Action<IView>? Navigated;
+
     public void AttachHost(ContentControl host) => _host = host;
     public IView? Current => _stack.Count > 0 ? _stack.Peek() : null;
 
@@ -44,5 +47,6 @@ public sealed class Navigator
 
         _host.Content = view.Build();
         view.OnShown();
+        Navigated?.Invoke(view);
     }
 }

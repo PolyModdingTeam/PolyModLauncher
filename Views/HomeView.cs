@@ -19,27 +19,9 @@ public sealed class HomeView : ViewBase
 
         var subtitle = new TextBlock
         {
-            Text = "Code-first Avalonia, no MVVM, no XAML.",
+            Text = "Welcome!",
             Margin = new Avalonia.Thickness(0, 4, 0, 24),
             Foreground = Avalonia.Media.Brushes.Gray,
-        };
-
-        var openModsButton = new Button
-        {
-            Content = "Browse mods",
-            Padding = new Avalonia.Thickness(16, 8),
-        };
-        openModsButton.Click += (_, _) => Nav.NavigateTo(new ModListView(Nav));
-
-        var logoutButton = new Button
-        {
-            Content = $"Log out ({App.Session.Username})",
-            Padding = new Avalonia.Thickness(16, 8),
-        };
-        logoutButton.Click += (_, _) =>
-        {
-            App.Session.Clear(App.Backend);
-            Nav.Reset(new LoginView(Nav));
         };
 
         var panel = new StackPanel
@@ -51,8 +33,6 @@ public sealed class HomeView : ViewBase
         };
         panel.Children.Add(title);
         panel.Children.Add(subtitle);
-        panel.Children.Add(openModsButton);
-        panel.Children.Add(logoutButton);
 
         return new Panel { Children = { panel } };
     }

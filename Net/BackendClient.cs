@@ -40,15 +40,22 @@ public sealed class BackendClient : IDisposable
 
     public async Task<T?> GetAsync<T>(string path, CancellationToken ct = default)
     {
-        using var response = await _http.GetAsync(Relative(path), ct);
+        using var response = await _http.GetAsync(path, ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
+    }
+
+    public async Task<byte[]> GetBytesAsync(string path, CancellationToken ct = default)
+    {
+        using var response = await _http.GetAsync(path, ct);
+        await ThrowIfFailed(response, ct);
+        return await response.Content.ReadAsByteArrayAsync(ct);
     }
 
     public async Task<TResponse?> PostAsync<TRequest, TResponse>(
         string path, TRequest body, CancellationToken ct = default)
     {
-        using var response = await _http.PostAsJsonAsync(Relative(path), body, ct);
+        using var response = await _http.PostAsJsonAsync(path, body, ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken: ct);
     }
@@ -69,8 +76,6 @@ public sealed class BackendClient : IDisposable
 
         throw new BackendException((int)response.StatusCode, message);
     }
-
-    private static string Relative(string path) => path.TrimStart('/');
 
     public void Dispose() => _http.Dispose();
 }

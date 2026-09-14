@@ -6,7 +6,7 @@ using PolyModLauncher.Net;
 
 namespace PolyModLauncher.Views;
 
-public sealed class LoginView : ViewBase
+public sealed class LoginView : ViewBase, IChromeless
 {
     private readonly TextBox _username = new() { Watermark = "Username", Width = 260 };
     private readonly TextBox _password = new() { Watermark = "Password", PasswordChar = '*', Width = 260 };
