@@ -1,0 +1,11 @@
+namespace PolyModLauncher.Core;
+
+public interface IPlatform
+{
+    string ExecutableFilterName { get; }
+    IReadOnlyList<string> ExecutableExtensions { get; }
+
+    bool IsInstalled(string? executablePath);
+    Task PlayAsync(string executablePath);
+    Task InstallAsync(string executablePath);
+}

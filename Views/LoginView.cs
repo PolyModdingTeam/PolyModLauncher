@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -28,6 +29,14 @@ public sealed class LoginView : ViewBase, IChromeless
         };
         createAccountLink.Click += (_, _) => Nav.NavigateTo(new RegisterView(Nav));
 
+        var logo = new Image
+        {
+            Source = Assets.LoadBitmap("logo.png"),
+            Width = 256,
+            Height = 256,
+            Margin = new Thickness(0, 0, 0, 12),
+        };
+
         var panel = new StackPanel
         {
             Orientation = Orientation.Vertical,
@@ -36,7 +45,8 @@ public sealed class LoginView : ViewBase, IChromeless
             Spacing = 10,
             Children =
             {
-                new TextBlock { Text = "PolyModLauncher", FontSize = 26, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center },
+                logo,
+                new TextBlock { Text = "PolyMod Launcher", FontSize = 26, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center },
                 _username,
                 _password,
                 _rememberMe,

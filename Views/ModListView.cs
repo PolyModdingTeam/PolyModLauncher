@@ -122,7 +122,6 @@ public sealed class ModListView : ViewBase
 
     private static async void LoadThumbnail(Image target, string? previewUrl)
     {
-        Console.WriteLine(previewUrl);
         if (string.IsNullOrWhiteSpace(previewUrl)) return;
 
         try

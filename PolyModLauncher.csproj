@@ -15,4 +15,18 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.1" />
   </ItemGroup>
 
+<ItemGroup>
+  <AvaloniaResource Include="Assets\**" />
+</ItemGroup>
+
+<ItemGroup>
+  <EmbeddedResource Update="Assets\Strings.resx">
+    <Generator>PublicResXFileCodeGenerator</Generator>
+    <LastGenOutput>Strings.Designer.cs</LastGenOutput>
+  </EmbeddedResource>
+  <EmbeddedResource Update="Assets\Strings.*.resx">
+    <DependentUpon>Strings.resx</DependentUpon>
+  </EmbeddedResource>
+</ItemGroup>
+
 </Project>
