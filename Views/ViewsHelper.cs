@@ -3,6 +3,9 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using System.Collections.Concurrent;
+using System.Security.Cryptography;
+using System.Text;
 using PolyModLauncher.Core;
 using PolyModLauncher.Net;
 
@@ -10,6 +13,11 @@ namespace PolyModLauncher.Views;
 
 public static class ViewsHelper
 {
+    private static readonly string ImageCacheDirectory = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "PolyModLauncher", "images");
+    private static readonly ConcurrentDictionary<string, Task<byte[]?>> ImageRequests = new();
+
     public static Border CreateCard(IEnumerable<Control> children, double width = double.NaN)
     {
         StackPanel content = new()
@@ -83,7 +91,9 @@ public static class ViewsHelper
 
         try
         {
-            byte[] bytes = await App.Backend.GetBytesAsync(url);
+            byte[]? bytes = await ImageRequests.GetOrAdd(url, LoadImageAsync);
+            if (bytes is null) return;
+
             using MemoryStream stream = new(bytes);
             target.Source = new Bitmap(stream);
         }
@@ -91,5 +101,33 @@ public static class ViewsHelper
         {
             Console.WriteLine($"[ViewsHelper] Failed to load image '{url}': {exception.Message}");
         }
+    }
+
+    private static async Task<byte[]?> LoadImageAsync(string url)
+    {
+        string cachePath = GetCachePath(url);
+
+        try
+        {
+            if (File.Exists(cachePath))
+                return await File.ReadAllBytesAsync(cachePath);
+
+            byte[] bytes = await App.Backend.GetBytesAsync(url);
+            Directory.CreateDirectory(ImageCacheDirectory);
+            await File.WriteAllBytesAsync(cachePath, bytes);
+            return bytes;
+        }
+        catch (Exception exception)
+        {
+            ImageRequests.TryRemove(url, out _);
+            Console.WriteLine($"[ViewsHelper] Failed to cache image '{url}': {exception.Message}");
+            return null;
+        }
+    }
+
+    private static string GetCachePath(string url)
+    {
+        byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(url));
+        return Path.Combine(ImageCacheDirectory, Convert.ToHexString(hash) + ".bin");
     }
 }

@@ -22,6 +22,13 @@ public class App : Application
 
     public static AuthSession Session { get; } = new();
 
+    private static Task? _restoreTask;
+
+    static App()
+    {
+        Backend.TokenRefreshHandler = ct => Session.TryRefreshAsync(Backend, ct);
+    }
+
     public override void Initialize()
     {
         RequestedThemeVariant = ThemeVariant.Dark;
@@ -45,8 +52,8 @@ public class App : Application
             var navigator = new Navigator();
             var window = new ShellWindow(navigator);
 
-            navigator.NavigateTo(new LoginView(navigator));
-            _ = RestoreSessionAsync(navigator);
+            navigator.NavigateTo(new HomeView(navigator));
+            _ = EnsureSessionRestoredAsync();
 
             desktop.MainWindow = window;
         }
@@ -54,9 +61,6 @@ public class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static async Task RestoreSessionAsync(Navigator navigator)
-    {
-        if (await Session.TryRestoreAsync(Backend))
-            navigator.Reset(new HomeView(navigator));
-    }
+    public static Task EnsureSessionRestoredAsync() =>
+        _restoreTask ??= Session.TryRestoreAsync(Backend);
 }

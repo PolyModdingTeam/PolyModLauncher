@@ -16,6 +16,9 @@ public sealed class BackendException : Exception
 public sealed class BackendClient : IDisposable
 {
     private readonly HttpClient _http;
+    private bool _refreshInProgress;
+
+    public Func<CancellationToken, Task<bool>>? TokenRefreshHandler { get; set; }
 
     public BackendClient(BackendOptions options)
     {
@@ -42,7 +45,8 @@ public sealed class BackendClient : IDisposable
     public async Task<T?> GetAsync<T>(string path, CancellationToken ct = default)
     {
         Console.WriteLine($"[BackendClient] GetAsync: {path}");
-        using var response = await _http.GetAsync(path, ct);
+        using var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(HttpMethod.Get, path), ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
     }
@@ -50,7 +54,8 @@ public sealed class BackendClient : IDisposable
     public async Task<byte[]> GetBytesAsync(string path, CancellationToken ct = default)
     {
         Console.WriteLine($"[BackendClient] GetBytesAsync: {path}");
-        using var response = await _http.GetAsync(path, ct);
+        using var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(HttpMethod.Get, path), ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadAsByteArrayAsync(ct);
     }
@@ -59,7 +64,11 @@ public sealed class BackendClient : IDisposable
         string path, TRequest body, CancellationToken ct = default)
     {
         Console.WriteLine($"[BackendClient] PostAsync: {path}, {body}");
-        using var response = await _http.PostAsJsonAsync(path, body, ct);
+        using var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(HttpMethod.Post, path)
+            {
+                Content = JsonContent.Create(body),
+            }, ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken: ct);
     }
@@ -68,11 +77,11 @@ public sealed class BackendClient : IDisposable
         HttpMethod method, string path, TRequest body, CancellationToken ct = default)
     {
         Console.WriteLine($"[BackendClient] SendAsync: {path}, {body}");
-        using var request = new HttpRequestMessage(method, path)
-        {
-            Content = JsonContent.Create(body),
-        };
-        using var response = await _http.SendAsync(request, ct);
+        using var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(method, path)
+            {
+                Content = JsonContent.Create(body),
+            }, ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken: ct);
     }
@@ -81,8 +90,15 @@ public sealed class BackendClient : IDisposable
         HttpMethod method, string path, HttpContent? content = null, CancellationToken ct = default)
     {
         Console.WriteLine($"[BackendClient] SendAsync: {path}, {content}");
-        using var request = new HttpRequestMessage(method, path) { Content = content };
-        using var response = await _http.SendAsync(request, ct);
+        byte[]? contentBytes = content is null ? null : await content.ReadAsByteArrayAsync(ct);
+        KeyValuePair<string, IEnumerable<string>>[] contentHeaders = content?.Headers
+            .Select(header => new KeyValuePair<string, IEnumerable<string>>(header.Key, header.Value))
+            .ToArray() ?? Array.Empty<KeyValuePair<string, IEnumerable<string>>>();
+        using var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(method, path)
+            {
+                Content = CreateContent(contentBytes, contentHeaders),
+            }, ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadFromJsonAsync<TResponse>(cancellationToken: ct);
     }
@@ -91,10 +107,52 @@ public sealed class BackendClient : IDisposable
         HttpMethod method, string path, HttpContent? content = null, CancellationToken ct = default)
     {
         Console.WriteLine($"[BackendClient] SendBytesAsync: {path}, {content}");
-        using var request = new HttpRequestMessage(method, path) { Content = content };
-        using var response = await _http.SendAsync(request, ct);
+        byte[]? contentBytes = content is null ? null : await content.ReadAsByteArrayAsync(ct);
+        KeyValuePair<string, IEnumerable<string>>[] contentHeaders = content?.Headers
+            .Select(header => new KeyValuePair<string, IEnumerable<string>>(header.Key, header.Value))
+            .ToArray() ?? Array.Empty<KeyValuePair<string, IEnumerable<string>>>();
+        using var response = await SendWithRefreshAsync(
+            () => new HttpRequestMessage(method, path)
+            {
+                Content = CreateContent(contentBytes, contentHeaders),
+            }, ct);
         await ThrowIfFailed(response, ct);
         return await response.Content.ReadAsByteArrayAsync(ct);
+    }
+
+    private async Task<HttpResponseMessage> SendWithRefreshAsync(
+        Func<HttpRequestMessage> requestFactory, CancellationToken ct)
+    {
+        HttpResponseMessage response = await _http.SendAsync(requestFactory(), ct);
+        if (response.StatusCode != System.Net.HttpStatusCode.Unauthorized ||
+            TokenRefreshHandler is null || _refreshInProgress)
+            return response;
+
+        response.Dispose();
+        _refreshInProgress = true;
+        try
+        {
+            if (!await TokenRefreshHandler(ct))
+                return await _http.SendAsync(requestFactory(), ct);
+
+            return await _http.SendAsync(requestFactory(), ct);
+        }
+        finally
+        {
+            _refreshInProgress = false;
+        }
+    }
+
+    private static HttpContent? CreateContent(
+        byte[]? bytes, IEnumerable<KeyValuePair<string, IEnumerable<string>>> headers)
+    {
+        if (bytes is null)
+            return null;
+
+        ByteArrayContent content = new(bytes);
+        foreach (var header in headers)
+            content.Headers.TryAddWithoutValidation(header.Key, header.Value);
+        return content;
     }
 
     private static async Task ThrowIfFailed(HttpResponseMessage response, CancellationToken ct)

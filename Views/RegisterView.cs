@@ -98,7 +98,7 @@ public sealed class RegisterView : ViewBase
                 return;
             }
 
-            await App.Session.SetSessionAsync(App.Backend, token.AccessToken, true);
+            await App.Session.SetSessionAsync(App.Backend, token, true);
             Nav.Reset(new HomeView(Nav));
         }
         catch (BackendException ex)

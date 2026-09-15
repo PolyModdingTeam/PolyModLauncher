@@ -47,7 +47,13 @@ public sealed class ShellWindow : Window
             Content = "Account",
             Classes = { "outline" },
         };
-        accountButton.Click += (_, _) => navigator.NavigateTo(new AccountView(navigator));
+        accountButton.Click += async (_, _) =>
+        {
+            await App.EnsureSessionRestoredAsync();
+            navigator.NavigateTo(App.Session.IsLoggedIn
+                ? new AccountView(navigator)
+                : new LoginView(navigator, returnToAccount: true));
+        };
         Button settingsButton = new()
         {
             Content = "Settings",

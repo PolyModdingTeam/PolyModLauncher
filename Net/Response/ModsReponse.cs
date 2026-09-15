@@ -36,6 +36,9 @@ public sealed class Mod
 
     [JsonPropertyName("owner_icon")]
     public string? OwnerIcon { get; set; }
+
+    [JsonIgnore]
+    public bool IsInstalled { get; set; }
 }
 
 public sealed class ModsReponse

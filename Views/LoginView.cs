@@ -7,15 +7,19 @@ using PolyModLauncher.Net;
 
 namespace PolyModLauncher.Views;
 
-public sealed class LoginView : ViewBase, IChromeless
+public sealed class LoginView : ViewBase
 {
+    private readonly bool _returnToAccount;
     private readonly TextBox _username = new() { Watermark = "Username", Width = 260 };
     private readonly TextBox _password = new() { Watermark = "Password", PasswordChar = '*', Width = 260 };
     private readonly CheckBox _rememberMe = new() { Content = "Remember me" };
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, IsVisible = false, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 260 };
     private readonly Button _loginButton = new() { Content = "Log in", HorizontalAlignment = HorizontalAlignment.Stretch };
 
-    public LoginView(Navigator navigator) : base(navigator) { }
+    public LoginView(Navigator navigator, bool returnToAccount = false) : base(navigator)
+    {
+        _returnToAccount = returnToAccount;
+    }
 
     public override Control Build()
     {
@@ -73,8 +77,8 @@ public sealed class LoginView : ViewBase, IChromeless
                 return;
             }
 
-            await App.Session.SetSessionAsync(App.Backend, token.AccessToken, true);
-            Nav.Reset(new HomeView(Nav));
+            await App.Session.SetSessionAsync(App.Backend, token, true);
+            Nav.Reset(_returnToAccount ? new AccountView(Nav) : new HomeView(Nav));
         }
         catch (BackendException ex)
         {
