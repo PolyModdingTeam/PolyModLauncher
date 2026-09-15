@@ -80,7 +80,7 @@ public sealed class LoginView : ViewBase, IChromeless
                 return;
             }
 
-            App.Session.SetSession(App.Backend, token.AccessToken, token.Username, persist: request.RememberMe);
+            await App.Session.SetSessionAsync(App.Backend, token.AccessToken, true);
             Nav.Reset(new HomeView(Nav));
         }
         catch (BackendException ex)
