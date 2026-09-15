@@ -10,8 +10,8 @@ namespace PolyModLauncher.Views;
 
 public sealed class ModListView : ViewBase
 {
-    private readonly StackPanel _list = new() { Spacing = 6, Margin = new Avalonia.Thickness(12) };
-    private readonly TextBlock _status = new() { Text = "Loading mods\u2026" };
+    private readonly StackPanel _stackPanel = new() { Spacing = 6, Margin = new Avalonia.Thickness(12) };
+    private readonly TextBlock _status = new() { Text = "Loading mods..." };
     private readonly WrapPanel _modsGrid = new()
     {
         Orientation = Orientation.Horizontal,
@@ -23,7 +23,7 @@ public sealed class ModListView : ViewBase
 
     public override Control Build()
     {
-        var root = new ScrollViewer { Content = _list };
+        var root = new ScrollViewer { Content = _stackPanel };
 
         return root;
     }
@@ -32,8 +32,8 @@ public sealed class ModListView : ViewBase
     {
         try
         {
-            var page = await App.Backend.GetAsync<ModPage>("mods");
-            _list.Children.Clear();
+            var page = await BackendApi.GetModsAsync(App.Backend);
+            _stackPanel.Children.Clear();
 
             var currentModsTitle = new TextBlock
             {
@@ -41,7 +41,7 @@ public sealed class ModListView : ViewBase
                 FontSize = 28,
                 FontWeight = Avalonia.Media.FontWeight.Bold,
             };
-            _list.Children.Add(currentModsTitle);
+            _stackPanel.Children.Add(currentModsTitle);
             PopulateCurrentMods();
 
             var modsTItle = new TextBlock
@@ -50,8 +50,8 @@ public sealed class ModListView : ViewBase
                 FontSize = 28,
                 FontWeight = Avalonia.Media.FontWeight.Bold,
             };
-            _list.Children.Add(modsTItle);
-            _list.Children.Add(_modsGrid);
+            _stackPanel.Children.Add(modsTItle);
+            _stackPanel.Children.Add(_modsGrid);
             Populate(page);
         }
         catch (Exception ex)
@@ -63,7 +63,7 @@ public sealed class ModListView : ViewBase
     private void PopulateCurrentMods()
     {}
 
-    private void Populate(ModPage? page)
+    private void Populate(ModsReponse? page)
     {
         if (page is null || page.Mods.Count == 0)
         {

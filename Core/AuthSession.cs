@@ -11,15 +11,14 @@ public sealed class AuthSession
         "PolyModLauncher", "session.json");
 
     public string? AccessToken { get; private set; }
-    public string? Username { get; private set; }
+    public MeResponse? Me { get; private set; }
     public bool IsLoggedIn => AccessToken is not null;
 
-    public void SetSession(BackendClient backend, string accessToken, string username, bool persist)
+    public async Task SetSessionAsync(BackendClient backend, string accessToken, bool persist)
     {
         AccessToken = accessToken;
-        Username = username;
         backend.SetBearerToken(accessToken);
-
+        Me = await backend.GetAsync<MeResponse>("me");
         if (persist)
             Save();
     }
@@ -27,7 +26,7 @@ public sealed class AuthSession
     public void Clear(BackendClient backend)
     {
         AccessToken = null;
-        Username = null;
+        Me = null;
         backend.SetBearerToken(null);
 
         try { File.Delete(StorePath); } catch (IOException) { }
@@ -52,7 +51,7 @@ public sealed class AuthSession
                 return false;
 
             AccessToken = saved.AccessToken;
-            Username = me.Username;
+            Me = me;
             return true;
         }
         catch
@@ -76,9 +75,27 @@ public sealed class AuthSession
     }
 
     private sealed record SavedSession(string? AccessToken);
-    private sealed class MeResponse
+    public sealed class MeResponse
     {
         [JsonPropertyName("username")]
         public string Username { get; set; } = "";
+
+        [JsonPropertyName("icon")]
+        public string IconUrl { get; set; } = "";
+
+        [JsonPropertyName("role")]
+        public string Role { get; set; } = "";
+
+        [JsonPropertyName("is_admin")]
+        public bool IsAdmin { get; set; } = false;
+
+        [JsonPropertyName("plan")]
+        public string Plan { get; set; } = "";
+
+        [JsonPropertyName("plan_interval")]
+        public string PlanInterval { get; set; } = "";
+
+        [JsonPropertyName("plan_status")]
+        public string PlanStatus { get; set; } = "";
     }
 }
