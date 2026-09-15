@@ -83,24 +83,14 @@ public sealed class AccountView : ViewBase
 
     private Control BuildLeftColumn()
     {
-        var planBillingBorder = new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(16),
-            Width = 300,
-            BoxShadow = BoxShadows.Parse("0 2 8 0 #22000000"),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    new TextBlock { Text = "Plan & Billing", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
-                    new TextBlock { Text = App.Session.Me!.Plan, FontWeight = Avalonia.Media.FontWeight.SemiBold },
-                }
-            }
+        List<Control> planBillingCardChildren = new() {
+            new TextBlock { Text = "Plan & Billing", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
+            new TextBlock { Text = App.Session.Me!.Plan, FontWeight = Avalonia.Media.FontWeight.SemiBold },
         };
 
-        var adminButton = new Button
+        Border planBillingCard = ViewsHelper.CreateCard(planBillingCardChildren);
+
+        Button adminButton = new Button
         {
             Content = "Admin Panel",
             Padding = new Avalonia.Thickness(16, 8),
@@ -110,32 +100,23 @@ public sealed class AccountView : ViewBase
             // TODO
         };
 
-        var administrationBorder = new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(16),
-            Width = 300,
-            BoxShadow = BoxShadows.Parse("0 2 8 0 #22000000"),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    new TextBlock { Text = "Administration", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
-                    adminButton
-                }
-            }
+        List<Control> administrationCardChildren = new() {
+            new TextBlock { Text = "Administration", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
+            adminButton,
         };
 
-        var logoutButton = new Button
+        Border administrationCard = ViewsHelper.CreateCard(administrationCardChildren);
+
+        Button logoutButton = new Button
         {
             Content = $"Log out",
             Padding = new Avalonia.Thickness(16, 8),
         };
+
         logoutButton.Click += async (_, _) =>
         {
-            var MessageResponse = await BackendApi.LogoutAsync(App.Backend);
-            if (MessageResponse is null)
+            var messageResponse = await BackendApi.LogoutAsync(App.Backend);
+            if (messageResponse is null)
             {
                 return;
             }
@@ -144,72 +125,55 @@ public sealed class AccountView : ViewBase
             Nav.Reset(new LoginView(Nav));
         };
 
-        var securityBorder = new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(16),
-            Width = 300,
-            BoxShadow = BoxShadows.Parse("0 2 8 0 #22000000"),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    new TextBlock { Text = "Security", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
-                    logoutButton
-                }
-            }
+        List<Control> securityCardChildren = new() {
+            new TextBlock { Text = "Security", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
+            logoutButton,
         };
 
-        var stackPanel = new StackPanel
+        Border securityCard = ViewsHelper.CreateCard(securityCardChildren);
+
+        StackPanel stackPanel = new StackPanel
         {
             Orientation = Orientation.Vertical,
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
             Spacing = 6,
             Margin = new Avalonia.Thickness(12),
+            Children =
+            {
+                planBillingCard,
+                administrationCard,
+                securityCard
+            }
         };
 
-        stackPanel.Children.Add(planBillingBorder);
-        stackPanel.Children.Add(administrationBorder);
-        stackPanel.Children.Add(securityBorder);
         return stackPanel;
     }
 
     private Control BuildHeader()
     {
-        var dashboardTextBlock = new TextBlock
+        TextBlock dashboardTextBlock = new TextBlock
         {
             Text = $"Account Dashboard",
             FontSize = 28,
             FontWeight = Avalonia.Media.FontWeight.Bold,
         };
 
-        var accountIconImage = new Image
+        Image accountIconImage = new Image
         {
             Height = 160,
             Width = 300,
             Stretch = Stretch.UniformToFill,
         };
 
-        var accountCardBorder = new Border
-        {
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(16),
-            Width = 300,
-            BoxShadow = BoxShadows.Parse("0 2 8 0 #22000000"),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    accountIconImage,
-                    new TextBlock { Text = App.Session.Me!.Username, FontWeight = Avalonia.Media.FontWeight.SemiBold },
-                }
-            }
+        List<Control> accountCardChildren = new() {
+            accountIconImage,
+            new TextBlock { Text = App.Session.Me!.Username, FontWeight = Avalonia.Media.FontWeight.SemiBold },
         };
 
-        LoadImage(accountIconImage, App.Session.Me.IconUrl);
+        Border accountCard = ViewsHelper.CreateCard(accountCardChildren);
+
+        ViewsHelper.FetchImage(accountIconImage, App.Session.Me.IconUrl);
 
         return new StackPanel
         {
@@ -217,23 +181,7 @@ public sealed class AccountView : ViewBase
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
             Spacing = 12,
-            Children = { dashboardTextBlock, accountCardBorder },
+            Children = { dashboardTextBlock, accountCard },
         };
-    }
-
-    private static async void LoadImage(Image target, string? url)
-    {
-        if (string.IsNullOrWhiteSpace(url)) return;
-
-        try
-        {
-            var bytes = await App.Backend.GetBytesAsync(url);
-            using var stream = new MemoryStream(bytes);
-            target.Source = new Bitmap(stream);
-        }
-        catch(Exception ex)
-        {
-            Console.WriteLine($"[Account] Failed to load '{url}': {ex}");
-        }
     }
 }

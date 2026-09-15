@@ -12,7 +12,7 @@ public sealed class HomeView : ViewBase
     {
         var title = new TextBlock
         {
-            Text = "PolyModLauncher",
+            Text = $"PolyMod Launcher v{App.Version}",
             FontSize = 28,
             FontWeight = Avalonia.Media.FontWeight.Bold,
         };

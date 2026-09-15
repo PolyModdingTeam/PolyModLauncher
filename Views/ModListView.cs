@@ -109,7 +109,7 @@ public sealed class ModListView : ViewBase
             row.Margin = new Thickness(spacing / 2.0);
             _modsGrid.Children.Add(row);
 
-            LoadThumbnail(previewImage, mod.PreviewUrl);
+            ViewsHelper.FetchImage(previewImage, mod.PreviewUrl);
         }
     }
 
@@ -117,21 +117,5 @@ public sealed class ModListView : ViewBase
     {
         Console.WriteLine($"Clicked: {mod.Name}");
         Nav.NavigateTo(new ModView(Nav, mod));
-    }
-
-    private static async void LoadThumbnail(Image target, string? previewUrl)
-    {
-        if (string.IsNullOrWhiteSpace(previewUrl)) return;
-
-        try
-        {
-            var bytes = await App.Backend.GetBytesAsync(previewUrl);
-            using var stream = new MemoryStream(bytes);
-            target.Source = new Bitmap(stream);
-        }
-        catch(Exception ex)
-        {
-            Console.WriteLine($"[Preview] Failed to load '{previewUrl}': {ex}");
-        }
     }
 }

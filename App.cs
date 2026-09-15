@@ -3,6 +3,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
+using System.Reflection;
 using PolyModLauncher.Core;
 using PolyModLauncher.Net;
 using PolyModLauncher.Views;
@@ -11,6 +12,9 @@ namespace PolyModLauncher;
 
 public class App : Application
 {
+    public static string Version =>
+        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+
     public static BackendClient Backend { get; } = new(new BackendOptions
     {
         BaseUrl = "https://polymod.dev/api"

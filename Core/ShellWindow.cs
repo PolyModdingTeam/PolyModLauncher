@@ -18,7 +18,7 @@ public sealed class ShellWindow : Window
 
         var backButton = new Button
         {
-            Content = "\u2190 Back",
+            Content = "Back",
             Margin = new Avalonia.Thickness(4),
         };
         backButton.Click += (_, _) =>
@@ -27,24 +27,30 @@ public sealed class ShellWindow : Window
                 navigator.GoBack();
         };
 
-        var homeButton = new Button
+        Button homeButton = new Button
         {
             Content = "Home",
             Margin = new Avalonia.Thickness(4),
         };
         homeButton.Click += (_, _) => navigator.NavigateTo(new HomeView(navigator));
-        var modsButton = new Button
+        Button modsButton = new Button
         {
             Content = "Mods",
             Margin = new Avalonia.Thickness(4),
         };
         modsButton.Click += (_, _) => navigator.NavigateTo(new ModListView(navigator));
-        var accountButton = new Button
+        Button accountButton = new Button
         {
             Content = "Account",
             Margin = new Avalonia.Thickness(4),
         };
         accountButton.Click += (_, _) => navigator.NavigateTo(new AccountView(navigator));
+        Button settingsButton = new Button
+        {
+            Content = "Settings",
+            Margin = new Avalonia.Thickness(4),
+        };
+        settingsButton.Click += (_, _) => navigator.NavigateTo(new SettingsView(navigator));
 
         var topNavBar = new StackPanel
         {
@@ -56,6 +62,7 @@ public sealed class ShellWindow : Window
         topNavBar.Children.Add(homeButton);
         topNavBar.Children.Add(modsButton);
         topNavBar.Children.Add(accountButton);
+        topNavBar.Children.Add(settingsButton);
 
         var topNavBarHost = new Border
         {
@@ -80,7 +87,7 @@ public sealed class ShellWindow : Window
         };
 
 
-        var chooseButton = new Button { Content = "Choose…", Margin = new Avalonia.Thickness(4) };
+        var chooseButton = new Button { Content = "Choose...", Margin = new Avalonia.Thickness(4) };
         var playButton = new Button { Content = "Play", Margin = new Avalonia.Thickness(4) };
 
         void RefreshPlayButton()
