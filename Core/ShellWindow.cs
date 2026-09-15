@@ -1,6 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
-using Avalonia.Media;
+using Avalonia.Platform;
 using Avalonia.Platform.Storage;
 using PolyModLauncher.Views;
 
@@ -10,6 +10,7 @@ public sealed class ShellWindow : Window
 {
     public ShellWindow(Navigator navigator)
     {
+        Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://PolyModLauncher/Assets/icon.ico"))); // maybe move to assets.cs
         Title = "PolyModLauncher";
         Width = 960;
         Height = 640;
@@ -24,6 +25,7 @@ public sealed class ShellWindow : Window
         };
         backButton.Click += (_, _) =>
         {
+            return;
             if (navigator.CanGoBack)
                 navigator.GoBack();
         };

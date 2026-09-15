@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using PolyModLauncher.Core;
 using PolyModLauncher.Net;
 
@@ -14,7 +13,7 @@ public sealed class AccountView : ViewBase
     {
         Orientation = Orientation.Horizontal,
         ItemWidth = 290,
-        ItemHeight = 300,
+        ItemHeight = 400,
         HorizontalAlignment = HorizontalAlignment.Left,
     };
     private TextBlock _modsStatus = new();

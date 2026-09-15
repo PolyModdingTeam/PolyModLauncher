@@ -1,4 +1,8 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
+using Avalonia.Threading;
 
 namespace PolyModLauncher.Core;
 
@@ -45,7 +49,20 @@ public sealed class Navigator
         if (_host is null)
             throw new InvalidOperationException("Navigator has no host attached yet.");
 
-        _host.Content = view.Build();
+        Control content = view.Build();
+        content.Opacity = 0;
+        content.Transitions = new Transitions
+        {
+            new DoubleTransition
+            {
+                Property = Visual.OpacityProperty,
+                Duration = TimeSpan.FromMilliseconds(400),
+                Easing = new CubicEaseOut(),
+            },
+        };
+
+        _host.Content = content;
+        Dispatcher.UIThread.Post(() => content.Opacity = 1, DispatcherPriority.Render);
         view.OnShown();
         Navigated?.Invoke(view);
     }
