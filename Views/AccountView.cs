@@ -10,13 +10,22 @@ namespace PolyModLauncher.Views;
 
 public sealed class AccountView : ViewBase
 {
+    private readonly StackPanel _myModsPanel = new()
+    {
+        Orientation = Orientation.Vertical,
+        HorizontalAlignment = HorizontalAlignment.Right,
+        VerticalAlignment = VerticalAlignment.Top,
+        Spacing = 6,
+        Margin = new Avalonia.Thickness(12),
+    };
+
     public AccountView(Navigator navigator) : base(navigator) { }
 
     public override Control Build()
     {
         var header = BuildHeader();
         var leftColumn = BuildLeftColumn();
-        var rightColumn = BuildRightColumn().Result;
+        var rightColumn = BuildRightColumn();
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("360,24,*") };
         Grid.SetColumn(leftColumn, 0);
@@ -37,33 +46,45 @@ public sealed class AccountView : ViewBase
         };
     }
 
-    async private Task<Control> BuildRightColumn()
+    public override async void OnShown()
     {
-        var stackPanel = new StackPanel
+        try
         {
-            Orientation = Orientation.Vertical,
-            HorizontalAlignment = HorizontalAlignment.Right,
-            VerticalAlignment = VerticalAlignment.Top,
-            Spacing = 6,
-            Margin = new Avalonia.Thickness(12),
-        };
+            var mods = await BackendApi.GetMyModsAsync(App.Backend);
+            PopulateMyMods(mods);
+        }
+        catch (Exception ex)
+        {
+            _myModsPanel.Children.Add(new TextBlock { Text = $"Failed to load your mods: {ex.Message}" });
+        }
+    }
 
-        List<Mod>? mods = await BackendApi.GetMyModsAsync(App.Backend);
+    private Control BuildRightColumn()
+    {
+        _myModsPanel.Children.Add(new TextBlock { Text = "Loading your mods..." });
+        return _myModsPanel;
+    }
 
-        if(mods == null)
-            return stackPanel;
+    private void PopulateMyMods(List<Mod>? mods)
+    {
+        _myModsPanel.Children.Clear();
 
-        foreach (Mod mod in mods)
-        {}
+        if (mods is null || mods.Count == 0)
+        {
+            _myModsPanel.Children.Add(new TextBlock { Text = "You haven't uploaded any mods yet" });
+            return;
+        }
 
-        return stackPanel;
+        foreach (var mod in mods)
+        {
+            _myModsPanel.Children.Add(new TextBlock { Text = mod.Name });
+        }
     }
 
     private Control BuildLeftColumn()
     {
         var planBillingBorder = new Border
         {
-            Background = Brushes.White,
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(16),
             Width = 300,
@@ -91,7 +112,6 @@ public sealed class AccountView : ViewBase
 
         var administrationBorder = new Border
         {
-            Background = Brushes.White,
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(16),
             Width = 300,
@@ -126,7 +146,6 @@ public sealed class AccountView : ViewBase
 
         var securityBorder = new Border
         {
-            Background = Brushes.White,
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(16),
             Width = 300,
@@ -175,7 +194,6 @@ public sealed class AccountView : ViewBase
 
         var accountCardBorder = new Border
         {
-            Background = Brushes.White,
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(16),
             Width = 300,
