@@ -38,7 +38,7 @@ public sealed class Mod
     public string? OwnerIcon { get; set; }
 }
 
-public sealed class ModPage
+public sealed class ModsReponse
 {
     [JsonPropertyName("mods")]
     public List<Mod> Mods { get; set; } = new();

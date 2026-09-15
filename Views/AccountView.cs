@@ -4,6 +4,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using PolyModLauncher.Core;
+using PolyModLauncher.Net;
 
 namespace PolyModLauncher.Views;
 
@@ -13,39 +14,30 @@ public sealed class AccountView : ViewBase
 
     public override Control Build()
     {
+        var header = BuildHeader();
+        var leftColumn = BuildLeftColumn();
+        // var rightColumn = BuildRightColumn();
 
-        var dashboardTextBlock = new TextBlock
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("360,24,*") };
+        Grid.SetColumn(leftColumn, 0);
+        // Grid.SetColumn(rightColumn, 2);
+        grid.Children.Add(leftColumn);
+        // grid.Children.Add(rightColumn);
+
+        var page = new StackPanel
         {
-            Text = $"Account Dashboard",
-            FontSize = 28,
-            FontWeight = Avalonia.Media.FontWeight.Bold,
+            Spacing = 20,
+            Margin = new Thickness(28),
+            Children = { header, grid },
         };
 
-        var accountIconImage = new Image
+        return new Border
         {
-            Height = 160,
-            Width = 300,
-            Stretch = Stretch.UniformToFill,
+            Child = new ScrollViewer { Content = page },
         };
-
-        var accountCardBorder = new Border
-        {
-            Background = Brushes.White,
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(16),
-            Width = 300,
-            BoxShadow = BoxShadows.Parse("0 2 8 0 #22000000"),
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    accountIconImage,
-                    new TextBlock { Text = App.Session.Me!.Username, FontWeight = Avalonia.Media.FontWeight.SemiBold },
-                }
-            }
-        };
-
+    }
+    private Control BuildLeftColumn()
+    {
         var planBillingBorder = new Border
         {
             Background = Brushes.White,
@@ -97,8 +89,14 @@ public sealed class AccountView : ViewBase
             Content = $"Log out",
             Padding = new Avalonia.Thickness(16, 8),
         };
-        logoutButton.Click += (_, _) =>
+        logoutButton.Click += async (_, _) =>
         {
+            var MessageResponse = await BackendApi.LogoutAsync(App.Backend);
+            if (MessageResponse is null)
+            {
+                return;
+            }
+
             App.Session.Clear(App.Backend);
             Nav.Reset(new LoginView(Nav));
         };
@@ -130,17 +128,57 @@ public sealed class AccountView : ViewBase
             Margin = new Avalonia.Thickness(12),
         };
 
-        stackPanel.Children.Add(dashboardTextBlock);
-        stackPanel.Children.Add(accountCardBorder);
         stackPanel.Children.Add(planBillingBorder);
         stackPanel.Children.Add(administrationBorder);
         stackPanel.Children.Add(securityBorder);
-        LoadImage(accountIconImage, App.Session.Me.IconUrl);
-
-        var root = new ScrollViewer { Content = stackPanel };
-        return root;
+        return stackPanel;
     }
 
+    private Control BuildHeader()
+    {
+        var dashboardTextBlock = new TextBlock
+        {
+            Text = $"Account Dashboard",
+            FontSize = 28,
+            FontWeight = Avalonia.Media.FontWeight.Bold,
+        };
+
+        var accountIconImage = new Image
+        {
+            Height = 160,
+            Width = 300,
+            Stretch = Stretch.UniformToFill,
+        };
+
+        var accountCardBorder = new Border
+        {
+            Background = Brushes.White,
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(16),
+            Width = 300,
+            BoxShadow = BoxShadows.Parse("0 2 8 0 #22000000"),
+            Child = new StackPanel
+            {
+                Spacing = 6,
+                Children =
+                {
+                    accountIconImage,
+                    new TextBlock { Text = App.Session.Me!.Username, FontWeight = Avalonia.Media.FontWeight.SemiBold },
+                }
+            }
+        };
+
+        LoadImage(accountIconImage, App.Session.Me.IconUrl);
+
+        return new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Top,
+            Spacing = 12,
+            Children = { dashboardTextBlock, accountCardBorder },
+        };
+    }
 
     private static async void LoadImage(Image target, string? url)
     {

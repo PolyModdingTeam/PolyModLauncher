@@ -66,14 +66,7 @@ public sealed class LoginView : ViewBase, IChromeless
 
         try
         {
-            var request = new LoginRequest
-            {
-                Username = _username.Text?.Trim() ?? "",
-                Password = _password.Text ?? "",
-                RememberMe = _rememberMe.IsChecked == true,
-            };
-
-            var token = await App.Backend.PostAsync<LoginRequest, TokenResponse>("login", request);
+            var token = await BackendApi.LoginAsync(App.Backend, _username.Text?.Trim() ?? "", _password.Text ?? "", _rememberMe.IsChecked == true);
             if (token is null)
             {
                 ShowError("Login failed: empty response from server.");

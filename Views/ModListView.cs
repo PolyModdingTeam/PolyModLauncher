@@ -32,7 +32,7 @@ public sealed class ModListView : ViewBase
     {
         try
         {
-            var page = await App.Backend.GetAsync<ModPage>("mods");
+            var page = await App.Backend.GetAsync<ModsReponse>("mods");
             _stackPanel.Children.Clear();
 
             var currentModsTitle = new TextBlock
@@ -63,7 +63,7 @@ public sealed class ModListView : ViewBase
     private void PopulateCurrentMods()
     {}
 
-    private void Populate(ModPage? page)
+    private void Populate(ModsReponse? page)
     {
         if (page is null || page.Mods.Count == 0)
         {
