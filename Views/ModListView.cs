@@ -86,7 +86,6 @@ public sealed class ModListView : ViewBase
 
             var row = new Border
             {
-                Background = Brushes.White,
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(16),
                 Width = 300,

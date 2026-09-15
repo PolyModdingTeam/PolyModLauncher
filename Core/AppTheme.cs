@@ -1,0 +1,31 @@
+using Avalonia.Media;
+
+namespace PolyModLauncher.Core;
+
+public static class AppTheme
+{
+    public static readonly Color Base100 = Color.Parse("#1d232a");
+    public static readonly Color Base200 = Color.Parse("#191e24");
+    public static readonly Color Base300 = Color.Parse("#15191e");
+    public static readonly Color BaseContent = Color.Parse("#a6adbb");
+
+    public static readonly Color Primary = Color.Parse("#7480ff");
+    public static readonly Color PrimaryContent = Color.Parse("#0c1524");
+
+    public static readonly Color Accent = Color.Parse("#38bdf8");
+    public static readonly Color AccentContent = Color.Parse("#0c1524");
+
+    public static readonly IBrush Base100Brush = new SolidColorBrush(Base100);
+    public static readonly IBrush Base200Brush = new SolidColorBrush(Base200);
+    public static readonly IBrush Base300Brush = new SolidColorBrush(Base300);
+    public static readonly IBrush BaseContentBrush = new SolidColorBrush(BaseContent);
+    public static readonly IBrush PrimaryBrush = new SolidColorBrush(Primary);
+    public static readonly IBrush PrimaryContentBrush = new SolidColorBrush(PrimaryContent);
+    public static readonly IBrush AccentBrush = new SolidColorBrush(Accent);
+
+    public static Color Mix(Color a, Color b, double t)
+    {
+        byte Lerp(byte x, byte y) => (byte)(x + (y - x) * t);
+        return Color.FromRgb(Lerp(a.R, b.R), Lerp(a.G, b.G), Lerp(a.B, b.B));
+    }
+}

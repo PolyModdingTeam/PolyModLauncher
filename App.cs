@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
 using PolyModLauncher.Core;
@@ -19,8 +20,18 @@ public class App : Application
 
     public override void Initialize()
     {
+        RequestedThemeVariant = ThemeVariant.Dark;
+
+        Resources["SystemAccentColor"] = AppTheme.Primary;
+        Resources["SystemAccentColorLight1"] = AppTheme.Mix(AppTheme.Primary, Colors.White, 0.15);
+        Resources["SystemAccentColorLight2"] = AppTheme.Mix(AppTheme.Primary, Colors.White, 0.30);
+        Resources["SystemAccentColorLight3"] = AppTheme.Mix(AppTheme.Primary, Colors.White, 0.45);
+        Resources["SystemAccentColorDark1"] = AppTheme.Mix(AppTheme.Primary, Colors.Black, 0.15);
+        Resources["SystemAccentColorDark2"] = AppTheme.Mix(AppTheme.Primary, Colors.Black, 0.30);
+        Resources["SystemAccentColorDark3"] = AppTheme.Mix(AppTheme.Primary, Colors.Black, 0.45);
+
         Styles.Add(new FluentTheme());
-        // RequestedThemeVariant = ThemeVariant.Dark;
+        Styles.Add(GlobalStyles.Create());
     }
 
     public override void OnFrameworkInitializationCompleted()
