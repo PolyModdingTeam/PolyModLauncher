@@ -16,13 +16,13 @@ public sealed class AccountView : ViewBase
     {
         var header = BuildHeader();
         var leftColumn = BuildLeftColumn();
-        // var rightColumn = BuildRightColumn();
+        var rightColumn = BuildRightColumn().Result;
 
         var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("360,24,*") };
         Grid.SetColumn(leftColumn, 0);
-        // Grid.SetColumn(rightColumn, 2);
+        Grid.SetColumn(rightColumn, 2);
         grid.Children.Add(leftColumn);
-        // grid.Children.Add(rightColumn);
+        grid.Children.Add(rightColumn);
 
         var page = new StackPanel
         {
@@ -36,6 +36,29 @@ public sealed class AccountView : ViewBase
             Child = new ScrollViewer { Content = page },
         };
     }
+
+    async private Task<Control> BuildRightColumn()
+    {
+        var stackPanel = new StackPanel
+        {
+            Orientation = Orientation.Vertical,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Spacing = 6,
+            Margin = new Avalonia.Thickness(12),
+        };
+
+        List<Mod>? mods = await BackendApi.GetMyModsAsync(App.Backend);
+
+        if(mods == null)
+            return stackPanel;
+
+        foreach (Mod mod in mods)
+        {}
+
+        return stackPanel;
+    }
+
     private Control BuildLeftColumn()
     {
         var planBillingBorder = new Border

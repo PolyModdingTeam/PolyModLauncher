@@ -37,7 +37,7 @@ public static class BackendApi
         backend.PostAsync<RefreshTokenRequest, TokenResponse>(
             "refresh", new RefreshTokenRequest { RefreshToken = refreshToken }, ct);
 
-    public static Task<ModsReponse?> BrowseModsAsync(
+    public static Task<ModsReponse?> GetModsAsync(
         BackendClient backend, string? search = null, int page = 1, CancellationToken ct = default)
     {
         var path = $"mods?page={page}";

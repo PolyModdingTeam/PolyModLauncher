@@ -11,7 +11,7 @@ namespace PolyModLauncher.Views;
 public sealed class ModListView : ViewBase
 {
     private readonly StackPanel _stackPanel = new() { Spacing = 6, Margin = new Avalonia.Thickness(12) };
-    private readonly TextBlock _status = new() { Text = "Loading mods\u2026" };
+    private readonly TextBlock _status = new() { Text = "Loading mods..." };
     private readonly WrapPanel _modsGrid = new()
     {
         Orientation = Orientation.Horizontal,
@@ -32,7 +32,7 @@ public sealed class ModListView : ViewBase
     {
         try
         {
-            var page = await App.Backend.GetAsync<ModsReponse>("mods");
+            var page = await BackendApi.GetModsAsync(App.Backend);
             _stackPanel.Children.Clear();
 
             var currentModsTitle = new TextBlock
