@@ -10,178 +10,143 @@ namespace PolyModLauncher.Views;
 
 public sealed class AccountView : ViewBase
 {
-    private readonly StackPanel _myModsPanel = new()
+    private readonly WrapPanel _modsGrid = new()
     {
-        Orientation = Orientation.Vertical,
-        HorizontalAlignment = HorizontalAlignment.Right,
-        VerticalAlignment = VerticalAlignment.Top,
-        Spacing = 6,
-        Margin = new Avalonia.Thickness(12),
+        Orientation = Orientation.Horizontal,
+        ItemWidth = 290,
+        ItemHeight = 300,
+        HorizontalAlignment = HorizontalAlignment.Left,
     };
+    private TextBlock _modsStatus = new();
 
     public AccountView(Navigator navigator) : base(navigator) { }
 
     public override Control Build()
     {
-        var header = BuildHeader();
-        var leftColumn = BuildLeftColumn();
-        var rightColumn = BuildRightColumn();
+        _modsGrid.Children.Clear();
+        _modsStatus = new TextBlock { Text = "Loading your mods...", Foreground = AppTheme.MutedBrush };
 
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("360,24,*") };
-        Grid.SetColumn(leftColumn, 0);
-        Grid.SetColumn(rightColumn, 2);
-        grid.Children.Add(leftColumn);
-        grid.Children.Add(rightColumn);
-
-        var page = new StackPanel
+        Grid content = new()
         {
-            Spacing = 20,
+            ColumnDefinitions = new ColumnDefinitions("280, 24, *"),
             Margin = new Thickness(28),
-            Children = { header, grid },
         };
+        Control sidebar = BuildSidebar();
+        Grid.SetColumn(sidebar, 0);
+        Grid.SetColumn(_modsGrid, 2);
+        content.Children.Add(sidebar);
+        content.Children.Add(_modsGrid);
 
-        return new Border
+        StackPanel main = new()
         {
-            Child = new ScrollViewer { Content = page },
+            Spacing = 18,
+            MaxWidth = 1040,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children =
+            {
+                new TextBlock { Text = "Account Dashboard", Classes = { "page-title" } },
+                new TextBlock { Text = $"Launcher {App.Version}", Foreground = AppTheme.MutedBrush },
+                new Border { Child = content },
+            },
         };
+        return new ScrollViewer { Content = main };
     }
 
     public override async void OnShown()
     {
         try
         {
-            var mods = await BackendApi.GetMyModsAsync(App.Backend);
-            PopulateMyMods(mods);
+            List<Mod>? mods = await BackendApi.GetMyModsAsync(App.Backend);
+            PopulateMods(mods);
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            _myModsPanel.Children.Add(new TextBlock { Text = $"Failed to load your mods: {ex.Message}" });
-        }
-    }
-
-    private Control BuildRightColumn()
-    {
-        _myModsPanel.Children.Add(new TextBlock { Text = "Loading your mods..." });
-        return _myModsPanel;
-    }
-
-    private void PopulateMyMods(List<Mod>? mods)
-    {
-        _myModsPanel.Children.Clear();
-
-        if (mods is null || mods.Count == 0)
-        {
-            _myModsPanel.Children.Add(new TextBlock { Text = "You haven't uploaded any mods yet" });
-            return;
-        }
-
-        foreach (var mod in mods)
-        {
-            _myModsPanel.Children.Add(new TextBlock { Text = mod.Name });
+            _modsStatus.Text = $"Failed to load your mods: {exception.Message}";
+            _modsGrid.Children.Add(_modsStatus);
         }
     }
 
-    private Control BuildLeftColumn()
+    private Control BuildSidebar()
     {
-        List<Control> planBillingCardChildren = new() {
-            new TextBlock { Text = "Plan & Billing", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
-            new TextBlock { Text = App.Session.Me!.Plan, FontWeight = Avalonia.Media.FontWeight.SemiBold },
-        };
+        AuthSession.MeResponse? account = App.Session.Me;
+        string username = account?.Username ?? "Account";
+        string plan = account?.Plan ?? "Free";
 
-        Border planBillingCard = ViewsHelper.CreateCard(planBillingCardChildren);
-
-        Button adminButton = new Button
+        Image avatar = new()
         {
-            Content = "Admin Panel",
-            Padding = new Avalonia.Thickness(16, 8),
-        };
-        adminButton.Click += (_, _) =>
-        {
-            // TODO
-        };
-
-        List<Control> administrationCardChildren = new() {
-            new TextBlock { Text = "Administration", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
-            adminButton,
-        };
-
-        Border administrationCard = ViewsHelper.CreateCard(administrationCardChildren);
-
-        Button logoutButton = new Button
-        {
-            Content = $"Log out",
-            Padding = new Avalonia.Thickness(16, 8),
-        };
-
-        logoutButton.Click += async (_, _) =>
-        {
-            var messageResponse = await BackendApi.LogoutAsync(App.Backend);
-            if (messageResponse is null)
-            {
-                return;
-            }
-
-            App.Session.Clear(App.Backend);
-            Nav.Reset(new LoginView(Nav));
-        };
-
-        List<Control> securityCardChildren = new() {
-            new TextBlock { Text = "Security", FontSize = 20, FontWeight = Avalonia.Media.FontWeight.Bold },
-            logoutButton,
-        };
-
-        Border securityCard = ViewsHelper.CreateCard(securityCardChildren);
-
-        StackPanel stackPanel = new StackPanel
-        {
-            Orientation = Orientation.Vertical,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
-            Spacing = 6,
-            Margin = new Avalonia.Thickness(12),
-            Children =
-            {
-                planBillingCard,
-                administrationCard,
-                securityCard
-            }
-        };
-
-        return stackPanel;
-    }
-
-    private Control BuildHeader()
-    {
-        TextBlock dashboardTextBlock = new TextBlock
-        {
-            Text = $"Account Dashboard",
-            FontSize = 28,
-            FontWeight = Avalonia.Media.FontWeight.Bold,
-        };
-
-        Image accountIconImage = new Image
-        {
-            Height = 160,
-            Width = 300,
+            Width = 54,
+            Height = 54,
             Stretch = Stretch.UniformToFill,
         };
+        ViewsHelper.FetchImage(avatar, account?.IconUrl);
 
-        List<Control> accountCardChildren = new() {
-            accountIconImage,
-            new TextBlock { Text = App.Session.Me!.Username, FontWeight = Avalonia.Media.FontWeight.SemiBold },
+        StackPanel profile = new()
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 12,
+            Children =
+            {
+                avatar,
+                new StackPanel { Spacing = 2, Children = { new TextBlock { Text = username, FontWeight = FontWeight.Bold }, new TextBlock { Text = account?.Role ?? "Member", Foreground = AppTheme.MutedBrush } } },
+            },
         };
 
-        Border accountCard = ViewsHelper.CreateCard(accountCardChildren);
-
-        ViewsHelper.FetchImage(accountIconImage, App.Session.Me.IconUrl);
+        Button uploadButton = ViewsHelper.CreateButton("+ Upload New Mod", () => Nav.NavigateTo(new UploadModView(Nav)), "primary");
+        Button adminButton = ViewsHelper.CreateButton("Admin panel", () => { });
+        Button logoutButton = ViewsHelper.CreateButton("Sign out", async () => await LogoutAsync());
+        logoutButton.Classes.Add("danger");
 
         return new StackPanel
         {
-            Orientation = Orientation.Vertical,
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
             Spacing = 12,
-            Children = { dashboardTextBlock, accountCard },
+            Children =
+            {
+                ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Profile", Classes = { "eyebrow" } }, profile }),
+                ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Plan & Billing", Classes = { "eyebrow" } }, new TextBlock { Text = plan, FontSize = 20, FontWeight = FontWeight.Bold }, new TextBlock { Text = "Your current subscription plan.", Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap } }),
+                ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Administration", Classes = { "eyebrow" } }, adminButton }),
+                ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Security", Classes = { "eyebrow" } }, logoutButton }),
+                uploadButton,
+            },
         };
+    }
+
+    private void PopulateMods(List<Mod>? mods)
+    {
+        _modsGrid.Children.Clear();
+        if (mods is null || mods.Count == 0)
+        {
+            _modsGrid.Children.Add(new TextBlock { Text = "You haven't uploaded any mods yet", Foreground = AppTheme.MutedBrush });
+            return;
+        }
+
+        foreach (Mod mod in mods)
+            _modsGrid.Children.Add(CreateModCard(mod));
+    }
+
+    private Control CreateModCard(Mod mod)
+    {
+        Image preview = new() { Height = 150, Stretch = Stretch.UniformToFill };
+        ViewsHelper.FetchImage(preview, mod.PreviewUrl);
+        Button edit = ViewsHelper.CreateButton("Edit", () => Nav.NavigateTo(new ModView(Nav, mod)), "outline");
+        Button update = ViewsHelper.CreateButton("Update", () => Nav.NavigateTo(new UploadModView(Nav)), "primary");
+        StackPanel actions = new() { Orientation = Orientation.Horizontal, Spacing = 8, Children = { edit, update } };
+
+        return ViewsHelper.CreateCard(new Control[]
+        {
+            preview,
+            new TextBlock { Text = mod.Name, FontWeight = FontWeight.Bold },
+            new TextBlock { Text = $"{mod.DownloadsCount} downloads", Foreground = AppTheme.MutedBrush },
+            ViewsHelper.CreateTagRow(mod.Tags),
+            new TextBlock { Text = mod.Description ?? "No description provided.", Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap, MaxHeight = 42 },
+            actions,
+        }, 270);
+    }
+
+    private async Task LogoutAsync()
+    {
+        MessageResponse? response = await BackendApi.LogoutAsync(App.Backend);
+        if (response is null) return;
+        App.Session.Clear(App.Backend);
+        Nav.Reset(new LoginView(Nav));
     }
 }

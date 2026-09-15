@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using PolyModLauncher.Core;
 
 namespace PolyModLauncher.Views;
@@ -10,30 +11,49 @@ public sealed class HomeView : ViewBase
 
     public override Control Build()
     {
-        var title = new TextBlock
+        TextBlock title = new()
         {
-            Text = $"PolyMod Launcher v{App.Version}",
-            FontSize = 28,
-            FontWeight = Avalonia.Media.FontWeight.Bold,
+            Text = "PolyMod Launcher",
+            Foreground = AppTheme.BaseContentBrush,
+            FontSize = 44,
+            FontWeight = FontWeight.Bold,
         };
 
-        var subtitle = new TextBlock
+        TextBlock accentTitle = new()
         {
-            Text = "Welcome!",
-            Margin = new Avalonia.Thickness(0, 4, 0, 24),
-            Foreground = Avalonia.Media.Brushes.Gray,
+            Text = $"v{App.Version}",
+            Foreground = AppTheme.PrimaryBrush,
+            FontSize = 44,
+            FontWeight = FontWeight.Bold,
         };
 
-        var panel = new StackPanel
+        Button browseButton = ViewsHelper.CreateButton("Browse catalogue", () => Nav.NavigateTo(new ModListView(Nav)), "primary");
+        Button settingsButton = ViewsHelper.CreateButton("Configure launcher", () => Nav.NavigateTo(new SettingsView(Nav)));
+
+        StackPanel actions = new()
         {
-            Orientation = Orientation.Vertical,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children = { browseButton, settingsButton },
+        };
+
+        StackPanel copy = new()
+        {
             VerticalAlignment = VerticalAlignment.Center,
-            Spacing = 4,
+            Spacing = 0,
+            Children = { title, accentTitle, actions },
         };
-        panel.Children.Add(title);
-        panel.Children.Add(subtitle);
 
-        return new Panel { Children = { panel } };
+        Grid hero = new()
+        {
+            ColumnDefinitions = new ColumnDefinitions("*, 48, 280"),
+            VerticalAlignment = VerticalAlignment.Center,
+            MaxWidth = 980,
+            Margin = new Avalonia.Thickness(28),
+        };
+        Grid.SetColumn(copy, 0);
+        hero.Children.Add(copy);
+
+        return new Border { Child = hero };
     }
 }

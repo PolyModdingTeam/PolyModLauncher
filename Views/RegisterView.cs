@@ -24,24 +24,24 @@ public sealed class RegisterView : ViewBase
     {
         _registerButton.Click += async (_, _) => await SubmitAsync();
 
-        var backToLogin = new Button
+        Button backToLogin = new()
         {
             Content = "Already have an account? Log in",
-            Background = Brushes.Transparent,
+            Background = AppTheme.SurfaceBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         backToLogin.Click += (_, _) => Nav.NavigateTo(new LoginView(Nav));
 
-        var captchaBlock = new TextBlock
+        TextBlock captchaBlock = new()
         {
-            Text = "i need to implement fucking captcha bro",
+            Text = "Enter the verification token provided by hCaptcha.",
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 280,
             FontSize = 11,
             Foreground = Brushes.Gray,
         };
 
-        var panel = new StackPanel
+        StackPanel panel = new()
         {
             Orientation = Orientation.Vertical,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -49,7 +49,7 @@ public sealed class RegisterView : ViewBase
             Spacing = 10,
             Children =
             {
-                new TextBlock { Text = "Create account", FontSize = 26, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = "Create account", Classes = { "page-title" }, HorizontalAlignment = HorizontalAlignment.Center },
                 _username,
                 _password,
                 _confirmPassword,
@@ -61,7 +61,7 @@ public sealed class RegisterView : ViewBase
             },
         };
 
-        return new Panel { Children = { panel } };
+        return ViewsHelper.CreateCard(new Control[] { panel }, 380);
     }
 
     private async Task SubmitAsync()
@@ -84,14 +84,14 @@ public sealed class RegisterView : ViewBase
 
         try
         {
-            var request = new RegisterRequest
+            RegisterRequest request = new()
             {
                 Username = _username.Text?.Trim() ?? "",
                 Password = _password.Text ?? "",
                 HCaptchaResponse = _hcaptchaToken.Text ?? "",
             };
 
-            var token = await App.Backend.PostAsync<RegisterRequest, TokenResponse>("register", request);
+            TokenResponse? token = await App.Backend.PostAsync<RegisterRequest, TokenResponse>("register", request);
             if (token is null)
             {
                 ShowError("Registration failed: empty response from server.");

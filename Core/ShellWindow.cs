@@ -16,9 +16,10 @@ public sealed class ShellWindow : Window
         MinWidth = 640;
         MinHeight = 400;
 
-        var backButton = new Button
+        Button backButton = new()
         {
-            Content = "Back",
+            Content = "< Back",
+            Classes = { "outline" },
             Margin = new Avalonia.Thickness(4),
         };
         backButton.Click += (_, _) =>
@@ -27,82 +28,93 @@ public sealed class ShellWindow : Window
                 navigator.GoBack();
         };
 
-        Button homeButton = new Button
+        Button homeButton = new()
         {
             Content = "Home",
-            Margin = new Avalonia.Thickness(4),
+            Classes = { "outline" },
         };
         homeButton.Click += (_, _) => navigator.NavigateTo(new HomeView(navigator));
-        Button modsButton = new Button
+        Button modsButton = new()
         {
             Content = "Mods",
-            Margin = new Avalonia.Thickness(4),
+            Classes = { "outline" },
         };
         modsButton.Click += (_, _) => navigator.NavigateTo(new ModListView(navigator));
-        Button accountButton = new Button
+        Button accountButton = new()
         {
             Content = "Account",
-            Margin = new Avalonia.Thickness(4),
+            Classes = { "outline" },
         };
         accountButton.Click += (_, _) => navigator.NavigateTo(new AccountView(navigator));
-        Button settingsButton = new Button
+        Button settingsButton = new()
         {
             Content = "Settings",
-            Margin = new Avalonia.Thickness(4),
+            Classes = { "outline" },
         };
         settingsButton.Click += (_, _) => navigator.NavigateTo(new SettingsView(navigator));
 
-        var topNavBar = new StackPanel
+        StackPanel rightNavBar = new()
         {
             Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 4,
-            Margin = new Avalonia.Thickness(4),
+            Margin = new Avalonia.Thickness(12, 8),
         };
-        topNavBar.Children.Add(homeButton);
-        topNavBar.Children.Add(modsButton);
-        topNavBar.Children.Add(accountButton);
-        topNavBar.Children.Add(settingsButton);
+        rightNavBar.Children.Add(homeButton);
+        rightNavBar.Children.Add(modsButton);
+        rightNavBar.Children.Add(accountButton);
+        rightNavBar.Children.Add(settingsButton);
 
-        var topNavBarHost = new Border
+        Grid topNavBar = new()
         {
-            BorderBrush = Brushes.Gray,
+            ColumnDefinitions = new ColumnDefinitions("*, *"),
+        };
+        Grid.SetColumn(backButton, 0);
+        Grid.SetColumn(rightNavBar, 1);
+        topNavBar.Children.Add(backButton);
+        topNavBar.Children.Add(rightNavBar);
+
+        Border topNavBarHost = new()
+        {
+            Background = AppTheme.Base200Brush,
+            BorderBrush = AppTheme.BorderBrush,
             BorderThickness = new Avalonia.Thickness(0, 0, 0, 1),
             Child = topNavBar,
         };
 
-        var bottomNavBar = new StackPanel
+        StackPanel bottomNavBar = new()
         {
             Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Left,
+            HorizontalAlignment = HorizontalAlignment.Right,
             Spacing = 4,
-            Margin = new Avalonia.Thickness(4),
+            Margin = new Avalonia.Thickness(12, 8),
         };
 
-        var bottomNavBarHost = new Border
+        Border bottomNavBarHost = new()
         {
-            BorderBrush = Brushes.Gray,
-            BorderThickness = new Avalonia.Thickness(0, 0, 0, 1),
+            Background = AppTheme.Base200Brush,
+            BorderBrush = AppTheme.BorderBrush,
+            BorderThickness = new Avalonia.Thickness(0, 1, 0, 0),
             Child = bottomNavBar,
         };
 
 
-        var chooseButton = new Button { Content = "Choose...", Margin = new Avalonia.Thickness(4) };
-        var playButton = new Button { Content = "Play", Margin = new Avalonia.Thickness(4) };
+        Button chooseButton = new() { Content = "Choose game executable", Classes = { "outline" } };
+        Button playButton = new() { Content = "Play", Classes = { "primary" } };
 
         void RefreshPlayButton()
         {
-            var installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
+            bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
             playButton.Content = installed ? "Play" : "Install";
             playButton.IsEnabled = !string.IsNullOrWhiteSpace(Settings.ExecutablePath);
         }
 
         chooseButton.Click += async (_, _) =>
         {
-            var topLevel = TopLevel.GetTopLevel(this);
+            TopLevel? topLevel = TopLevel.GetTopLevel(this);
             if (topLevel is null) return;
 
-            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+            IReadOnlyList<IStorageFile> files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
                 Title = "Choose game executable",
                 AllowMultiple = false,
@@ -117,7 +129,7 @@ public sealed class ShellWindow : Window
                 }
             });
 
-            var file = files.FirstOrDefault();
+            IStorageFile? file = files.FirstOrDefault();
             if (file is null) return;
 
             Settings.ExecutablePath = file.TryGetLocalPath();
@@ -128,7 +140,7 @@ public sealed class ShellWindow : Window
         {
             try
             {
-                var path = Settings.ExecutablePath;
+                string? path = Settings.ExecutablePath;
                 if (string.IsNullOrWhiteSpace(path)) return;
 
                 if (Platforms.Current.IsInstalled(path))
@@ -148,7 +160,7 @@ public sealed class ShellWindow : Window
         bottomNavBar.Children.Add(playButton);
 
 
-        var contentHost = new ContentControl
+        ContentControl contentHost = new()
         {
             HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Stretch,
@@ -156,20 +168,17 @@ public sealed class ShellWindow : Window
 
         navigator.AttachHost(contentHost);
         navigator.Navigated += view => {
+            backButton.IsEnabled = navigator.CanGoBack;
             topNavBarHost.IsVisible = view is not IChromeless;
             bottomNavBarHost.IsVisible = view is not IChromeless;
         };
 
-        var root = new DockPanel();
+        DockPanel root = new();
         DockPanel.SetDock(topNavBarHost, Dock.Top);
         DockPanel.SetDock(bottomNavBarHost, Dock.Bottom);
         root.Children.Add(topNavBarHost);
         root.Children.Add(bottomNavBarHost);
         root.Children.Add(contentHost);
-        // Background = new ImageBrush(Assets.LoadBitmap("background.jpg"))
-        // {
-        //     Stretch = Stretch.UniformToFill,
-        // };
         Content = root;
     }
 }

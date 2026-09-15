@@ -17,41 +17,24 @@ public sealed class ModListView : ViewBase
         Orientation = Orientation.Horizontal,
         HorizontalAlignment = HorizontalAlignment.Center,
     };
-    private int spacing = 12;
+    private readonly int spacing = 12;
 
     public ModListView(Navigator navigator) : base(navigator) { }
 
     public override Control Build()
     {
-        var root = new ScrollViewer { Content = _stackPanel };
-
-        return root;
+        StackPanel page = ViewsHelper.CreatePage("Community", "Mod catalogue", "Browse, search, and discover community mods.");
+        page.Children.Add(_status);
+        page.Children.Add(_modsGrid);
+        _stackPanel.Children.Add(page);
+        return new ScrollViewer { Content = _stackPanel };
     }
 
     public override async void OnShown()
     {
         try
         {
-            var page = await BackendApi.GetModsAsync(App.Backend);
-            _stackPanel.Children.Clear();
-
-            var currentModsTitle = new TextBlock
-            {
-                Text = "Installed mods:",
-                FontSize = 28,
-                FontWeight = Avalonia.Media.FontWeight.Bold,
-            };
-            _stackPanel.Children.Add(currentModsTitle);
-            PopulateCurrentMods();
-
-            var modsTItle = new TextBlock
-            {
-                Text = "Other mods: ",
-                FontSize = 28,
-                FontWeight = Avalonia.Media.FontWeight.Bold,
-            };
-            _stackPanel.Children.Add(modsTItle);
-            _stackPanel.Children.Add(_modsGrid);
+            ModsReponse? page = await BackendApi.GetModsAsync(App.Backend);
             Populate(page);
         }
         catch (Exception ex)
@@ -60,11 +43,9 @@ public sealed class ModListView : ViewBase
         }
     }
 
-    private void PopulateCurrentMods()
-    {}
-
     private void Populate(ModsReponse? page)
     {
+        _modsGrid.Children.Clear();
         if (page is null || page.Mods.Count == 0)
         {
             _status.Text = "No mods found";
@@ -75,21 +56,23 @@ public sealed class ModListView : ViewBase
 
         foreach (var mod in page.Mods)
         {
-            var tagText = string.Join(", ", mod.Tags.Select(t => t.Name));
+            string tagText = string.Join(", ", mod.Tags.Select(t => t.Name));
 
-            var previewImage = new Image
+            Image previewImage = new()
             {
                 Height = 160,
                 Width = 300,
                 Stretch = Stretch.UniformToFill,
             };
 
-            var row = new Border
+            Border row = new()
             {
+                Background = AppTheme.SurfaceBrush,
+                BorderBrush = AppTheme.BorderBrush,
+                BorderThickness = new Thickness(1),
                 CornerRadius = new CornerRadius(10),
-                Padding = new Thickness(16),
+                Padding = new Thickness(12),
                 Width = 300,
-                BoxShadow = BoxShadows.Parse("0 2 8 0 #22000000"),
                 Child = new StackPanel
                 {
                     Spacing = 6,
@@ -98,8 +81,8 @@ public sealed class ModListView : ViewBase
                         previewImage,
                         new TextBlock { Text = mod.Name, FontWeight = Avalonia.Media.FontWeight.SemiBold },
                         new TextBlock { Text = $"{mod.DownloadsCount} downloads" },
-                        new TextBlock { Text = tagText, Foreground = Avalonia.Media.Brushes.DimGray },
-                        new TextBlock { Text = $"{mod.Description}", TextWrapping = TextWrapping.Wrap },
+                        new TextBlock { Text = tagText, Foreground = AppTheme.MutedBrush },
+                        new TextBlock { Text = mod.Description ?? "No description provided.", Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap },
                     }
                 }
             };

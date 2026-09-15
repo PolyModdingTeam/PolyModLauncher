@@ -58,6 +58,37 @@ public static class BackendApi
         BackendClient backend, CancellationToken ct = default) =>
         backend.GetAsync<List<ModTag>>("tags", ct);
 
+    public static async Task<UploadModResponse?> UploadModAsync(
+        BackendClient backend,
+        byte[] modFile,
+        string modFileName,
+        byte[] previewFile,
+        string previewFileName,
+        string? tags = null,
+        string? sourceCodeUrl = null,
+        string? discordThreadId = null,
+        CancellationToken ct = default)
+    {
+        using MultipartFormDataContent form = new();
+        using ByteArrayContent modContent = new(modFile);
+        using ByteArrayContent previewContent = new(previewFile);
+        modContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        previewContent.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        form.Add(modContent, "file", modFileName);
+        form.Add(previewContent, "preview", previewFileName);
+        AddFormValue(form, "tags", tags);
+        AddFormValue(form, "source_code_url", sourceCodeUrl);
+        AddFormValue(form, "discord_thread_id", discordThreadId);
+
+        return await backend.SendAsync<UploadModResponse>(HttpMethod.Post, "upload", form, ct);
+    }
+
+    private static void AddFormValue(MultipartFormDataContent form, string name, string? value)
+    {
+        if (!string.IsNullOrWhiteSpace(value))
+            form.Add(new StringContent(value), name);
+    }
+
     public static Task<Mod?> GetModAsync(
         BackendClient backend, string modId, CancellationToken ct = default) =>
         backend.GetAsync<Mod>($"mods/{Uri.EscapeDataString(modId)}", ct);

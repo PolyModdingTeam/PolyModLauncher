@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Layout;
+using Avalonia.Media;
 using PolyModLauncher.Core;
 using PolyModLauncher.Net;
 
@@ -12,26 +13,28 @@ public sealed class ModView : ViewBase
         this.mod = mod;
     }
 
-    private Mod mod;
+    private readonly Mod mod;
 
     public override Control Build()
     {
-        var title = new TextBlock
+        Image preview = new()
         {
-            Text = $"{mod.Name}",
-            FontSize = 28,
-            FontWeight = Avalonia.Media.FontWeight.Bold,
+            Height = 260,
+            Stretch = Stretch.UniformToFill,
+        };
+        ViewsHelper.FetchImage(preview, mod.PreviewUrl);
+
+        TextBlock title = new() { Text = mod.Name, Classes = { "page-title" } };
+        TextBlock description = new() { Text = mod.Description ?? "No description provided.", TextWrapping = TextWrapping.Wrap, Foreground = AppTheme.MutedBrush };
+        StackPanel tags = ViewsHelper.CreateTagRow(mod.Tags);
+        Button backButton = ViewsHelper.CreateButton("Back to catalogue", () => Nav.NavigateTo(new ModListView(Nav)));
+
+        StackPanel content = new()
+        {
+            Spacing = 14,
+            Children = { preview, title, tags, description, backButton },
         };
 
-        var panel = new StackPanel
-        {
-            Orientation = Orientation.Vertical,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Spacing = 4,
-        };
-        panel.Children.Add(title);
-
-        return new Panel { Children = { panel } };
+        return new ScrollViewer { Content = ViewsHelper.CreateCard(new Control[] { content }, 620) };
     }
 }

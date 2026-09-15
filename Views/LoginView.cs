@@ -21,15 +21,15 @@ public sealed class LoginView : ViewBase, IChromeless
     {
         _loginButton.Click += async (_, _) => await SubmitAsync();
 
-        var createAccountLink = new Button
+        Button createAccountLink = new()
         {
             Content = "Don't have an account? Register",
-            Background = Brushes.Transparent,
+            Background = AppTheme.SurfaceBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
         createAccountLink.Click += (_, _) => Nav.NavigateTo(new RegisterView(Nav));
 
-        var logo = new Image
+        Image logo = new()
         {
             Source = Assets.LoadBitmap("logo.png"),
             Width = 256,
@@ -37,7 +37,7 @@ public sealed class LoginView : ViewBase, IChromeless
             Margin = new Thickness(0, 0, 0, 12),
         };
 
-        var panel = new StackPanel
+        StackPanel panel = new()
         {
             Orientation = Orientation.Vertical,
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -46,7 +46,7 @@ public sealed class LoginView : ViewBase, IChromeless
             Children =
             {
                 logo,
-                new TextBlock { Text = "PolyMod Launcher", FontSize = 26, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = "PolyMod Launcher", Classes = { "page-title" }, HorizontalAlignment = HorizontalAlignment.Center },
                 _username,
                 _password,
                 _rememberMe,
@@ -56,7 +56,7 @@ public sealed class LoginView : ViewBase, IChromeless
             },
         };
 
-        return new Panel { Children = { panel } };
+        return ViewsHelper.CreateCard(new Control[] { panel }, 360);
     }
 
     private async Task SubmitAsync()
@@ -66,7 +66,7 @@ public sealed class LoginView : ViewBase, IChromeless
 
         try
         {
-            var token = await BackendApi.LoginAsync(App.Backend, _username.Text?.Trim() ?? "", _password.Text ?? "", _rememberMe.IsChecked == true);
+            TokenResponse? token = await BackendApi.LoginAsync(App.Backend, _username.Text?.Trim() ?? "", _password.Text ?? "", _rememberMe.IsChecked == true);
             if (token is null)
             {
                 ShowError("Login failed: empty response from server.");

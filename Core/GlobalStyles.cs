@@ -11,7 +11,7 @@ public static class GlobalStyles
 {
     public static Styles Create()
     {
-        var styles = new Styles
+        Styles styles = new()
         {
             new Style(x => x.OfType<Window>())
             {
@@ -24,6 +24,32 @@ public static class GlobalStyles
             new Style(x => x.OfType<TextBlock>())
             {
                 Setters = { new Setter(TextBlock.ForegroundProperty, AppTheme.BaseContentBrush) }
+            },
+            new Style(x => x.OfType<TextBlock>().Class("eyebrow"))
+            {
+                Setters =
+                {
+                    new Setter(TextBlock.ForegroundProperty, AppTheme.PrimaryBrush),
+                    new Setter(TextBlock.FontSizeProperty, 11d),
+                    new Setter(TextBlock.FontWeightProperty, FontWeight.Bold),
+                }
+            },
+            new Style(x => x.OfType<TextBlock>().Class("page-title"))
+            {
+                Setters =
+                {
+                    new Setter(TextBlock.FontSizeProperty, 34d),
+                    new Setter(TextBlock.FontWeightProperty, FontWeight.Bold),
+                }
+            },
+            new Style(x => x.OfType<TextBlock>().Class("page-subtitle"))
+            {
+                Setters =
+                {
+                    new Setter(TextBlock.ForegroundProperty, AppTheme.MutedBrush),
+                    new Setter(TextBlock.FontSizeProperty, 15d),
+                    new Setter(TextBlock.MarginProperty, new Thickness(0, 0, 0, 18)),
+                }
             },
             new Style(x => x.OfType<Border>())
             {
@@ -85,6 +111,16 @@ public static class GlobalStyles
                 {
                     new Setter(Button.BackgroundProperty,
                         new SolidColorBrush(AppTheme.Mix(AppTheme.Primary, Colors.White, 0.15))),
+                }
+            },
+            new Style(x => x.OfType<Button>().Class("danger"))
+            {
+                Setters =
+                {
+                    new Setter(Button.BackgroundProperty, Brushes.Transparent),
+                    new Setter(Button.BorderBrushProperty, Brushes.OrangeRed),
+                    new Setter(Button.BorderThicknessProperty, new Thickness(1)),
+                    new Setter(Button.ForegroundProperty, Brushes.OrangeRed),
                 }
             },
         };
