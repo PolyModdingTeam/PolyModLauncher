@@ -1,49 +1,105 @@
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace PolyModLauncher.Core;
 
+public sealed record InstalledArchive(string Id, string Checksum, string ArchivePath);
+
 public static class InstalledMods
 {
-    public static Task<HashSet<string>> ReadIdsAsync(string? executablePath) =>
-        Task.Run(() => ReadIds(executablePath));
+    public static Task<List<InstalledArchive>> ReadAsync(string? executablePath) =>
+        Task.Run(() => Read(executablePath));
 
-    private static HashSet<string> ReadIds(string? executablePath)
+    public static async Task<string> InstallAsync(
+        string? executablePath, string modId, byte[] archiveBytes)
     {
-        HashSet<string> ids = new();
-        string? gameDirectory = Path.GetDirectoryName(executablePath);
-        if (string.IsNullOrWhiteSpace(gameDirectory))
-            return ids;
+        string modsDirectory = GetModsDirectory(executablePath)
+            ?? throw new Exception("No executable found");
 
-        string modsDirectory = Path.Combine(gameDirectory, "Mods");
-        if (!Directory.Exists(modsDirectory))
-            return ids;
+        Directory.CreateDirectory(modsDirectory);
+        string checksum = Convert.ToHexString(SHA256.HashData(archiveBytes)); // to remove
+
+        List<InstalledArchive> installed = await ReadAsync(executablePath);
+        InstalledArchive? existing = installed.FirstOrDefault(archive =>
+            archive.Id.Equals(modId, StringComparison.OrdinalIgnoreCase) &&
+            archive.Checksum.Equals(checksum, StringComparison.OrdinalIgnoreCase));
+
+        if (existing is not null)
+            return existing.ArchivePath;
+
+        string fileName = GetArchiveFileName(modId, checksum, installed);
+        string archivePath = Path.Combine(modsDirectory, fileName);
+        string temporaryPath = archivePath + ".tmp";
+        await File.WriteAllBytesAsync(temporaryPath, archiveBytes);
+        File.Move(temporaryPath, archivePath, overwrite: false);
+        return archivePath;
+    }
+
+    public static Task RemoveAsync(string archivePath) => Task.Run(() => File.Delete(archivePath));
+
+    private static List<InstalledArchive> Read(string? executablePath)
+    {
+        List<InstalledArchive> installed = new();
+        string? modsDirectory = GetModsDirectory(executablePath);
+        if (modsDirectory is null || !Directory.Exists(modsDirectory))
+            return installed;
 
         foreach (string archivePath in Directory.EnumerateFiles(modsDirectory, "*.polymod"))
         {
             try
             {
-                using ZipArchive archive = ZipFile.OpenRead(archivePath);
-                ZipArchiveEntry? manifestEntry = archive.GetEntry("manifest.json");
-                if (manifestEntry is null)
-                    continue;
-
-                using Stream stream = manifestEntry.Open();
-                using JsonDocument manifest = JsonDocument.Parse(stream);
-                if (manifest.RootElement.TryGetProperty("id", out JsonElement id) &&
-                    id.ValueKind == JsonValueKind.String &&
-                    !string.IsNullOrWhiteSpace(id.GetString()))
+                string? id = ReadId(archivePath);
+                if (!string.IsNullOrWhiteSpace(id))
                 {
-                    ids.Add(id.GetString()!);
+                    string checksum = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archivePath)));
+                    installed.Add(new InstalledArchive(id, checksum, archivePath));
                 }
             }
             catch (Exception exception) when (
-                exception is IOException or InvalidDataException or JsonException)
+                exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
             {
                 Console.WriteLine($"[InstalledMods] Failed to read '{archivePath}': {exception.Message}");
             }
         }
 
-        return ids;
+        return installed;
+    }
+
+    private static string? ReadId(string archivePath)
+    {
+        using ZipArchive archive = ZipFile.OpenRead(archivePath);
+        ZipArchiveEntry? manifestEntry = archive.GetEntry("manifest.json");
+        if (manifestEntry is null)
+            return null;
+
+        using Stream stream = manifestEntry.Open();
+        using JsonDocument manifest = JsonDocument.Parse(stream);
+        return manifest.RootElement.TryGetProperty("id", out JsonElement id) &&
+            id.ValueKind == JsonValueKind.String
+            ? id.GetString()
+            : null;
+    }
+
+    private static string? GetModsDirectory(string? executablePath)
+    {
+        string? gameDirectory = Path.GetDirectoryName(executablePath);
+        return string.IsNullOrWhiteSpace(gameDirectory)
+            ? null
+            : Path.Combine(gameDirectory, "Mods");
+    }
+
+    private static string GetArchiveFileName(
+        string modId, string checksum, IEnumerable<InstalledArchive> installed)
+    {
+        string safeId = string.Concat(modId.Select(character =>
+            Path.GetInvalidFileNameChars().Contains(character) ? '_' : character));
+
+        string baseName = $"{safeId}.polymod";
+        if (!installed.Any(archive => Path.GetFileName(archive.ArchivePath)
+            .Equals(baseName, StringComparison.OrdinalIgnoreCase)))
+            return baseName;
+
+        return $"{safeId}-{checksum[..8]}.polymod";
     }
 }
