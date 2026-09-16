@@ -2,7 +2,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using PolyModLauncher.Core;
 using PolyModLauncher.Net;
 
@@ -18,6 +17,7 @@ public sealed class ModListView : ViewBase
         HorizontalAlignment = HorizontalAlignment.Center,
     };
     private readonly int spacing = 12;
+    private readonly int previewSize = 600;
 
     public ModListView(Navigator navigator) : base(navigator) { }
 
@@ -113,7 +113,7 @@ public sealed class ModListView : ViewBase
             row.Margin = new Thickness(spacing / 2.0);
             _modsGrid.Children.Add(row);
 
-            ViewsHelper.FetchImage(previewImage, mod.PreviewUrl);
+            ViewsHelper.FetchImage(previewImage, mod.PreviewUrl, previewSize);
         }
     }
 

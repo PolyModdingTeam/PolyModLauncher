@@ -85,7 +85,8 @@ public static class ViewsHelper
         return row;
     }
 
-    public static async void FetchImage(Image target, string? url)
+    public static async void FetchImage(Image target, string? url, int decodeToWidth = 300,
+        BitmapInterpolationMode bitmapInterpolationMode = BitmapInterpolationMode.HighQuality)
     {
         if (string.IsNullOrWhiteSpace(url)) return;
 
@@ -95,7 +96,7 @@ public static class ViewsHelper
             if (bytes is null) return;
 
             using MemoryStream stream = new(bytes);
-            target.Source = new Bitmap(stream);
+            target.Source = Bitmap.DecodeToWidth(stream, decodeToWidth, bitmapInterpolationMode);
         }
         catch (Exception exception)
         {

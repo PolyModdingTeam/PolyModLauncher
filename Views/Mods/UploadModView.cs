@@ -32,6 +32,7 @@ public sealed class UploadModView : ViewBase
         StackPanel page = ViewsHelper.CreatePage("Creator tools", "Upload a new mod", "Share your next Polytopia experience with the community.");
         StackPanel sourceUrlPanel = new() { Spacing = 6, Children = { new TextBlock { Text = "Source code URL" }, _sourceCodeUrl } };
         StackPanel discordPanel = new() { Spacing = 6, Children = { new TextBlock { Text = "Discord thread ID" }, _discordThreadId } };
+
         Grid metadataGrid = new()
         {
             ColumnDefinitions = new ColumnDefinitions("*, 12, *"),

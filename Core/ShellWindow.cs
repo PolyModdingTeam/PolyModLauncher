@@ -25,11 +25,12 @@ public sealed class ShellWindow : Window
         };
         backButton.Click += (_, _) =>
         {
-            return;
+            return; // bugged
             if (navigator.CanGoBack)
                 navigator.GoBack();
         };
 
+        // top navbar buttons
         Button homeButton = new()
         {
             Content = "Home",
@@ -42,6 +43,12 @@ public sealed class ShellWindow : Window
             Classes = { "outline" },
         };
         modsButton.Click += (_, _) => navigator.NavigateTo(new ModListView(navigator));
+        Button settingsButton = new()
+        {
+            Content = "Settings",
+            Classes = { "outline" },
+        };
+        settingsButton.Click += (_, _) => navigator.NavigateTo(new SettingsView(navigator));
         Button accountButton = new()
         {
             Content = "Account",
@@ -54,12 +61,13 @@ public sealed class ShellWindow : Window
                 ? new AccountView(navigator)
                 : new LoginView(navigator, returnToAccount: true));
         };
-        Button settingsButton = new()
+        Button multiplayerButton = new()
         {
-            Content = "Settings",
+            Content = "Multiplayer",
             Classes = { "outline" },
         };
-        settingsButton.Click += (_, _) => navigator.NavigateTo(new SettingsView(navigator));
+        multiplayerButton.Click += (_, _) => navigator.NavigateTo(new MultiplayerView(navigator));
+        // top navbar finish
 
         StackPanel rightNavBar = new()
         {
@@ -70,8 +78,9 @@ public sealed class ShellWindow : Window
         };
         rightNavBar.Children.Add(homeButton);
         rightNavBar.Children.Add(modsButton);
-        rightNavBar.Children.Add(accountButton);
         rightNavBar.Children.Add(settingsButton);
+        rightNavBar.Children.Add(accountButton);
+        rightNavBar.Children.Add(multiplayerButton);
 
         Grid topNavBar = new()
         {
@@ -115,6 +124,7 @@ public sealed class ShellWindow : Window
             bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
             playButton.Content = installed ? "Play" : "Install";
             playButton.IsEnabled = !string.IsNullOrWhiteSpace(Settings.ExecutablePath);
+            chooseButton.Content = installed ? Settings.ExecutablePath : "Choose game executable";
         }
 
         chooseButton.Click += async (_, _) =>

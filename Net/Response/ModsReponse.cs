@@ -39,6 +39,8 @@ public sealed class Mod
 
     [JsonIgnore]
     public bool IsInstalled { get; set; }
+    [JsonIgnore]
+    public string Checksum { get; set; } = "";
 }
 
 public sealed class ModsReponse

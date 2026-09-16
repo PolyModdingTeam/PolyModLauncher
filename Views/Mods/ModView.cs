@@ -8,6 +8,8 @@ namespace PolyModLauncher.Views;
 
 public sealed class ModView : ViewBase
 {
+    private readonly int previewSize = 600;
+
     public ModView(Navigator navigator, Mod mod) : base(navigator)
     {
         this.mod = mod;
@@ -22,7 +24,7 @@ public sealed class ModView : ViewBase
             Height = 260,
             Stretch = Stretch.UniformToFill,
         };
-        ViewsHelper.FetchImage(preview, mod.PreviewUrl);
+        ViewsHelper.FetchImage(preview, mod.PreviewUrl, previewSize);
 
         TextBlock title = new() { Text = mod.Name, Classes = { "page-title" } };
         TextBlock description = new() { Text = mod.Description ?? "No description provided.", TextWrapping = TextWrapping.Wrap, Foreground = AppTheme.MutedBrush };
