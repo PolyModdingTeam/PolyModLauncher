@@ -52,3 +52,4 @@ project.fragment.lock.json
 *.dylib
 
 !.gitignore
+test.txt
