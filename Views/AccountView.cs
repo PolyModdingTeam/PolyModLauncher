@@ -9,21 +9,10 @@ namespace PolyModLauncher.Views;
 
 public sealed class AccountView : ViewBase
 {
-    private readonly WrapPanel _modsGrid = new()
-    {
-        Orientation = Orientation.Horizontal,
-        ItemWidth = 290,
-        ItemHeight = 400,
-        HorizontalAlignment = HorizontalAlignment.Left,
-    };
-    private TextBlock _modsStatus = new();
-
     public AccountView(Navigator navigator) : base(navigator) { }
 
     public override Control Build()
     {
-        _modsGrid.Children.Clear();
-        _modsStatus = new TextBlock { Text = "Loading your mods...", Foreground = AppTheme.MutedBrush };
 
         Grid content = new()
         {
@@ -31,10 +20,7 @@ public sealed class AccountView : ViewBase
             Margin = new Thickness(28),
         };
         Control sidebar = BuildSidebar();
-        Grid.SetColumn(sidebar, 0);
-        Grid.SetColumn(_modsGrid, 2);
         content.Children.Add(sidebar);
-        content.Children.Add(_modsGrid);
 
         StackPanel main = new()
         {
@@ -53,16 +39,6 @@ public sealed class AccountView : ViewBase
 
     public override async void OnShown()
     {
-        try
-        {
-            List<Mod>? mods = await BackendApi.GetMyModsAsync(App.Backend);
-            PopulateMods(mods);
-        }
-        catch (Exception exception)
-        {
-            _modsStatus.Text = $"Failed to load your mods: {exception.Message}";
-            _modsGrid.Children.Add(_modsStatus);
-        }
     }
 
     private Control BuildSidebar()
@@ -90,55 +66,26 @@ public sealed class AccountView : ViewBase
             },
         };
 
-        Button uploadButton = ViewsHelper.CreateButton("+ Upload New Mod", () => Nav.NavigateTo(new UploadModView(Nav)), "primary");
-        Button adminButton = ViewsHelper.CreateButton("Admin panel", () => { });
         Button logoutButton = ViewsHelper.CreateButton("Sign out", async () => await LogoutAsync());
         logoutButton.Classes.Add("danger");
 
-        return new StackPanel
+        StackPanel stackPanel = new()
         {
             Spacing = 12,
             Children =
             {
                 ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Profile", Classes = { "eyebrow" } }, profile }),
                 ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Plan & Billing", Classes = { "eyebrow" } }, new TextBlock { Text = plan, FontSize = 20, FontWeight = FontWeight.Bold }, new TextBlock { Text = "Your current subscription plan.", Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap } }),
-                ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Administration", Classes = { "eyebrow" } }, adminButton }),
                 ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Security", Classes = { "eyebrow" } }, logoutButton }),
-                uploadButton,
             },
         };
-    }
 
-    private void PopulateMods(List<Mod>? mods)
-    {
-        _modsGrid.Children.Clear();
-        if (mods is null || mods.Count == 0)
-        {
-            _modsGrid.Children.Add(new TextBlock { Text = "You haven't uploaded any mods yet", Foreground = AppTheme.MutedBrush });
-            return;
-        }
-
-        foreach (Mod mod in mods)
-            _modsGrid.Children.Add(CreateModCard(mod));
-    }
-
-    private Control CreateModCard(Mod mod)
-    {
-        Image preview = new() { Height = 150, Stretch = Stretch.UniformToFill };
-        ViewsHelper.FetchImage(preview, mod.PreviewUrl);
-        Button edit = ViewsHelper.CreateButton("Edit", () => Nav.NavigateTo(new ModView(Nav, mod)), "outline");
-        Button update = ViewsHelper.CreateButton("Update", () => Nav.NavigateTo(new UploadModView(Nav)), "primary");
-        StackPanel actions = new() { Orientation = Orientation.Horizontal, Spacing = 8, Children = { edit, update } };
-
-        return ViewsHelper.CreateCard(new Control[]
-        {
-            preview,
-            new TextBlock { Text = mod.Name, FontWeight = FontWeight.Bold },
-            new TextBlock { Text = $"{mod.DownloadsCount} downloads", Foreground = AppTheme.MutedBrush },
-            ViewsHelper.CreateTagRow(mod.Tags),
-            new TextBlock { Text = mod.Description ?? "No description provided.", Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap, MaxHeight = 42 },
-            actions,
-        }, 270);
+        // Button adminButton = ViewsHelper.CreateButton("Admin panel", () => { });
+        // Border adminCardBorder = ViewsHelper.CreateCard(new Control[] { new TextBlock { Text = "Administration", Classes = { "eyebrow" } }, adminButton });
+        // stackPanel.Children.Add(adminCardBorder);
+        // Button uploadButton = ViewsHelper.CreateButton("+ Upload New Mod", () => Nav.NavigateTo(new UploadModView(Nav)), "primary");
+        // stackPanel.Children.Add(uploadButton);
+        return stackPanel;
     }
 
     private async Task LogoutAsync()
