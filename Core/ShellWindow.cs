@@ -25,7 +25,6 @@ public sealed class ShellWindow : Window
         };
         backButton.Click += (_, _) =>
         {
-            return; // bugged
             if (navigator.CanGoBack)
                 navigator.GoBack();
         };

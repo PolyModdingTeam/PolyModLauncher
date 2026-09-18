@@ -15,11 +15,15 @@ public sealed class ModListView : ViewBase
     private readonly WrapPanel _catalogueGrid = CreateGrid();
     private readonly int spacing = 12;
     private readonly int previewSize = 600;
+    private Control? _builtView;
 
     public ModListView(Navigator navigator) : base(navigator) { }
 
     public override Control Build()
     {
+        if (_builtView is not null)
+            return _builtView;
+
         StackPanel page = ViewsHelper.CreatePage(Localization.Get("mods.communityEyebrow"), Localization.Get("mods.catalogue"), Localization.Get("mods.catalogueSubtitle"));
         page.Children.Add(_status);
         page.Children.Add(new TextBlock { Text = Localization.Get("mods.installed"), FontWeight = FontWeight.Bold });
@@ -27,7 +31,8 @@ public sealed class ModListView : ViewBase
         page.Children.Add(new TextBlock { Text = Localization.Get("mods.catalogueHeading"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 16, 0, 0) });
         page.Children.Add(_catalogueGrid);
         _stackPanel.Children.Add(page);
-        return new ScrollViewer { Content = _stackPanel };
+        _builtView = new ScrollViewer { Content = _stackPanel };
+        return _builtView;
     }
 
     public override async void OnShown()
