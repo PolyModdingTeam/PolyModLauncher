@@ -11,7 +11,7 @@ public sealed class ShellWindow : Window
     public ShellWindow(Navigator navigator)
     {
         Icon = new WindowIcon(AssetLoader.Open(new Uri("avares://PolyModLauncher/Assets/icon.ico"))); // maybe move to assets.cs
-        Title = "PolyModLauncher";
+        Title = Localization.Get("app.title");
         Width = 960;
         Height = 640;
         MinWidth = 640;
@@ -19,7 +19,7 @@ public sealed class ShellWindow : Window
 
         Button backButton = new()
         {
-            Content = "< Back",
+            Content = Localization.Get("navigation.back"),
             Classes = { "outline" },
             Margin = new Avalonia.Thickness(4),
         };
@@ -33,25 +33,25 @@ public sealed class ShellWindow : Window
         // top navbar buttons
         Button homeButton = new()
         {
-            Content = "Home",
+            Content = Localization.Get("navigation.home"),
             Classes = { "outline" },
         };
         homeButton.Click += (_, _) => navigator.NavigateTo(new HomeView(navigator));
         Button modsButton = new()
         {
-            Content = "Mods",
+            Content = Localization.Get("navigation.mods"),
             Classes = { "outline" },
         };
         modsButton.Click += (_, _) => navigator.NavigateTo(new ModListView(navigator));
         Button settingsButton = new()
         {
-            Content = "Settings",
+            Content = Localization.Get("navigation.settings"),
             Classes = { "outline" },
         };
         settingsButton.Click += (_, _) => navigator.NavigateTo(new SettingsView(navigator));
         Button accountButton = new()
         {
-            Content = "Account",
+            Content = Localization.Get("navigation.account"),
             Classes = { "outline" },
         };
         accountButton.Click += async (_, _) =>
@@ -63,7 +63,7 @@ public sealed class ShellWindow : Window
         };
         Button multiplayerButton = new()
         {
-            Content = "Multiplayer",
+            Content = Localization.Get("navigation.multiplayer"),
             Classes = { "outline" },
         };
         multiplayerButton.Click += (_, _) => navigator.NavigateTo(new MultiplayerView(navigator));
@@ -116,15 +116,15 @@ public sealed class ShellWindow : Window
         };
 
 
-        Button chooseButton = new() { Content = "Choose game executable", Classes = { "outline" } };
-        Button playButton = new() { Content = "Play", Classes = { "primary" } };
+        Button chooseButton = new() { Content = Localization.Get("launcher.chooseExecutable"), Classes = { "outline" } };
+        Button playButton = new() { Content = Localization.Get("launcher.play"), Classes = { "primary" } };
 
         void RefreshPlayButton()
         {
             bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
-            playButton.Content = installed ? "Play" : "Install";
+            playButton.Content = installed ? Localization.Get("launcher.play") : Localization.Get("launcher.install");
             playButton.IsEnabled = !string.IsNullOrWhiteSpace(Settings.ExecutablePath);
-            chooseButton.Content = installed ? Settings.ExecutablePath : "Choose game executable";
+            chooseButton.Content = installed ? Settings.ExecutablePath : Localization.Get("launcher.chooseExecutable");
         }
 
         chooseButton.Click += async (_, _) =>
@@ -134,7 +134,7 @@ public sealed class ShellWindow : Window
 
             IReadOnlyList<IStorageFile> files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = "Choose game executable",
+                Title = Localization.Get("launcher.chooseExecutable"),
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {
@@ -150,7 +150,6 @@ public sealed class ShellWindow : Window
             IStorageFile? file = files.FirstOrDefault();
             if (file is null) return;
 
-            Settings.ExecutablePath = file.TryGetLocalPath();
             RefreshPlayButton();
         };
 

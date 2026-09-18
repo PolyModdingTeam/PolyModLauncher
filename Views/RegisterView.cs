@@ -10,13 +10,13 @@ namespace PolyModLauncher.Views;
 
 public sealed class RegisterView : ViewBase
 {
-    private readonly TextBox _username = new() { Watermark = "Username", Width = 280 };
-    private readonly TextBox _password = new() { Watermark = "Password", PasswordChar = '*', Width = 280 };
-    private readonly TextBox _confirmPassword = new() { Watermark = "Confirm password", PasswordChar = '*', Width = 280 };
-    private readonly TextBox _hcaptchaToken = new() { Watermark = "hCaptcha token", Width = 280 };
+    private readonly TextBox _username = new() { Watermark = Localization.Get("auth.username"), Width = 280 };
+    private readonly TextBox _password = new() { Watermark = Localization.Get("auth.password"), PasswordChar = '*', Width = 280 };
+    private readonly TextBox _confirmPassword = new() { Watermark = Localization.Get("auth.confirmPassword"), PasswordChar = '*', Width = 280 };
+    private readonly TextBox _hcaptchaToken = new() { Watermark = Localization.Get("auth.hcaptchaToken"), Width = 280 };
 
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, IsVisible = false, TextWrapping = TextWrapping.Wrap, MaxWidth = 280 };
-    private readonly Button _registerButton = new() { Content = "Create account", HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly Button _registerButton = new() { Content = Localization.Get("auth.createAccount"), HorizontalAlignment = HorizontalAlignment.Stretch };
 
     public RegisterView(Navigator navigator) : base(navigator) { }
 
@@ -26,7 +26,7 @@ public sealed class RegisterView : ViewBase
 
         Button backToLogin = new()
         {
-            Content = "Already have an account? Log in",
+            Content = Localization.Get("auth.loginPrompt"),
             Background = AppTheme.SurfaceBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -34,7 +34,7 @@ public sealed class RegisterView : ViewBase
 
         TextBlock captchaBlock = new()
         {
-            Text = "Enter the verification token provided by hCaptcha.",
+            Text = Localization.Get("auth.hcaptchaInstructions"),
             TextWrapping = TextWrapping.Wrap,
             MaxWidth = 280,
             FontSize = 11,
@@ -49,7 +49,7 @@ public sealed class RegisterView : ViewBase
             Spacing = 10,
             Children =
             {
-                new TextBlock { Text = "Create account", Classes = { "page-title" }, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = Localization.Get("auth.createAccount"), Classes = { "page-title" }, HorizontalAlignment = HorizontalAlignment.Center },
                 _username,
                 _password,
                 _confirmPassword,
@@ -70,13 +70,13 @@ public sealed class RegisterView : ViewBase
 
         if (_password.Text != _confirmPassword.Text)
         {
-            ShowError("Passwords dont match");
+            ShowError(Localization.Get("auth.passwordsMismatch"));
             return;
         }
 
         if (string.IsNullOrWhiteSpace(_hcaptchaToken.Text))
         {
-            ShowError("hCaptcha token is required"); // TODO
+            ShowError(Localization.Get("auth.hcaptchaRequired"));
             return;
         }
 
@@ -94,7 +94,7 @@ public sealed class RegisterView : ViewBase
             TokenResponse? token = await App.Backend.PostAsync<RegisterRequest, TokenResponse>("register", request);
             if (token is null)
             {
-                ShowError("Registration failed: empty response from server.");
+                ShowError(Localization.Get("auth.registrationFailedEmpty"));
                 return;
             }
 
@@ -107,7 +107,7 @@ public sealed class RegisterView : ViewBase
         }
         catch (Exception ex)
         {
-            ShowError($"Couldn't reach the server: {ex.Message}");
+            ShowError(Localization.Get("auth.serverUnreachable", ex.Message));
         }
         finally
         {

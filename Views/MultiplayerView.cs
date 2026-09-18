@@ -13,7 +13,7 @@ public sealed class MultiplayerView : ViewBase
     public override Control Build()
     {
 
-        TextBlock title = new() { Text = "Multiplayer", Classes = { "page-title" } };
+        TextBlock title = new() { Text = Localization.Get("navigation.multiplayer"), Classes = { "page-title" } };
 
         StackPanel content = new()
         {

@@ -1,0 +1,248 @@
+{
+  "app.title": {
+    "English": "PolyMod Launcher"
+  },
+  "app.version": {
+    "English": "v{0}"
+  },
+  "navigation.back": {
+    "English": "< Back"
+  },
+  "navigation.home": {
+    "English": "Home"
+  },
+  "navigation.mods": {
+    "English": "Mods"
+  },
+  "navigation.settings": {
+    "English": "Settings"
+  },
+  "navigation.account": {
+    "English": "Account"
+  },
+  "navigation.multiplayer": {
+    "English": "Multiplayer"
+  },
+  "launcher.chooseExecutable": {
+    "English": "Choose game executable"
+  },
+  "launcher.play": {
+    "English": "Play"
+  },
+  "launcher.install": {
+    "English": "Install"
+  },
+  "launcher.browseCatalogue": {
+    "English": "Browse catalogue"
+  },
+  "launcher.configure": {
+    "English": "Configure launcher"
+  },
+  "launcher.settingsEyebrow": {
+    "English": "Launcher"
+  },
+  "launcher.settingsSubtitle": {
+    "English": "Keep your game installation and launcher preferences in one place."
+  },
+  "launcher.gameExecutable": {
+    "English": "Game executable"
+  },
+  "launcher.noExecutable": {
+    "English": "No executable selected"
+  },
+  "account.dashboard": {
+    "English": "Account Dashboard"
+  },
+  "account.launcherVersion": {
+    "English": "Launcher {0}"
+  },
+  "account.defaultName": {
+    "English": "Account"
+  },
+  "account.defaultPlan": {
+    "English": "Free"
+  },
+  "account.defaultRole": {
+    "English": "Member"
+  },
+  "account.signOut": {
+    "English": "Sign out"
+  },
+  "account.profile": {
+    "English": "Profile"
+  },
+  "account.planBilling": {
+    "English": "Plan & Billing"
+  },
+  "account.subscriptionDescription": {
+    "English": "Your current subscription plan."
+  },
+  "account.security": {
+    "English": "Security"
+  },
+  "auth.username": {
+    "English": "Username"
+  },
+  "auth.password": {
+    "English": "Password"
+  },
+  "auth.rememberMe": {
+    "English": "Remember me"
+  },
+  "auth.logIn": {
+    "English": "Log in"
+  },
+  "auth.registerPrompt": {
+    "English": "Don't have an account? Register"
+  },
+  "auth.createAccount": {
+    "English": "Create account"
+  },
+  "auth.loginPrompt": {
+    "English": "Already have an account? Log in"
+  },
+  "auth.confirmPassword": {
+    "English": "Confirm password"
+  },
+  "auth.hcaptchaToken": {
+    "English": "hCaptcha token"
+  },
+  "auth.hcaptchaInstructions": {
+    "English": "Enter the verification token provided by hCaptcha."
+  },
+  "auth.loginFailedEmpty": {
+    "English": "Login failed: empty response from server."
+  },
+  "auth.registrationFailedEmpty": {
+    "English": "Registration failed: empty response from server."
+  },
+  "auth.serverUnreachable": {
+    "English": "Couldn't reach the server: {0}"
+  },
+  "auth.passwordsMismatch": {
+    "English": "Passwords don't match"
+  },
+  "auth.hcaptchaRequired": {
+    "English": "hCaptcha token is required"
+  },
+  "mods.communityEyebrow": {
+    "English": "Community"
+  },
+  "mods.catalogue": {
+    "English": "Mod catalogue"
+  },
+  "mods.catalogueSubtitle": {
+    "English": "Browse, search, and discover community mods."
+  },
+  "mods.loading": {
+    "English": "Loading mods..."
+  },
+  "mods.installed": {
+    "English": "Installed mods"
+  },
+  "mods.catalogueHeading": {
+    "English": "Catalogue"
+  },
+  "mods.loadFailed": {
+    "English": "Failed to load mods: {0}"
+  },
+  "mods.catalogueFailed": {
+    "English": "Failed to load catalogue"
+  },
+  "mods.count": {
+    "English": "{0} mods"
+  },
+  "mods.countInstalled": {
+    "English": "{0} mods, {1} installed"
+  },
+  "mods.install": {
+    "English": "Install"
+  },
+  "mods.remove": {
+    "English": "Remove"
+  },
+  "mods.installedLabel": {
+    "English": "Installed"
+  },
+  "mods.downloads": {
+    "English": "{0} downloads"
+  },
+  "mods.noDescription": {
+    "English": "No description provided."
+  },
+  "mods.installing": {
+    "English": "Installing {0}..."
+  },
+  "mods.installFailed": {
+    "English": "Failed to install {0}: {1}"
+  },
+  "mods.removeFailed": {
+    "English": "Failed to remove mod: {0}"
+  },
+  "mods.backToCatalogue": {
+    "English": "Back to catalogue"
+  },
+  "upload.creatorTools": {
+    "English": "Creator tools"
+  },
+  "upload.title": {
+    "English": "Upload a new mod"
+  },
+  "upload.subtitle": {
+    "English": "Share your next Polytopia experience with the community."
+  },
+  "upload.chooseMod": {
+    "English": "Choose .polymod file"
+  },
+  "upload.choosePreview": {
+    "English": "Choose preview image"
+  },
+  "upload.upload": {
+    "English": "Upload mod"
+  },
+  "upload.noMod": {
+    "English": "No .polymod file selected"
+  },
+  "upload.noPreview": {
+    "English": "No preview image selected"
+  },
+  "upload.sourceCodeUrl": {
+    "English": "Source code URL"
+  },
+  "upload.discordThreadId": {
+    "English": "Discord thread ID"
+  },
+  "upload.sourceCodePlaceholder": {
+    "English": "https://github.com/..."
+  },
+  "upload.modFile": {
+    "English": "Mod file"
+  },
+  "upload.modFileDescription": {
+    "English": "Your .polymod archive must contain manifest.json with id, name, version, and authors."
+  },
+  "upload.previewImage": {
+    "English": "Preview image"
+  },
+  "upload.imageFormats": {
+    "English": "PNG, JPG, or WEBP"
+  },
+  "upload.tags": {
+    "English": "Tags"
+  },
+  "upload.cancel": {
+    "English": "Cancel"
+  },
+  "upload.statusLoadTagsFailed": {
+    "English": "Could not load tags: {0}"
+  },
+  "upload.chooseModTitle": {
+    "English": "Choose mod archive"
+  },
+  "upload.choosePreviewTitle": {
+    "English": "Choose preview image"
+  },
+  "upload.emptyResponse": {
+    "English": "Server returned empty response"
+  }
+}

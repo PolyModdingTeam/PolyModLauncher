@@ -13,7 +13,7 @@ public sealed class HomeView : ViewBase
     {
         TextBlock title = new()
         {
-            Text = "PolyMod Launcher",
+            Text = Localization.Get("app.title"),
             Foreground = AppTheme.BaseContentBrush,
             FontSize = 44,
             FontWeight = FontWeight.Bold,
@@ -21,14 +21,14 @@ public sealed class HomeView : ViewBase
 
         TextBlock accentTitle = new()
         {
-            Text = $"v{App.Version}",
+            Text = Localization.Get("app.version", App.Version),
             Foreground = AppTheme.PrimaryBrush,
             FontSize = 44,
             FontWeight = FontWeight.Bold,
         };
 
-        Button browseButton = ViewsHelper.CreateButton("Browse catalogue", () => Nav.NavigateTo(new ModListView(Nav)), "primary");
-        Button settingsButton = ViewsHelper.CreateButton("Configure launcher", () => Nav.NavigateTo(new SettingsView(Nav)));
+        Button browseButton = ViewsHelper.CreateButton(Localization.Get("launcher.browseCatalogue"), () => Nav.NavigateTo(new ModListView(Nav)), "primary");
+        Button settingsButton = ViewsHelper.CreateButton(Localization.Get("launcher.configure"), () => Nav.NavigateTo(new SettingsView(Nav)));
 
         StackPanel actions = new()
         {

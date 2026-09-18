@@ -31,6 +31,7 @@ public class App : Application
 
     public override void Initialize()
     {
+        Localization.Load();
         RequestedThemeVariant = ThemeVariant.Dark;
 
         Resources["SystemAccentColor"] = AppTheme.Primary;

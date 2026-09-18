@@ -10,11 +10,11 @@ namespace PolyModLauncher.Views;
 public sealed class LoginView : ViewBase
 {
     private readonly bool _returnToAccount;
-    private readonly TextBox _username = new() { Watermark = "Username", Width = 260 };
-    private readonly TextBox _password = new() { Watermark = "Password", PasswordChar = '*', Width = 260 };
-    private readonly CheckBox _rememberMe = new() { Content = "Remember me" };
+    private readonly TextBox _username = new() { Watermark = Localization.Get("auth.username"), Width = 260 };
+    private readonly TextBox _password = new() { Watermark = Localization.Get("auth.password"), PasswordChar = '*', Width = 260 };
+    private readonly CheckBox _rememberMe = new() { Content = Localization.Get("auth.rememberMe") };
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, IsVisible = false, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 260 };
-    private readonly Button _loginButton = new() { Content = "Log in", HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly Button _loginButton = new() { Content = Localization.Get("auth.logIn"), HorizontalAlignment = HorizontalAlignment.Stretch };
 
     public LoginView(Navigator navigator, bool returnToAccount = false) : base(navigator)
     {
@@ -27,7 +27,7 @@ public sealed class LoginView : ViewBase
 
         Button createAccountLink = new()
         {
-            Content = "Don't have an account? Register",
+            Content = Localization.Get("auth.registerPrompt"),
             Background = AppTheme.SurfaceBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -50,7 +50,7 @@ public sealed class LoginView : ViewBase
             Children =
             {
                 logo,
-                new TextBlock { Text = "PolyMod Launcher", Classes = { "page-title" }, HorizontalAlignment = HorizontalAlignment.Center },
+                new TextBlock { Text = Localization.Get("app.title"), Classes = { "page-title" }, HorizontalAlignment = HorizontalAlignment.Center },
                 _username,
                 _password,
                 _rememberMe,
@@ -73,7 +73,7 @@ public sealed class LoginView : ViewBase
             TokenResponse? token = await BackendApi.LoginAsync(App.Backend, _username.Text?.Trim() ?? "", _password.Text ?? "", _rememberMe.IsChecked == true);
             if (token is null)
             {
-                ShowError("Login failed: empty response from server.");
+                ShowError(Localization.Get("auth.loginFailedEmpty"));
                 return;
             }
 
@@ -86,7 +86,7 @@ public sealed class LoginView : ViewBase
         }
         catch (Exception ex)
         {
-            ShowError($"Couldn't reach the server: {ex.Message}");
+            ShowError(Localization.Get("auth.serverUnreachable", ex.Message));
         }
         finally
         {

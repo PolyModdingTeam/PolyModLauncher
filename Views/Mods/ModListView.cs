@@ -10,7 +10,7 @@ namespace PolyModLauncher.Views;
 public sealed class ModListView : ViewBase
 {
     private readonly StackPanel _stackPanel = new() { Spacing = 6, Margin = new Thickness(12) };
-    private readonly TextBlock _status = new() { Text = "Loading mods..." };
+    private readonly TextBlock _status = new() { Text = Localization.Get("mods.loading") };
     private readonly WrapPanel _installedGrid = CreateGrid();
     private readonly WrapPanel _catalogueGrid = CreateGrid();
     private readonly int spacing = 12;
@@ -20,11 +20,11 @@ public sealed class ModListView : ViewBase
 
     public override Control Build()
     {
-        StackPanel page = ViewsHelper.CreatePage("Community", "Mod catalogue", "Browse, search, and discover community mods.");
+        StackPanel page = ViewsHelper.CreatePage(Localization.Get("mods.communityEyebrow"), Localization.Get("mods.catalogue"), Localization.Get("mods.catalogueSubtitle"));
         page.Children.Add(_status);
-        page.Children.Add(new TextBlock { Text = "Installed mods", FontWeight = FontWeight.Bold });
+        page.Children.Add(new TextBlock { Text = Localization.Get("mods.installed"), FontWeight = FontWeight.Bold });
         page.Children.Add(_installedGrid);
-        page.Children.Add(new TextBlock { Text = "Catalogue", FontWeight = FontWeight.Bold, Margin = new Thickness(0, 16, 0, 0) });
+        page.Children.Add(new TextBlock { Text = Localization.Get("mods.catalogueHeading"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 16, 0, 0) });
         page.Children.Add(_catalogueGrid);
         _stackPanel.Children.Add(page);
         return new ScrollViewer { Content = _stackPanel };
@@ -43,7 +43,7 @@ public sealed class ModListView : ViewBase
         }
         catch (Exception ex)
         {
-            _status.Text = $"Failed to load mods: {ex.Message}";
+            _status.Text = Localization.Get("mods.loadFailed", ex.Message);
         }
     }
 
@@ -79,13 +79,13 @@ public sealed class ModListView : ViewBase
 
         if (catalogue is null)
         {
-            _status.Text = "Failed to load catalogue";
+            _status.Text = Localization.Get("mods.catalogueFailed");
             return;
         }
 
         _status.Text = installedMods.Count == 0
-            ? $"{catalogue.Total} mods"
-            : $"{catalogue.Total} mods, {installedMods.Count} installed";
+            ? Localization.Get("mods.count", catalogue.Total)
+            : Localization.Get("mods.countInstalled", catalogue.Total, installedMods.Count);
     }
 
     private Control CreateModCard(Mod mod, InstalledArchive? installedArchive)
@@ -97,8 +97,8 @@ public sealed class ModListView : ViewBase
             Stretch = Stretch.UniformToFill,
         };
         Button actionButton = installedArchive is null
-            ? ViewsHelper.CreateButton("Install", () => _ = InstallModAsync(mod), "primary")
-            : ViewsHelper.CreateButton("Remove", () => _ = RemoveModAsync(installedArchive), "danger");
+            ? ViewsHelper.CreateButton(Localization.Get("mods.install"), () => _ = InstallModAsync(mod), "primary")
+            : ViewsHelper.CreateButton(Localization.Get("mods.remove"), () => _ = RemoveModAsync(installedArchive), "danger");
 
         Border card = new()
         {
@@ -115,9 +115,9 @@ public sealed class ModListView : ViewBase
                 {
                     previewImage,
                     new TextBlock { Text = mod.Name, FontWeight = FontWeight.SemiBold },
-                    new TextBlock { Text = installedArchive is null ? $"{mod.DownloadsCount} downloads" : "Installed", Foreground = AppTheme.PrimaryBrush },
+                    new TextBlock { Text = installedArchive is null ? Localization.Get("mods.downloads", mod.DownloadsCount) : Localization.Get("mods.installedLabel"), Foreground = AppTheme.PrimaryBrush },
                     new TextBlock { Text = string.Join(", ", mod.Tags.Select(tag => tag.Name)), Foreground = AppTheme.MutedBrush },
-                    new TextBlock { Text = mod.Description ?? "No description provided.", Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = mod.Description ?? Localization.Get("mods.noDescription"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap },
                     actionButton,
                 }
             }
@@ -137,14 +137,14 @@ public sealed class ModListView : ViewBase
     {
         try
         {
-            _status.Text = $"Installing {mod.Name}...";
+            _status.Text = Localization.Get("mods.installing", mod.Name);
             byte[] bytes = await BackendApi.DownloadModAsync(App.Backend, mod.Id);
             await InstalledMods.InstallAsync(Settings.ExecutablePath, mod.Id, bytes);
             Nav.NavigateTo(new ModListView(Nav));
         }
         catch (Exception exception)
         {
-            _status.Text = $"Failed to install {mod.Name}: {exception.Message}";
+            _status.Text = Localization.Get("mods.installFailed", mod.Name, exception.Message);
         }
     }
 
@@ -157,7 +157,7 @@ public sealed class ModListView : ViewBase
         }
         catch (Exception exception)
         {
-            _status.Text = $"Failed to remove mod: {exception.Message}";
+            _status.Text = Localization.Get("mods.removeFailed", exception.Message);
         }
     }
 
