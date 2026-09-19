@@ -5,6 +5,7 @@ namespace PolyModLauncher.Core;
 public sealed class LinuxPlatform : IPlatform
 {
     public string ExecutableFilterName => "Executable";
+    public PlatformSubtype Subtype => PlatformSubtype.None;
     public IReadOnlyList<string> ExecutableExtensions => new[] { "AppImage", "sh", "" };
 
     public bool IsInstalled(string? executablePath) =>

@@ -3,6 +3,7 @@ namespace PolyModLauncher.Core;
 public interface IPlatform
 {
     string ExecutableFilterName { get; }
+    PlatformSubtype Subtype { get; }
     IReadOnlyList<string> ExecutableExtensions { get; }
 
     bool IsInstalled(string? executablePath);

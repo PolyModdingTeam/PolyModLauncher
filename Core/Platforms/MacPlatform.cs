@@ -5,6 +5,7 @@ namespace PolyModLauncher.Core;
 public sealed class MacPlatform : IPlatform
 {
     public string ExecutableFilterName => "Application";
+    public PlatformSubtype Subtype => PlatformSubtype.None;
     public IReadOnlyList<string> ExecutableExtensions => new[] { "app" };
 
     public bool IsInstalled(string? executablePath) =>

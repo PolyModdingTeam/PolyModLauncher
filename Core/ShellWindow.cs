@@ -66,6 +66,7 @@ public sealed class ShellWindow : Window
             Classes = { "outline" },
         };
         multiplayerButton.Click += (_, _) => navigator.NavigateTo(new MultiplayerView(navigator));
+        multiplayerButton.IsEnabled = false;
         // top navbar finish
 
         StackPanel rightNavBar = new()
@@ -79,7 +80,7 @@ public sealed class ShellWindow : Window
         rightNavBar.Children.Add(modsButton);
         rightNavBar.Children.Add(settingsButton);
         rightNavBar.Children.Add(accountButton);
-        rightNavBar.Children.Add(multiplayerButton);
+        // rightNavBar.Children.Add(multiplayerButton);
 
         Grid topNavBar = new()
         {
@@ -117,6 +118,13 @@ public sealed class ShellWindow : Window
 
         Button chooseButton = new() { Content = Localization.Get("launcher.chooseExecutable"), Classes = { "outline" } };
         Button playButton = new() { Content = Localization.Get("launcher.play"), Classes = { "primary" } };
+        ProgressBar installProgress = new()
+        {
+            IsIndeterminate = true,
+            IsVisible = false,
+            Width = 160,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
 
         void RefreshPlayButton()
         {
@@ -149,6 +157,7 @@ public sealed class ShellWindow : Window
             IStorageFile? file = files.FirstOrDefault();
             if (file is null) return;
 
+            Settings.ExecutablePath = file.Path.LocalPath;
             RefreshPlayButton();
         };
 
@@ -159,10 +168,25 @@ public sealed class ShellWindow : Window
                 string? path = Settings.ExecutablePath;
                 if (string.IsNullOrWhiteSpace(path)) return;
 
-                if (Platforms.Current.IsInstalled(path))
+                bool installed = Platforms.Current.IsInstalled(path);
+                if (installed)
+                {
                     await Platforms.Current.PlayAsync(path);
-                else
+                    return;
+                }
+
+                chooseButton.IsEnabled = false;
+                playButton.IsEnabled = false;
+                installProgress.IsVisible = true;
+                try
+                {
                     await Platforms.Current.InstallAsync(path);
+                }
+                finally
+                {
+                    installProgress.IsVisible = false;
+                    RefreshPlayButton();
+                }
             }
             catch (System.Exception ex)
             {
@@ -173,6 +197,7 @@ public sealed class ShellWindow : Window
         RefreshPlayButton();
 
         bottomNavBar.Children.Add(chooseButton);
+        bottomNavBar.Children.Add(installProgress);
         bottomNavBar.Children.Add(playButton);
 
 

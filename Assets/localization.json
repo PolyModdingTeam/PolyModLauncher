@@ -50,6 +50,21 @@
   "launcher.noExecutable": {
     "English": "No executable selected"
   },
+  "launcher.bypassStoreLaunch": {
+    "English": "Launch the game executable directly"
+  },
+  "launcher.versionLoading": {
+    "English": "Loading compatible versions..."
+  },
+  "launcher.noCompatibleVersion": {
+    "English": "No compatible PolyMod version found"
+  },
+  "launcher.versionForGame": {
+    "English": "Compatible with Polytopia {0}"
+  },
+  "launcher.versionLoadFailed": {
+    "English": "Could not load PolyMod versions: {0}"
+  },
   "account.dashboard": {
     "English": "Account Dashboard"
   },

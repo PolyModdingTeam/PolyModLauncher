@@ -30,11 +30,21 @@ public sealed class HomeView : ViewBase
         Button browseButton = ViewsHelper.CreateButton(Localization.Get("launcher.browseCatalogue"), () => Nav.NavigateTo(new ModListView(Nav)), "primary");
         Button settingsButton = ViewsHelper.CreateButton(Localization.Get("launcher.configure"), () => Nav.NavigateTo(new SettingsView(Nav)));
 
+        ComboBox versionChoice = new()
+        {
+            PlaceholderText = Localization.Get("launcher.versionLoading"),
+            Width = 220,
+            IsEnabled = false,
+        };
+        TextBlock versionStatus = new() { Foreground = AppTheme.MutedBrush };
+        if (Platforms.Current is WindowsPlatform windowsPlatform && !string.IsNullOrWhiteSpace(Settings.ExecutablePath))
+            _ = LoadVersionsAsync(windowsPlatform, versionChoice, versionStatus);
+
         StackPanel actions = new()
         {
             Orientation = Orientation.Horizontal,
             Spacing = 10,
-            Children = { browseButton, settingsButton },
+            Children = { browseButton, settingsButton, versionChoice, versionStatus },
         };
 
         StackPanel copy = new()
@@ -55,5 +65,33 @@ public sealed class HomeView : ViewBase
         hero.Children.Add(copy);
 
         return new Border { Child = hero };
+    }
+
+    private static async Task LoadVersionsAsync(WindowsPlatform platform, ComboBox versionChoice, TextBlock versionStatus)
+    {
+        try
+        {
+            IReadOnlyList<PolyModVersion> versions = await platform.GetCompatibleVersionsAsync(Settings.ExecutablePath!);
+            versionChoice.ItemsSource = versions;
+            PolyModVersion selectedVersion = versions.FirstOrDefault(version =>
+                string.Equals(version.Version, Settings.SelectedPolyModVersion, StringComparison.OrdinalIgnoreCase))
+                ?? versions.FirstOrDefault()!;
+            versionChoice.SelectedItem = selectedVersion;
+            if (selectedVersion is not null)
+                Settings.SelectedPolyModVersion = selectedVersion.Version;
+            versionChoice.IsEnabled = versions.Count > 0;
+            versionChoice.SelectionChanged += (_, _) =>
+            {
+                if (versionChoice.SelectedItem is PolyModVersion selected)
+                    Settings.SelectedPolyModVersion = selected.Version;
+            };
+            versionStatus.Text = versions.Count == 0
+                ? Localization.Get("launcher.noCompatibleVersion")
+                : Localization.Get("launcher.versionForGame", versions[0].PolytopiaVersion);
+        }
+        catch (Exception exception)
+        {
+            versionStatus.Text = Localization.Get("launcher.versionLoadFailed", exception.Message);
+        }
     }
 }

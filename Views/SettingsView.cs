@@ -15,7 +15,13 @@ public sealed class SettingsView : ViewBase
         StackPanel page = ViewsHelper.CreatePage(Localization.Get("launcher.settingsEyebrow"), Localization.Get("navigation.settings"), Localization.Get("launcher.settingsSubtitle"));
         TextBlock executableLabel = new() { Text = Localization.Get("launcher.gameExecutable"), FontWeight = Avalonia.Media.FontWeight.Bold };
         TextBlock executablePath = new() { Text = string.IsNullOrWhiteSpace(Settings.ExecutablePath) ? Localization.Get("launcher.noExecutable") : Settings.ExecutablePath, Foreground = AppTheme.MutedBrush, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-        page.Children.Add(ViewsHelper.CreateCard(new Control[] { executableLabel, executablePath }, 560));
+        CheckBox bypassStoreLaunch = new()
+        {
+            Content = Localization.Get("launcher.bypassStoreLaunch"),
+            IsChecked = Settings.BypassStoreLaunch,
+        };
+        bypassStoreLaunch.IsCheckedChanged += (_, _) => Settings.BypassStoreLaunch = bypassStoreLaunch.IsChecked == true;
+        page.Children.Add(ViewsHelper.CreateCard(new Control[] { executableLabel, executablePath, bypassStoreLaunch }, 560));
         return new ScrollViewer { Content = page };
     }
 }
