@@ -18,4 +18,6 @@ public sealed class LinuxPlatform : IPlatform
     }
 
     public Task InstallAsync(string executablePath) => PlayAsync(executablePath);
+
+    public Task UninstallAsync(string executablePath) => Task.CompletedTask;
 }

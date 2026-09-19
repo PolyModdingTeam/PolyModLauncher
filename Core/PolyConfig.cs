@@ -1,0 +1,82 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.Json.Serialization.Metadata;
+
+namespace PolyModLauncher.Core;
+
+public static class PolyConfig
+{
+    private static readonly JsonSerializerOptions WriteOptions = new()
+    {
+        WriteIndented = true,
+        TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
+    };
+
+    public static Task<HashSet<string>> ReadDisabledModsAsync(string? executablePath) =>
+        Task.Run(() => ReadDisabledMods(executablePath));
+
+    public static Task SetModDisabledAsync(string? executablePath, string modId, bool disabled) =>
+        Task.Run(() => SetModDisabled(executablePath, modId, disabled));
+
+    private static HashSet<string> ReadDisabledMods(string? executablePath)
+    {
+        JsonObject config = ReadConfig(executablePath);
+        HashSet<string> disabledMods = new(StringComparer.OrdinalIgnoreCase);
+
+        if (config["disabledMods"] is JsonArray values)
+        {
+            foreach (JsonNode? value in values)
+            {
+                if (value is JsonValue jsonValue && jsonValue.TryGetValue<string>(out string? modId)
+                    && !string.IsNullOrWhiteSpace(modId))
+                    disabledMods.Add(modId);
+            }
+        }
+
+        return disabledMods;
+    }
+
+    private static void SetModDisabled(string? executablePath, string modId, bool disabled)
+    {
+        string configPath = GetConfigPath(executablePath)
+            ?? throw new InvalidOperationException("No executable found.");
+        JsonObject config = ReadConfig(executablePath);
+        JsonArray disabledMods = config["disabledMods"] as JsonArray ?? new JsonArray();
+
+        for (int index = disabledMods.Count - 1; index >= 0; index--)
+        {
+            if (disabledMods[index] is JsonValue value
+                && value.TryGetValue<string>(out string? existingId)
+                && string.Equals(existingId, modId, StringComparison.OrdinalIgnoreCase))
+                disabledMods.RemoveAt(index);
+        }
+
+        if (disabled)
+            disabledMods.Add(modId);
+
+        config["disabledMods"] = disabledMods;
+        File.WriteAllText(configPath, config.ToJsonString(WriteOptions));
+    }
+
+    private static JsonObject ReadConfig(string? executablePath)
+    {
+        string? configPath = GetConfigPath(executablePath);
+        if (configPath is null || !File.Exists(configPath))
+            return new JsonObject();
+
+        try
+        {
+            return JsonNode.Parse(File.ReadAllText(configPath)) as JsonObject ?? new JsonObject();
+        }
+        catch (JsonException)
+        {
+            return new JsonObject();
+        }
+    }
+
+    private static string? GetConfigPath(string? executablePath)
+    {
+        string? directory = Path.GetDirectoryName(executablePath);
+        return string.IsNullOrWhiteSpace(directory) ? null : Path.Combine(directory, "PolyMod.json");
+    }
+}

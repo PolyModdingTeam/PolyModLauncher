@@ -17,6 +17,8 @@ public sealed class MacPlatform : IPlatform
     public Task InstallAsync(string executablePath) =>
         RunAsync("open", $"\"{executablePath}\"");
 
+    public Task UninstallAsync(string executablePath) => Task.CompletedTask;
+
     private static Task RunAsync(string cmd, string args)
     {
         Process.Start(new ProcessStartInfo(cmd, args) { UseShellExecute = false });

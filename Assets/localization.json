@@ -32,6 +32,9 @@
   "launcher.install": {
     "English": "Install"
   },
+  "launcher.uninstall": {
+    "English": "Uninstall"
+  },
   "launcher.browseCatalogue": {
     "English": "Browse catalogue"
   },
@@ -50,8 +53,8 @@
   "launcher.noExecutable": {
     "English": "No executable selected"
   },
-  "launcher.bypassStoreLaunch": {
-    "English": "Launch the game executable directly"
+  "launcher.useStoreLaunch": {
+    "English": "Launch via respective store"
   },
   "launcher.versionLoading": {
     "English": "Loading compatible versions..."
@@ -176,8 +179,17 @@
   "mods.remove": {
     "English": "Remove"
   },
+  "mods.disable": {
+    "English": "Disable"
+  },
+  "mods.enable": {
+    "English": "Enable"
+  },
   "mods.installedLabel": {
     "English": "Installed"
+  },
+  "mods.disabledLabel": {
+    "English": "Disabled"
   },
   "mods.downloads": {
     "English": "{0} downloads"
@@ -193,6 +205,9 @@
   },
   "mods.removeFailed": {
     "English": "Failed to remove mod: {0}"
+  },
+  "mods.disableFailed": {
+    "English": "Failed to update mod status: {0}"
   },
   "mods.backToCatalogue": {
     "English": "Back to catalogue"

@@ -15,13 +15,19 @@ public sealed class SettingsView : ViewBase
         StackPanel page = ViewsHelper.CreatePage(Localization.Get("launcher.settingsEyebrow"), Localization.Get("navigation.settings"), Localization.Get("launcher.settingsSubtitle"));
         TextBlock executableLabel = new() { Text = Localization.Get("launcher.gameExecutable"), FontWeight = Avalonia.Media.FontWeight.Bold };
         TextBlock executablePath = new() { Text = string.IsNullOrWhiteSpace(Settings.ExecutablePath) ? Localization.Get("launcher.noExecutable") : Settings.ExecutablePath, Foreground = AppTheme.MutedBrush, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
-        CheckBox bypassStoreLaunch = new()
+        CheckBox useStoreLaunch = new()
         {
-            Content = Localization.Get("launcher.bypassStoreLaunch"),
-            IsChecked = Settings.BypassStoreLaunch,
+            Content = Localization.Get("launcher.useStoreLaunch"),
+            IsChecked = Settings.UseStoreLaunch,
         };
-        bypassStoreLaunch.IsCheckedChanged += (_, _) => Settings.BypassStoreLaunch = bypassStoreLaunch.IsChecked == true;
-        page.Children.Add(ViewsHelper.CreateCard(new Control[] { executableLabel, executablePath, bypassStoreLaunch }, 560));
+        useStoreLaunch.IsCheckedChanged += (_, _) => Settings.UseStoreLaunch = useStoreLaunch.IsChecked == true;
+        CheckBox disabledPolymod = new()
+        {
+            Content = Localization.Get("launcher.disablePolymod"),
+            IsChecked = Settings.IsPolyModDisabled,
+        };
+        disabledPolymod.IsCheckedChanged += (_, _) => Settings.IsPolyModDisabled = disabledPolymod.IsChecked == true;
+        page.Children.Add(ViewsHelper.CreateCard(new Control[] { executableLabel, executablePath, useStoreLaunch, disabledPolymod }, 560));
         return new ScrollViewer { Content = page };
     }
 }

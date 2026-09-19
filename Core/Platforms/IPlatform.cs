@@ -9,4 +9,5 @@ public interface IPlatform
     bool IsInstalled(string? executablePath);
     Task PlayAsync(string executablePath);
     Task InstallAsync(string executablePath);
+    Task UninstallAsync(string executablePath);
 }

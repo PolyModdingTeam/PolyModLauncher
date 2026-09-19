@@ -14,4 +14,7 @@ public sealed class AndroidPlatform : IPlatform
 
     public Task InstallAsync(string executablePath) =>
         throw new NotImplementedException();
+
+    public Task UninstallAsync(string executablePath) =>
+        throw new NotImplementedException();
 }

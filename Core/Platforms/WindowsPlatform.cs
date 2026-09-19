@@ -7,10 +7,6 @@ namespace PolyModLauncher.Core;
 public sealed class WindowsPlatform : IPlatform
 // make autoupdate of polymod, mods installing, etc....
 {
-    private const string VersionsManifestUrl = "https://polymod.dev/data/versions.json";
-    private const int SteamAppId = 874390;
-    private const string EpicLaunchUri = "com.epicgames.launcher://apps/c28a4972ae574f27af0304e6ac625009%3A8325b3ee3dfa48feb553fbe3175d3971%3A3ce838d7a25c49368a22918b56e88f2a?action=launch&silent=true";
-
     private static readonly HttpClient Http = new()
     {
         DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
@@ -85,30 +81,64 @@ public sealed class WindowsPlatform : IPlatform
         }
     }
 
+    public Task UninstallAsync(string executablePath)
+    {
+        string gamePath = ResolveGameFolder(executablePath)
+            ?? throw new InvalidOperationException("Couldn't resolve the game folder from the selected executable.");
+
+        string[] directories = { "BepInEx", "dotnet" };
+        string[] files =
+        {
+            ".doorstop_version",
+            "changelog.txt",
+            "doorstop_config.ini",
+            "winhttp.dll",
+            "libdoorstop.so",
+            "libdoorstop.dylib",
+            "run_bepinex.sh",
+        };
+
+        foreach (string directory in directories)
+        {
+            string directoryPath = Path.Combine(gamePath, directory);
+            if (Directory.Exists(directoryPath))
+                Directory.Delete(directoryPath, recursive: true);
+        }
+
+        foreach (string file in files)
+            File.Delete(Path.Combine(gamePath, file));
+
+        return Task.CompletedTask;
+    }
+
+    private const string VersionsManifestUrl = "https://polymod.dev/data/PolyMod/versions.json";
+    private const int SteamAppId = 874390;
+    private const string EpicAppId = "c28a4972ae574f27af0304e6ac625009%3A8325b3ee3dfa48feb553fbe3175d3971%3A3ce838d7a25c49368a22918b56e88f2a";
+    private string SteamLaunchUri = $"steam://rungameid/{SteamAppId}";
+    private string EpicLaunchUri = $"com.epicgames.launcher://apps/{EpicAppId}?action=launch&silent=true";
+
     public Task PlayAsync(string executablePath)
     {
-        if (Settings.BypassStoreLaunch)
+        App.LaunchPipeServer.SetPayload(disabled: Settings.IsPolyModDisabled, token: App.Session.AccessToken ?? "");
+        if (Settings.UseStoreLaunch)
         {
-            var startInfo = new ProcessStartInfo(executablePath)
+            string launchUri = Subtype == PlatformSubtype.Epic
+                ? EpicLaunchUri
+                : SteamLaunchUri;
+
+            Process.Start(new ProcessStartInfo(launchUri)
             {
                 UseShellExecute = true,
-            };
-
-            startInfo.ArgumentList.Add("--token");
-            startInfo.ArgumentList.Add("sigma moment");
-
-            Process.Start(startInfo);
+            });
             return Task.CompletedTask;
         }
 
-        string launchUri = Subtype == PlatformSubtype.Epic
-            ? EpicLaunchUri
-            : $"steam://rungameid/{SteamAppId}";
-
-        Process.Start(new ProcessStartInfo(launchUri)
+        var startInfo = new ProcessStartInfo(executablePath)
         {
             UseShellExecute = true,
-        });
+        };
+
+        Process.Start(startInfo);
         return Task.CompletedTask;
     }
 

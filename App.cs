@@ -21,6 +21,7 @@ public class App : Application
     });
 
     public static AuthSession Session { get; } = new();
+    public static LaunchPipeServer LaunchPipeServer { get; } = new(); 
 
     private static Task? _restoreTask;
 
@@ -44,6 +45,8 @@ public class App : Application
 
         Styles.Add(new FluentTheme());
         Styles.Add(GlobalStyles.Create());
+
+        LaunchPipeServer.Start();
     }
 
     public override void OnFrameworkInitializationCompleted()

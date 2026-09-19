@@ -118,6 +118,7 @@ public sealed class ShellWindow : Window
 
         Button chooseButton = new() { Content = Localization.Get("launcher.chooseExecutable"), Classes = { "outline" } };
         Button playButton = new() { Content = Localization.Get("launcher.play"), Classes = { "primary" } };
+        Button uninstallButton = new() { Content = Localization.Get("launcher.uninstall"), Classes = { "outline" }, IsVisible = false };
         ProgressBar installProgress = new()
         {
             IsIndeterminate = true,
@@ -131,6 +132,8 @@ public sealed class ShellWindow : Window
             bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
             playButton.Content = installed ? Localization.Get("launcher.play") : Localization.Get("launcher.install");
             playButton.IsEnabled = !string.IsNullOrWhiteSpace(Settings.ExecutablePath);
+            uninstallButton.IsVisible = installed;
+            uninstallButton.IsEnabled = installed;
             chooseButton.Content = installed ? Settings.ExecutablePath : Localization.Get("launcher.chooseExecutable");
         }
 
@@ -186,6 +189,7 @@ public sealed class ShellWindow : Window
                 {
                     installProgress.IsVisible = false;
                     RefreshPlayButton();
+                    chooseButton.IsEnabled = true;
                 }
             }
             catch (System.Exception ex)
@@ -194,10 +198,39 @@ public sealed class ShellWindow : Window
             }
         };
 
+        uninstallButton.Click += async (_, _) =>
+        {
+            try
+            {
+                string? path = Settings.ExecutablePath;
+                if (string.IsNullOrWhiteSpace(path)) return;
+
+                chooseButton.IsEnabled = false;
+                playButton.IsEnabled = false;
+                uninstallButton.IsEnabled = false;
+                installProgress.IsVisible = true;
+                try
+                {
+                    await Platforms.Current.UninstallAsync(path);
+                }
+                finally
+                {
+                    installProgress.IsVisible = false;
+                    RefreshPlayButton();
+                    chooseButton.IsEnabled = true;
+                }
+            }
+            catch (System.Exception ex)
+            {
+                Console.WriteLine($"[Uninstalling] Couldnt uninstall {ex.Message}");
+            }
+        };
+
         RefreshPlayButton();
 
         bottomNavBar.Children.Add(chooseButton);
         bottomNavBar.Children.Add(installProgress);
+        bottomNavBar.Children.Add(uninstallButton);
         bottomNavBar.Children.Add(playButton);
 
 

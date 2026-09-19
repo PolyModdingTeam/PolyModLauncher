@@ -43,8 +43,9 @@ public sealed class ModListView : ViewBase
             Task<List<InstalledArchive>> installedTask = InstalledMods.ReadAsync(Settings.ExecutablePath);
             ModsReponse? catalogue = await catalogueTask;
             List<InstalledArchive> archives = await installedTask;
+            HashSet<string> disabledMods = await PolyConfig.ReadDisabledModsAsync(Settings.ExecutablePath);
             List<InstalledModEntry> installedMods = await LoadInstalledModsAsync(archives);
-            Populate(catalogue, installedMods);
+            Populate(catalogue, installedMods, disabledMods);
         }
         catch (Exception ex)
         {
@@ -65,7 +66,10 @@ public sealed class ModListView : ViewBase
         return loaded.Where(entry => entry is not null).Select(entry => entry!).ToList();
     }
 
-    private void Populate(ModsReponse? catalogue, List<InstalledModEntry> installedMods)
+    private void Populate(
+        ModsReponse? catalogue,
+        List<InstalledModEntry> installedMods,
+        HashSet<string> disabledMods)
     {
         _installedGrid.Children.Clear();
         _catalogueGrid.Children.Clear();
@@ -78,7 +82,7 @@ public sealed class ModListView : ViewBase
             .ToList() ?? new();
 
         foreach (InstalledModEntry installed in installedMods)
-            _installedGrid.Children.Add(CreateModCard(installed.Mod, installed.Archive));
+            _installedGrid.Children.Add(CreateModCard(installed.Mod, installed.Archive, disabledMods.Contains(installed.Mod.Id)));
         foreach (Mod mod in catalogueMods)
             _catalogueGrid.Children.Add(CreateModCard(mod, null));
 
@@ -93,7 +97,7 @@ public sealed class ModListView : ViewBase
             : Localization.Get("mods.countInstalled", catalogue.Total, installedMods.Count);
     }
 
-    private Control CreateModCard(Mod mod, InstalledArchive? installedArchive)
+    private Control CreateModCard(Mod mod, InstalledArchive? installedArchive, bool isDisabled = false)
     {
         Image previewImage = new()
         {
@@ -101,9 +105,46 @@ public sealed class ModListView : ViewBase
             Width = 300,
             Stretch = Stretch.UniformToFill,
         };
+        bool disabled = isDisabled;
+        TextBlock status = new()
+        {
+            Text = installedArchive is null
+                ? Localization.Get("mods.downloads", mod.DownloadsCount)
+                : Localization.Get(disabled ? "mods.disabledLabel" : "mods.installedLabel"),
+            Foreground = AppTheme.PrimaryBrush,
+        };
         Button actionButton = installedArchive is null
             ? ViewsHelper.CreateButton(Localization.Get("mods.install"), () => _ = InstallModAsync(mod), "primary")
             : ViewsHelper.CreateButton(Localization.Get("mods.remove"), () => _ = RemoveModAsync(installedArchive), "danger");
+        Button? disableButton = null;
+        if (installedArchive is not null)
+        {
+            disableButton = ViewsHelper.CreateButton(
+                disabled ? Localization.Get("mods.enable") : Localization.Get("mods.disable"),
+                () => _ = ToggleModDisabledAsync(
+                    mod.Id,
+                    disabled,
+                    disableButton!,
+                    value =>
+                    {
+                        disabled = value;
+                        status.Text = Localization.Get(value ? "mods.disabledLabel" : "mods.installedLabel");
+                    }),
+                "outline");
+        }
+
+        StackPanel cardContent = new()
+        {
+            Spacing = 6,
+        };
+        cardContent.Children.Add(previewImage);
+        cardContent.Children.Add(new TextBlock { Text = mod.Name, FontWeight = FontWeight.SemiBold });
+        cardContent.Children.Add(status);
+        cardContent.Children.Add(new TextBlock { Text = string.Join(", ", mod.Tags.Select(tag => tag.Name)), Foreground = AppTheme.MutedBrush });
+        cardContent.Children.Add(new TextBlock { Text = mod.Description ?? Localization.Get("mods.noDescription"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap });
+        cardContent.Children.Add(actionButton);
+        if (disableButton is not null)
+            cardContent.Children.Add(disableButton);
 
         Border card = new()
         {
@@ -113,19 +154,7 @@ public sealed class ModListView : ViewBase
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(12),
             Width = 300,
-            Child = new StackPanel
-            {
-                Spacing = 6,
-                Children =
-                {
-                    previewImage,
-                    new TextBlock { Text = mod.Name, FontWeight = FontWeight.SemiBold },
-                    new TextBlock { Text = installedArchive is null ? Localization.Get("mods.downloads", mod.DownloadsCount) : Localization.Get("mods.installedLabel"), Foreground = AppTheme.PrimaryBrush },
-                    new TextBlock { Text = string.Join(", ", mod.Tags.Select(tag => tag.Name)), Foreground = AppTheme.MutedBrush },
-                    new TextBlock { Text = mod.Description ?? Localization.Get("mods.noDescription"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap },
-                    actionButton,
-                }
-            }
+            Child = cardContent,
         };
 
         card.PointerPressed += (_, args) =>
@@ -157,12 +186,37 @@ public sealed class ModListView : ViewBase
     {
         try
         {
+            await PolyConfig.SetModDisabledAsync(Settings.ExecutablePath, archive.Id, disabled: false);
             await InstalledMods.RemoveAsync(archive.ArchivePath);
             Nav.NavigateTo(new ModListView(Nav));
         }
         catch (Exception exception)
         {
             _status.Text = Localization.Get("mods.removeFailed", exception.Message);
+        }
+    }
+
+    private async Task ToggleModDisabledAsync(
+        string modId,
+        bool isDisabled,
+        Button button,
+        Action<bool> updateState)
+    {
+        try
+        {
+            button.IsEnabled = false;
+            await PolyConfig.SetModDisabledAsync(Settings.ExecutablePath, modId, !isDisabled);
+            bool newState = !isDisabled;
+            updateState(newState);
+            button.Content = Localization.Get(newState ? "mods.enable" : "mods.disable");
+        }
+        catch (Exception exception)
+        {
+            _status.Text = Localization.Get("mods.disableFailed", exception.Message);
+        }
+        finally
+        {
+            button.IsEnabled = true;
         }
     }
 
