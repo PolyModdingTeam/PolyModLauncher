@@ -11,3 +11,8 @@ public interface IPlatform
     Task InstallAsync(string executablePath);
     Task UninstallAsync(string executablePath);
 }
+
+public interface IVersionProvider
+{
+    Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath);
+}

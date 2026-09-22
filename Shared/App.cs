@@ -12,11 +12,12 @@ namespace PolyModLauncher;
 
 public class App : Application
 {
-    public static string Version
+    public static string LauncherVersion
     {
         get
         {
-            return typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+            return typeof(App).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .FirstOrDefault(attribute => attribute.Key == "LauncherVersion")?.Value ?? "";
         }
     }
 

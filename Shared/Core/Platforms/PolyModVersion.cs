@@ -15,7 +15,7 @@ public sealed record PolyModVersion(
     }
 }
 
-internal sealed class VersionManifestEntry
+public sealed class VersionManifestEntry
 {
     [JsonPropertyName("polytopiaVersion")]
     public string PolytopiaVersion { get; set; } = "";
@@ -24,7 +24,7 @@ internal sealed class VersionManifestEntry
     public List<VersionManifestPlatform> Platforms { get; set; } = new();
 }
 
-internal sealed class VersionManifestPlatform
+public sealed class VersionManifestPlatform
 {
     [JsonPropertyName("type")]
     public string Type { get; set; } = "";

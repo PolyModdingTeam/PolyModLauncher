@@ -21,7 +21,7 @@ public sealed class HomeView : ViewBase
 
         TextBlock accentTitle = new()
         {
-            Text = Localization.Get("app.version", App.Version),
+            Text = Localization.Get("app.version", App.LauncherVersion),
             Foreground = AppTheme.PrimaryBrush,
             FontSize = 44,
             FontWeight = FontWeight.Bold,
@@ -37,8 +37,8 @@ public sealed class HomeView : ViewBase
             IsEnabled = false,
         };
         TextBlock versionStatus = new() { Foreground = AppTheme.MutedBrush };
-        if (Platforms.Current is WindowsPlatform windowsPlatform && !string.IsNullOrWhiteSpace(Settings.ExecutablePath))
-            _ = LoadVersionsAsync(windowsPlatform, versionChoice, versionStatus);
+        if (Platforms.Current is IVersionProvider versionProvider && !string.IsNullOrWhiteSpace(Settings.ExecutablePath))
+            _ = LoadVersionsAsync(versionProvider, versionChoice, versionStatus);
 
         StackPanel actions = new()
         {
@@ -67,7 +67,7 @@ public sealed class HomeView : ViewBase
         return new Border { Child = hero };
     }
 
-    private static async Task LoadVersionsAsync(WindowsPlatform platform, ComboBox versionChoice, TextBlock versionStatus)
+    private static async Task LoadVersionsAsync(IVersionProvider platform, ComboBox versionChoice, TextBlock versionStatus)
     {
         try
         {
