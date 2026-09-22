@@ -4,7 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 
 namespace PolyModLauncher.Core;
 
-public static class PolyConfig
+public static class PolyModConfig
 {
     private static readonly JsonSerializerOptions WriteOptions = new()
     {

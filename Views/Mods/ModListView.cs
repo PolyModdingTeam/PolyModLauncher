@@ -169,7 +169,7 @@ public sealed class ModListView : ViewBase
     private async Task<List<InstalledModEntry>> LoadInstalledModsAsync(CancellationToken cancellationToken)
     {
         List<InstalledArchive> archives = await InstalledMods.ReadAsync(Settings.ExecutablePath);
-        _disabledMods = await PolyConfig.ReadDisabledModsAsync(Settings.ExecutablePath);
+        _disabledMods = await PolyModConfig.ReadDisabledModsAsync(Settings.ExecutablePath);
 
         InstalledModEntry?[] loaded = await Task.WhenAll(archives.Select(async archive =>
         {
@@ -351,7 +351,7 @@ public sealed class ModListView : ViewBase
     {
         try
         {
-            await PolyConfig.SetModDisabledAsync(Settings.ExecutablePath, archive.Id, disabled: false);
+            await PolyModConfig.SetModDisabledAsync(Settings.ExecutablePath, archive.Id, disabled: false);
             await InstalledMods.RemoveAsync(archive.ArchivePath);
             Nav.NavigateTo(new ModListView(Nav));
         }
@@ -370,7 +370,7 @@ public sealed class ModListView : ViewBase
         try
         {
             button.IsEnabled = false;
-            await PolyConfig.SetModDisabledAsync(Settings.ExecutablePath, modId, !isDisabled);
+            await PolyModConfig.SetModDisabledAsync(Settings.ExecutablePath, modId, !isDisabled);
             bool newState = !isDisabled;
             updateState(newState);
             button.Content = Localization.Get(newState ? "navigation.mods.enable" : "navigation.mods.disable");
