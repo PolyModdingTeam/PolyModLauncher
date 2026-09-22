@@ -30,7 +30,7 @@ public sealed class AccountView : ViewBase
             Children =
             {
                 new TextBlock { Text = Localization.Get("navigation.account.dashboard"), Classes = { "page-title" } },
-                new TextBlock { Text = Localization.Get("navigation.account.launcherVersion", App.Version), Foreground = AppTheme.MutedBrush },
+                new TextBlock { Text = Localization.Get("navigation.account.launcherVersion", App.LauncherVersion), Foreground = AppTheme.MutedBrush },
                 new Border { Child = content },
             },
         };

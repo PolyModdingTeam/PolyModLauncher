@@ -1,29 +1,27 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType> <!-- Change to WinExe on publish release -->
     <TargetFramework>net8.0</TargetFramework>
-    <Version>0.0.0</Version>
-    <InformationalVersion>$(Version)</InformationalVersion>
-    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyName>PolyModLauncher</AssemblyName>
+    <RootNamespace>PolyModLauncher</RootNamespace>
+    <LauncherVersion>1.0.0</LauncherVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-
-    <!-- idk -->
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <!-- idk -->
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="11.2.1" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.2.1" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="11.2.1" />
   </ItemGroup>
 
-<ItemGroup>
-  <AvaloniaResource Include="Assets\**" />
-</ItemGroup>
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>LauncherVersion</_Parameter1>
+      <_Parameter2>$(LauncherVersion)</_Parameter2>
+    </AssemblyAttribute>
+    <AvaloniaResource Include="Assets\**" />
+  </ItemGroup>
 
 </Project>

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace PolyModLauncher.Core;
 
-public sealed class WindowsPlatform : IPlatform
+public sealed class WindowsPlatform : IPlatform, IVersionProvider
 // make autoupdate of polymod, mods installing, etc....
 {
     private static readonly HttpClient Http = new()
