@@ -8,8 +8,10 @@ public sealed record InstalledArchive(string Id, string Checksum, string Archive
 
 public static class InstalledMods
 {
-    public static Task<List<InstalledArchive>> ReadAsync(string? executablePath) =>
-        Task.Run(() => Read(executablePath));
+    public static Task<List<InstalledArchive>> ReadAsync(string? executablePath)
+    {
+        return Task.Run(() => Read(executablePath));
+    }
 
     public static async Task<string> InstallAsync(
         string? executablePath, string modId, byte[] archiveBytes)
@@ -36,7 +38,10 @@ public static class InstalledMods
         return archivePath;
     }
 
-    public static Task RemoveAsync(string archivePath) => Task.Run(() => File.Delete(archivePath));
+    public static Task RemoveAsync(string archivePath)
+    {
+        return Task.Run(() => File.Delete(archivePath));
+    }
 
     private static List<InstalledArchive> Read(string? executablePath)
     {

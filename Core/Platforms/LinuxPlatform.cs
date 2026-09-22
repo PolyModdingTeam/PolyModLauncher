@@ -4,12 +4,25 @@ namespace PolyModLauncher.Core;
 
 public sealed class LinuxPlatform : IPlatform
 {
-    public string ExecutableFilterName => "Executable";
-    public PlatformSubtype Subtype => PlatformSubtype.None;
-    public IReadOnlyList<string> ExecutableExtensions => new[] { "AppImage", "sh", "" };
+    public string ExecutableFilterName
+    {
+        get { return "Executable"; }
+    }
 
-    public bool IsInstalled(string? executablePath) =>
-        !string.IsNullOrWhiteSpace(executablePath) && File.Exists(executablePath);
+    public PlatformSubtype Subtype
+    {
+        get { return PlatformSubtype.None; }
+    }
+
+    public IReadOnlyList<string> ExecutableExtensions
+    {
+        get { return new[] { "AppImage", "sh", "" }; }
+    }
+
+    public bool IsInstalled(string? executablePath)
+    {
+        return !string.IsNullOrWhiteSpace(executablePath) && File.Exists(executablePath);
+    }
 
     public Task PlayAsync(string executablePath)
     {
@@ -17,7 +30,13 @@ public sealed class LinuxPlatform : IPlatform
         return Task.CompletedTask;
     }
 
-    public Task InstallAsync(string executablePath) => PlayAsync(executablePath);
+    public Task InstallAsync(string executablePath)
+    {
+        return PlayAsync(executablePath);
+    }
 
-    public Task UninstallAsync(string executablePath) => Task.CompletedTask;
+    public Task UninstallAsync(string executablePath)
+    {
+        return Task.CompletedTask;
+    }
 }

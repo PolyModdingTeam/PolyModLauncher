@@ -13,7 +13,13 @@ public sealed class AuthSession
     public string? AccessToken { get; private set; }
     public string? RefreshToken { get; private set; }
     public MeResponse? Me { get; private set; }
-    public bool IsLoggedIn => AccessToken is not null;
+    public bool IsLoggedIn
+    {
+        get
+        {
+            return AccessToken is not null;
+        }
+    }
 
     public async Task SetSessionAsync(BackendClient backend, TokenResponse token, bool persist)
     {
@@ -42,8 +48,8 @@ public sealed class AuthSession
 
         try
         {
-            var json = await File.ReadAllTextAsync(StorePath);
-            var saved = JsonSerializer.Deserialize<SavedSession>(json);
+            string json = await File.ReadAllTextAsync(StorePath);
+            SavedSession? saved = JsonSerializer.Deserialize<SavedSession>(json);
             if (saved is null || string.IsNullOrWhiteSpace(saved.AccessToken))
                 return false;
 
@@ -51,7 +57,7 @@ public sealed class AuthSession
             RefreshToken = saved.RefreshToken;
             backend.SetBearerToken(saved.AccessToken);
 
-            var me = await backend.GetAsync<MeResponse>("me");
+            MeResponse? me = await backend.GetAsync<MeResponse>("me");
             if (me is null)
                 return false;
 
@@ -95,9 +101,9 @@ public sealed class AuthSession
     {
         try
         {
-            var dir = Path.GetDirectoryName(StorePath)!;
+            string dir = Path.GetDirectoryName(StorePath)!;
             Directory.CreateDirectory(dir);
-            var json = JsonSerializer.Serialize(new SavedSession(AccessToken, RefreshToken));
+            string json = JsonSerializer.Serialize(new SavedSession(AccessToken, RefreshToken));
             File.WriteAllText(StorePath, json);
         }
         catch (IOException)

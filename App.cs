@@ -12,8 +12,13 @@ namespace PolyModLauncher;
 
 public class App : Application
 {
-    public static string Version =>
-        typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+    public static string Version
+    {
+        get
+        {
+            return typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "";
+        }
+    }
 
     public static BackendClient Backend { get; } = new(new BackendOptions
     {
@@ -65,6 +70,8 @@ public class App : Application
         base.OnFrameworkInitializationCompleted();
     }
 
-    public static Task EnsureSessionRestoredAsync() =>
-        _restoreTask ??= Session.TryRestoreAsync(Backend);
+    public static Task EnsureSessionRestoredAsync()
+    {
+        return _restoreTask ??= Session.TryRestoreAsync(Backend);
+    }
 }

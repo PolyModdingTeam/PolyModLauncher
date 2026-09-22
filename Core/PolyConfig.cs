@@ -12,11 +12,15 @@ public static class PolyConfig
         TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
     };
 
-    public static Task<HashSet<string>> ReadDisabledModsAsync(string? executablePath) =>
-        Task.Run(() => ReadDisabledMods(executablePath));
+    public static Task<HashSet<string>> ReadDisabledModsAsync(string? executablePath)
+    {
+        return Task.Run(() => ReadDisabledMods(executablePath));
+    }
 
-    public static Task SetModDisabledAsync(string? executablePath, string modId, bool disabled) =>
-        Task.Run(() => SetModDisabled(executablePath, modId, disabled));
+    public static Task SetModDisabledAsync(string? executablePath, string modId, bool disabled)
+    {
+        return Task.Run(() => SetModDisabled(executablePath, modId, disabled));
+    }
 
     private static HashSet<string> ReadDisabledMods(string? executablePath)
     {

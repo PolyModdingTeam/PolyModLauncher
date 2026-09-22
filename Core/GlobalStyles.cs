@@ -55,6 +55,22 @@ public static class GlobalStyles
             {
                 Setters = { new Setter(Border.CornerRadiusProperty, new Avalonia.CornerRadius(10)) }
             },
+            new Style(x => x.OfType<Border>().Class("card"))
+            {
+                Setters =
+                {
+                    new Setter(Border.BackgroundProperty, AppTheme.SurfaceBrush),
+                    new Setter(Border.BorderBrushProperty, AppTheme.BorderBrush),
+                    new Setter(Border.BorderThicknessProperty, new Thickness(1)),
+                }
+            },
+            new Style(x => x.OfType<Border>().Class("card").Class(":pointerover"))
+            {
+                Setters =
+                {
+                    new Setter(Border.BorderBrushProperty, AppTheme.PrimaryBrush),
+                }
+            },
             new Style(x => x.OfType<Button>())
             {
                 Setters =
@@ -111,6 +127,13 @@ public static class GlobalStyles
                 {
                     new Setter(Button.BackgroundProperty,
                         new SolidColorBrush(AppTheme.Mix(AppTheme.Primary, Colors.White, 0.15))),
+                }
+            },
+            new Style(x => x.OfType<Button>().Class(":disabled"))
+            {
+                Setters =
+                {
+                    new Setter(TemplatedControl.OpacityProperty, 0.55),
                 }
             },
             new Style(x => x.OfType<Button>().Class("danger"))

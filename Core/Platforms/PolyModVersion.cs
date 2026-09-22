@@ -9,7 +9,10 @@ public sealed record PolyModVersion(
     string PolymodDll,
     string AdditionalZip)
 {
-    public override string ToString() => Version;
+    public override string ToString()
+    {
+        return Version;
+    }
 }
 
 internal sealed class VersionManifestEntry

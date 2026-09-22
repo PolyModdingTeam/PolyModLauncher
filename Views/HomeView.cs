@@ -27,12 +27,12 @@ public sealed class HomeView : ViewBase
             FontWeight = FontWeight.Bold,
         };
 
-        Button browseButton = ViewsHelper.CreateButton(Localization.Get("launcher.browseCatalogue"), () => Nav.NavigateTo(new ModListView(Nav)), "primary");
-        Button settingsButton = ViewsHelper.CreateButton(Localization.Get("launcher.configure"), () => Nav.NavigateTo(new SettingsView(Nav)));
+        Button browseButton = ViewsHelper.CreateButton(Localization.Get("navigation.home.browseCatalogue"), () => Nav.NavigateTo(new ModListView(Nav)), "primary");
+        Button settingsButton = ViewsHelper.CreateButton(Localization.Get("navigation.home.configure"), () => Nav.NavigateTo(new SettingsView(Nav)));
 
         ComboBox versionChoice = new()
         {
-            PlaceholderText = Localization.Get("launcher.versionLoading"),
+            PlaceholderText = Localization.Get("navigation.home.versionLoading"),
             Width = 220,
             IsEnabled = false,
         };
@@ -86,12 +86,12 @@ public sealed class HomeView : ViewBase
                     Settings.SelectedPolyModVersion = selected.Version;
             };
             versionStatus.Text = versions.Count == 0
-                ? Localization.Get("launcher.noCompatibleVersion")
-                : Localization.Get("launcher.versionForGame", versions[0].PolytopiaVersion);
+                ? Localization.Get("navigation.home.noCompatibleVersion")
+                : Localization.Get("navigation.home.versionForGame", versions[0].PolytopiaVersion);
         }
         catch (Exception exception)
         {
-            versionStatus.Text = Localization.Get("launcher.versionLoadFailed", exception.Message);
+            versionStatus.Text = Localization.Get("navigation.home.versionLoadFailed", exception.Message);
         }
     }
 }

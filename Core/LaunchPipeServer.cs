@@ -1,6 +1,8 @@
 using System.IO.Pipes;
 using System.Text.Json;
 
+namespace PolyModLauncher.Core;
+
 public sealed class LaunchPipeServer : IDisposable
 {
     public const string PipeName = "PolyMod.Launcher";
@@ -13,7 +15,10 @@ public sealed class LaunchPipeServer : IDisposable
         _payload = JsonSerializer.Serialize(new { validLaunch = true, disabled, token });
     }
 
-    public void Start() => Task.Run(Loop);
+    public void Start()
+    {
+        _ = Task.Run(Loop);
+    }
 
     private async Task Loop()
     {
@@ -28,10 +33,10 @@ public sealed class LaunchPipeServer : IDisposable
 
                 await server.WaitForConnectionAsync(_cts.Token);
 
-                var payload = Interlocked.Exchange(ref _payload, null); // one-shot
-                if (payload != null)
+                string? payload = Interlocked.Exchange(ref _payload, null); // one-shot
+                if (payload is not null)
                 {
-                    using var writer = new StreamWriter(server) { AutoFlush = true };
+                    using StreamWriter writer = new(server) { AutoFlush = true };
                     await writer.WriteLineAsync(payload);
                 }
             }
@@ -40,5 +45,8 @@ public sealed class LaunchPipeServer : IDisposable
         }
     }
 
-    public void Dispose() => _cts.Cancel();
+    public void Dispose()
+    {
+        _cts.Cancel();
+    }
 }

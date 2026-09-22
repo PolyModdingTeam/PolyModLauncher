@@ -18,7 +18,7 @@ public sealed class WindowsPlatform : IPlatform
 
     public bool IsInstalled(string? executablePath)
     {
-        var gamePath = ResolveGameFolder(executablePath);
+        string? gamePath = ResolveGameFolder(executablePath);
         if (gamePath is null) return false;
 
         bool polymodExists = File.Exists(Path.Combine(gamePath, "BepInEx", "plugins", "PolyMod.dll"));
@@ -42,7 +42,7 @@ public sealed class WindowsPlatform : IPlatform
 
     public async Task InstallAsync(string executablePath)
     {
-        var gamePath = ResolveGameFolder(executablePath)
+        string gamePath = ResolveGameFolder(executablePath)
             ?? throw new InvalidOperationException("Couldn't resolve the game folder from the selected executable.");
 
         Dictionary<string, VersionManifestEntry> manifest = await GetManifestAsync();
@@ -64,10 +64,10 @@ public sealed class WindowsPlatform : IPlatform
 
         byte[] bepInExBytes = await Http.GetByteArrayAsync(selectedVersion.BepinexZip);
 
-        using (var zip = new ZipArchive(new MemoryStream(bepInExBytes), ZipArchiveMode.Read))
+        using (ZipArchive zip = new(new MemoryStream(bepInExBytes), ZipArchiveMode.Read))
             zip.ExtractToDirectory(gamePath, overwriteFiles: true);
 
-        var pluginsDir = Path.Combine(gamePath, "BepInEx", "plugins");
+        string pluginsDir = Path.Combine(gamePath, "BepInEx", "plugins");
         Directory.CreateDirectory(pluginsDir);
 
         byte[] dllBytes = await Http.GetByteArrayAsync(selectedVersion.PolymodDll);
@@ -133,7 +133,7 @@ public sealed class WindowsPlatform : IPlatform
             return Task.CompletedTask;
         }
 
-        var startInfo = new ProcessStartInfo(executablePath)
+        ProcessStartInfo startInfo = new(executablePath)
         {
             UseShellExecute = true,
         };
@@ -212,14 +212,17 @@ public sealed class WindowsPlatform : IPlatform
         return string.Compare(left, right, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static int ParseVersionPart(string value) => int.TryParse(value, out int number) ? number : 0;
+    private static int ParseVersionPart(string value)
+    {
+        return int.TryParse(value, out int number) ? number : 0;
+    }
 
     private static string? ResolveGameFolder(string? executablePath)
     {
         if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
             return null;
 
-        var folder = Path.GetDirectoryName(executablePath);
+        string? folder = Path.GetDirectoryName(executablePath);
         if (folder is null || !Directory.Exists(Path.Combine(folder, "Polytopia_Data")))
             return null;
 

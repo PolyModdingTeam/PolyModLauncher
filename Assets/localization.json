@@ -23,256 +23,226 @@
   "navigation.multiplayer": {
     "English": "Multiplayer"
   },
-  "launcher.chooseExecutable": {
+  "navigation.chooseExecutable": {
     "English": "Choose game executable"
   },
-  "launcher.play": {
+  "navigation.play": {
     "English": "Play"
   },
-  "launcher.install": {
+  "navigation.install": {
     "English": "Install"
   },
-  "launcher.uninstall": {
+  "navigation.uninstall": {
     "English": "Uninstall"
   },
-  "launcher.browseCatalogue": {
+  "navigation.home.browseCatalogue": {
     "English": "Browse catalogue"
   },
-  "launcher.configure": {
+  "navigation.home.configure": {
     "English": "Configure launcher"
   },
-  "launcher.settingsEyebrow": {
+  "navigation.settings.settingsEyebrow": {
     "English": "Launcher"
   },
-  "launcher.settingsSubtitle": {
+  "navigation.settings.settingsSubtitle": {
     "English": "Keep your game installation and launcher preferences in one place."
   },
-  "launcher.gameExecutable": {
+  "navigation.settings.gameExecutable": {
     "English": "Game executable"
   },
-  "launcher.noExecutable": {
+  "navigation.settings.noExecutable": {
     "English": "No executable selected"
   },
-  "launcher.useStoreLaunch": {
+  "navigation.settings.useStoreLaunch": {
     "English": "Launch via respective store"
   },
-  "launcher.versionLoading": {
+  "navigation.settings.disablePolyMod": {
+    "English": "Disable PolyMod"
+  },
+  "navigation.home.versionLoading": {
     "English": "Loading compatible versions..."
   },
-  "launcher.noCompatibleVersion": {
+  "navigation.home.noCompatibleVersion": {
     "English": "No compatible PolyMod version found"
   },
-  "launcher.versionForGame": {
+  "navigation.home.versionForGame": {
     "English": "Compatible with Polytopia {0}"
   },
-  "launcher.versionLoadFailed": {
+  "navigation.home.versionLoadFailed": {
     "English": "Could not load PolyMod versions: {0}"
   },
-  "account.dashboard": {
+  "navigation.account.dashboard": {
     "English": "Account Dashboard"
   },
-  "account.launcherVersion": {
+  "navigation.account.launcherVersion": {
     "English": "Launcher {0}"
   },
-  "account.defaultName": {
+  "navigation.account.defaultName": {
     "English": "Account"
   },
-  "account.defaultPlan": {
+  "navigation.account.defaultPlan": {
     "English": "Free"
   },
-  "account.defaultRole": {
+  "navigation.account.defaultRole": {
     "English": "Member"
   },
-  "account.signOut": {
+  "navigation.account.signOut": {
     "English": "Sign out"
   },
-  "account.profile": {
+  "navigation.account.profile": {
     "English": "Profile"
   },
-  "account.planBilling": {
+  "navigation.account.planBilling": {
     "English": "Plan & Billing"
   },
-  "account.subscriptionDescription": {
+  "navigation.account.subscriptionDescription": {
     "English": "Your current subscription plan."
   },
-  "account.security": {
+  "navigation.account.security": {
     "English": "Security"
   },
-  "auth.username": {
+  "navigation.auth.username": {
     "English": "Username"
   },
-  "auth.password": {
+  "navigation.auth.password": {
     "English": "Password"
   },
-  "auth.rememberMe": {
+  "navigation.auth.rememberMe": {
     "English": "Remember me"
   },
-  "auth.logIn": {
+  "navigation.auth.logIn": {
     "English": "Log in"
   },
-  "auth.registerPrompt": {
+  "navigation.auth.registerPrompt": {
     "English": "Don't have an account? Register"
   },
-  "auth.createAccount": {
+  "navigation.auth.createAccount": {
     "English": "Create account"
   },
-  "auth.loginPrompt": {
+  "navigation.auth.logInPrompt": {
     "English": "Already have an account? Log in"
   },
-  "auth.confirmPassword": {
+  "navigation.auth.confirmPassword": {
     "English": "Confirm password"
   },
-  "auth.hcaptchaToken": {
+  "navigation.auth.hcaptchaToken": {
     "English": "hCaptcha token"
   },
-  "auth.hcaptchaInstructions": {
+  "navigation.auth.hcaptchaInstructions": {
     "English": "Enter the verification token provided by hCaptcha."
   },
-  "auth.loginFailedEmpty": {
+  "navigation.auth.logInFailedEmpty": {
     "English": "Login failed: empty response from server."
   },
-  "auth.registrationFailedEmpty": {
+  "navigation.auth.registrationFailedEmpty": {
     "English": "Registration failed: empty response from server."
   },
-  "auth.serverUnreachable": {
+  "navigation.auth.serverUnreachable": {
     "English": "Couldn't reach the server: {0}"
   },
-  "auth.passwordsMismatch": {
+  "navigation.auth.passwordsMismatch": {
     "English": "Passwords don't match"
   },
-  "auth.hcaptchaRequired": {
+  "navigation.auth.hcaptchaRequired": {
     "English": "hCaptcha token is required"
   },
-  "mods.communityEyebrow": {
+  "navigation.mods.communityEyebrow": {
     "English": "Community"
   },
-  "mods.catalogue": {
+  "navigation.mods.catalogue": {
     "English": "Mod catalogue"
   },
-  "mods.catalogueSubtitle": {
+  "navigation.mods.catalogueSubtitle": {
     "English": "Browse, search, and discover community mods."
   },
-  "mods.loading": {
+  "navigation.mods.loading": {
     "English": "Loading mods..."
   },
-  "mods.installed": {
+  "navigation.mods.installed": {
     "English": "Installed mods"
   },
-  "mods.catalogueHeading": {
-    "English": "Catalogue"
-  },
-  "mods.loadFailed": {
-    "English": "Failed to load mods: {0}"
-  },
-  "mods.catalogueFailed": {
-    "English": "Failed to load catalogue"
-  },
-  "mods.count": {
-    "English": "{0} mods"
-  },
-  "mods.countInstalled": {
-    "English": "{0} mods, {1} installed"
-  },
-  "mods.install": {
-    "English": "Install"
-  },
-  "mods.remove": {
-    "English": "Remove"
-  },
-  "mods.disable": {
-    "English": "Disable"
-  },
-  "mods.enable": {
-    "English": "Enable"
-  },
-  "mods.installedLabel": {
+  "navigation.mods.installedTab": {
     "English": "Installed"
   },
-  "mods.disabledLabel": {
+  "navigation.mods.browseTab": {
+    "English": "Browse mods"
+  },
+  "navigation.mods.search": {
+    "English": "Search"
+  },
+  "navigation.mods.searchPlaceholder": {
+    "English": "Search the catalogue"
+  },
+  "navigation.mods.previousPage": {
+    "English": "Previous"
+  },
+  "navigation.mods.nextPage": {
+    "English": "Next"
+  },
+  "navigation.mods.page": {
+    "English": "Page {0} of {1}"
+  },
+  "navigation.mods.pageEmpty": {
+    "English": "No pages"
+  },
+  "navigation.mods.noInstalled": {
+    "English": "No mods installed yet."
+  },
+  "navigation.mods.noBrowseResults": {
+    "English": "No mods match your search."
+  },
+  "navigation.mods.countInstalledOnly": {
+    "English": "{0} installed"
+  },
+  "navigation.mods.catalogueHeading": {
+    "English": "Catalogue"
+  },
+  "navigation.mods.loadFailed": {
+    "English": "Failed to load mods: {0}"
+  },
+  "navigation.mods.catalogueFailed": {
+    "English": "Failed to load catalogue"
+  },
+  "navigation.mods.count": {
+    "English": "{0} mods"
+  },
+  "navigation.mods.install": {
+    "English": "Install"
+  },
+  "navigation.mods.remove": {
+    "English": "Remove"
+  },
+  "navigation.mods.disable": {
+    "English": "Disable"
+  },
+  "navigation.mods.enable": {
+    "English": "Enable"
+  },
+  "navigation.mods.installedLabel": {
+    "English": "Installed"
+  },
+  "navigation.mods.disabledLabel": {
     "English": "Disabled"
   },
-  "mods.downloads": {
+  "navigation.mods.downloads": {
     "English": "{0} downloads"
   },
-  "mods.noDescription": {
+  "navigation.mods.noDescription": {
     "English": "No description provided."
   },
-  "mods.installing": {
+  "navigation.mods.installing": {
     "English": "Installing {0}..."
   },
-  "mods.installFailed": {
+  "navigation.mods.installFailed": {
     "English": "Failed to install {0}: {1}"
   },
-  "mods.removeFailed": {
+  "navigation.mods.removeFailed": {
     "English": "Failed to remove mod: {0}"
   },
-  "mods.disableFailed": {
+  "navigation.mods.disableFailed": {
     "English": "Failed to update mod status: {0}"
   },
-  "mods.backToCatalogue": {
+  "navigation.mods.backToCatalogue": {
     "English": "Back to catalogue"
-  },
-  "upload.creatorTools": {
-    "English": "Creator tools"
-  },
-  "upload.title": {
-    "English": "Upload a new mod"
-  },
-  "upload.subtitle": {
-    "English": "Share your next Polytopia experience with the community."
-  },
-  "upload.chooseMod": {
-    "English": "Choose .polymod file"
-  },
-  "upload.choosePreview": {
-    "English": "Choose preview image"
-  },
-  "upload.upload": {
-    "English": "Upload mod"
-  },
-  "upload.noMod": {
-    "English": "No .polymod file selected"
-  },
-  "upload.noPreview": {
-    "English": "No preview image selected"
-  },
-  "upload.sourceCodeUrl": {
-    "English": "Source code URL"
-  },
-  "upload.discordThreadId": {
-    "English": "Discord thread ID"
-  },
-  "upload.sourceCodePlaceholder": {
-    "English": "https://github.com/..."
-  },
-  "upload.modFile": {
-    "English": "Mod file"
-  },
-  "upload.modFileDescription": {
-    "English": "Your .polymod archive must contain manifest.json with id, name, version, and authors."
-  },
-  "upload.previewImage": {
-    "English": "Preview image"
-  },
-  "upload.imageFormats": {
-    "English": "PNG, JPG, or WEBP"
-  },
-  "upload.tags": {
-    "English": "Tags"
-  },
-  "upload.cancel": {
-    "English": "Cancel"
-  },
-  "upload.statusLoadTagsFailed": {
-    "English": "Could not load tags: {0}"
-  },
-  "upload.chooseModTitle": {
-    "English": "Choose mod archive"
-  },
-  "upload.choosePreviewTitle": {
-    "English": "Choose preview image"
-  },
-  "upload.emptyResponse": {
-    "English": "Server returned empty response"
   }
 }

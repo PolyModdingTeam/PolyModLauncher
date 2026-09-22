@@ -13,8 +13,18 @@ public sealed class Navigator
 
     public event Action<IView>? Navigated;
 
-    public void AttachHost(ContentControl host) => _host = host;
-    public IView? Current => _stack.Count > 0 ? _stack.Peek() : null;
+    public void AttachHost(ContentControl host)
+    {
+        _host = host;
+    }
+
+    public IView? Current
+    {
+        get
+        {
+            return _stack.Count > 0 ? _stack.Peek() : null;
+        }
+    }
 
     public void NavigateTo(IView view)
     {
@@ -23,7 +33,13 @@ public sealed class Navigator
         Show(view);
     }
 
-    public bool CanGoBack => _stack.Count > 1;
+    public bool CanGoBack
+    {
+        get
+        {
+            return _stack.Count > 1;
+        }
+    }
 
     public void GoBack()
     {

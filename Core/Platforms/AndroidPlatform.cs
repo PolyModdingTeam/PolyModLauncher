@@ -2,19 +2,38 @@ namespace PolyModLauncher.Core;
 
 public sealed class AndroidPlatform : IPlatform
 {
-    public string ExecutableFilterName => "Package";
-    public PlatformSubtype Subtype => PlatformSubtype.None;
-    public IReadOnlyList<string> ExecutableExtensions => new[] { "apk" };
+    public string ExecutableFilterName
+    {
+        get { return "Package"; }
+    }
 
-    public bool IsInstalled(string? executablePath) =>
-        throw new NotImplementedException();
+    public PlatformSubtype Subtype
+    {
+        get { return PlatformSubtype.None; }
+    }
 
-    public Task PlayAsync(string executablePath) =>
-        throw new NotImplementedException();
+    public IReadOnlyList<string> ExecutableExtensions
+    {
+        get { return new[] { "apk" }; }
+    }
 
-    public Task InstallAsync(string executablePath) =>
+    public bool IsInstalled(string? executablePath)
+    {
         throw new NotImplementedException();
+    }
 
-    public Task UninstallAsync(string executablePath) =>
+    public Task PlayAsync(string executablePath)
+    {
         throw new NotImplementedException();
+    }
+
+    public Task InstallAsync(string executablePath)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task UninstallAsync(string executablePath)
+    {
+        throw new NotImplementedException();
+    }
 }

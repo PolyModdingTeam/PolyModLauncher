@@ -16,7 +16,10 @@ public static class Settings
 
     public static string? ExecutablePath
     {
-        get => _executablePath;
+        get
+        {
+            return _executablePath;
+        }
         set
         {
             if (_executablePath == value)
@@ -29,7 +32,10 @@ public static class Settings
 
     public static bool UseStoreLaunch
     {
-        get => _usesStoreLaunch;
+        get
+        {
+            return _usesStoreLaunch;
+        }
         set
         {
             if (_usesStoreLaunch == value)
@@ -42,7 +48,10 @@ public static class Settings
 
     public static bool IsPolyModDisabled
     {
-        get => _isPolyModDisabled;
+        get
+        {
+            return _isPolyModDisabled;
+        }
         set
         {
             if (_isPolyModDisabled == value)
@@ -55,7 +64,10 @@ public static class Settings
 
     public static string? SelectedPolyModVersion
     {
-        get => _selectedPolyModVersion;
+        get
+        {
+            return _selectedPolyModVersion;
+        }
         set
         {
             if (_selectedPolyModVersion == value)
@@ -87,7 +99,7 @@ public static class Settings
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);
-            var json = JsonSerializer.Serialize(new SavedSettings(_executablePath, _usesStoreLaunch, _isPolyModDisabled, _selectedPolyModVersion));
+            string json = JsonSerializer.Serialize(new SavedSettings(_executablePath, _usesStoreLaunch, _isPolyModDisabled, _selectedPolyModVersion));
             File.WriteAllText(StorePath, json);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)

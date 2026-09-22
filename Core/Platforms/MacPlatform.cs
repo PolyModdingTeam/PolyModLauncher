@@ -4,20 +4,40 @@ namespace PolyModLauncher.Core;
 
 public sealed class MacPlatform : IPlatform
 {
-    public string ExecutableFilterName => "Application";
-    public PlatformSubtype Subtype => PlatformSubtype.None;
-    public IReadOnlyList<string> ExecutableExtensions => new[] { "app" };
+    public string ExecutableFilterName
+    {
+        get { return "Application"; }
+    }
 
-    public bool IsInstalled(string? executablePath) =>
-        !string.IsNullOrWhiteSpace(executablePath) && Directory.Exists(executablePath);
+    public PlatformSubtype Subtype
+    {
+        get { return PlatformSubtype.None; }
+    }
 
-    public Task PlayAsync(string executablePath) =>
-        RunAsync("open", $"\"{executablePath}\"");
+    public IReadOnlyList<string> ExecutableExtensions
+    {
+        get { return new[] { "app" }; }
+    }
 
-    public Task InstallAsync(string executablePath) =>
-        RunAsync("open", $"\"{executablePath}\"");
+    public bool IsInstalled(string? executablePath)
+    {
+        return !string.IsNullOrWhiteSpace(executablePath) && Directory.Exists(executablePath);
+    }
 
-    public Task UninstallAsync(string executablePath) => Task.CompletedTask;
+    public Task PlayAsync(string executablePath)
+    {
+        return RunAsync("open", $"\"{executablePath}\"");
+    }
+
+    public Task InstallAsync(string executablePath)
+    {
+        return RunAsync("open", $"\"{executablePath}\"");
+    }
+
+    public Task UninstallAsync(string executablePath)
+    {
+        return Task.CompletedTask;
+    }
 
     private static Task RunAsync(string cmd, string args)
     {

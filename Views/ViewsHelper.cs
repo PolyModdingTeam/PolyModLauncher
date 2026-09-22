@@ -30,18 +30,20 @@ public static class ViewsHelper
 
         Border card = new()
         {
-            Background = AppTheme.SurfaceBrush,
-            BorderBrush = AppTheme.BorderBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
             Padding = new Thickness(16),
             Child = content,
         };
+        card.Classes.Add("card");
 
         if (!double.IsNaN(width))
             card.Width = width;
 
         return card;
+    }
+
+    public static Border CreateCard(params Control[] children)
+    {
+        return CreateCard((IEnumerable<Control>)children);
     }
 
     public static StackPanel CreatePage(string eyebrow, string title, string subtitle)

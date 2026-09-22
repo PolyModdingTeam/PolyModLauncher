@@ -9,13 +9,24 @@ namespace PolyModLauncher.Views;
 
 public sealed class ModListView : ViewBase
 {
+    private const int CardSpacing = 12;
+    private const int PreviewSize = 600;
+
     private readonly StackPanel _stackPanel = new() { Spacing = 6, Margin = new Thickness(12) };
-    private readonly TextBlock _status = new() { Text = Localization.Get("mods.loading") };
+    private readonly TextBlock _installedStatus = new();
+    private readonly TextBlock _catalogueStatus = new() { Text = Localization.Get("navigation.mods.loading") };
     private readonly WrapPanel _installedGrid = CreateGrid();
     private readonly WrapPanel _catalogueGrid = CreateGrid();
-    private readonly int spacing = 12;
-    private readonly int previewSize = 600;
+    private readonly TextBox _searchBox = new() { Watermark = Localization.Get("navigation.mods.searchPlaceholder") };
+    private readonly Button _previousPageButton = new();
+    private readonly Button _nextPageButton = new();
+    private readonly TextBlock _pageLabel = new();
+
     private Control? _builtView;
+    private CancellationTokenSource? _loadCancellation;
+    private List<InstalledModEntry> _installedMods = new();
+    private HashSet<string> _disabledMods = new(StringComparer.OrdinalIgnoreCase);
+    private int _cataloguePage = 1;
 
     public ModListView(Navigator navigator) : base(navigator) { }
 
@@ -24,77 +35,243 @@ public sealed class ModListView : ViewBase
         if (_builtView is not null)
             return _builtView;
 
-        StackPanel page = ViewsHelper.CreatePage(Localization.Get("mods.communityEyebrow"), Localization.Get("mods.catalogue"), Localization.Get("mods.catalogueSubtitle"));
-        page.Children.Add(_status);
-        page.Children.Add(new TextBlock { Text = Localization.Get("mods.installed"), FontWeight = FontWeight.Bold });
-        page.Children.Add(_installedGrid);
-        page.Children.Add(new TextBlock { Text = Localization.Get("mods.catalogueHeading"), FontWeight = FontWeight.Bold, Margin = new Thickness(0, 16, 0, 0) });
-        page.Children.Add(_catalogueGrid);
+        StackPanel page = ViewsHelper.CreatePage(
+            Localization.Get("navigation.mods.communityEyebrow"),
+            Localization.Get("navigation.mods.catalogue"),
+            Localization.Get("navigation.mods.catalogueSubtitle"));
+
+        TabControl tabs = new()
+        {
+            Margin = new Thickness(0, 12, 0, 0),
+            ItemsSource = new[]
+            {
+                new TabItem
+                {
+                    Header = Localization.Get("navigation.mods.installedTab"),
+                    Content = CreateInstalledContent(),
+                },
+                new TabItem
+                {
+                    Header = Localization.Get("navigation.mods.browseTab"),
+                    Content = CreateBrowseContent(),
+                },
+            },
+        };
+
+        page.Children.Add(tabs);
         _stackPanel.Children.Add(page);
         _builtView = new ScrollViewer { Content = _stackPanel };
         return _builtView;
     }
 
-    public override async void OnShown()
+    public override void OnShown()
     {
-        try
-        {
-            Task<ModsReponse?> catalogueTask = BackendApi.GetModsAsync(App.Backend);
-            Task<List<InstalledArchive>> installedTask = InstalledMods.ReadAsync(Settings.ExecutablePath);
-            ModsReponse? catalogue = await catalogueTask;
-            List<InstalledArchive> archives = await installedTask;
-            HashSet<string> disabledMods = await PolyConfig.ReadDisabledModsAsync(Settings.ExecutablePath);
-            List<InstalledModEntry> installedMods = await LoadInstalledModsAsync(archives);
-            Populate(catalogue, installedMods, disabledMods);
-        }
-        catch (Exception ex)
-        {
-            _status.Text = Localization.Get("mods.loadFailed", ex.Message);
-        }
+        _ = LoadAsync();
     }
 
-    private async Task<List<InstalledModEntry>> LoadInstalledModsAsync(
-        IEnumerable<InstalledArchive> archives)
+    public override void OnHidden()
     {
+        _loadCancellation?.Cancel();
+    }
+
+    private Control CreateInstalledContent()
+    {
+        return new StackPanel
+        {
+            Spacing = 14,
+            Children =
+            {
+                _installedStatus,
+                _installedGrid,
+            },
+        };
+    }
+
+    private Control CreateBrowseContent()
+    {
+        _previousPageButton.Content = Localization.Get("navigation.mods.previousPage");
+        _previousPageButton.Classes.Add("outline");
+        _previousPageButton.Click += (_, _) => _ = ChangePageAsync(-1);
+
+        _nextPageButton.Content = Localization.Get("navigation.mods.nextPage");
+        _nextPageButton.Classes.Add("primary");
+        _nextPageButton.Click += (_, _) => _ = ChangePageAsync(1);
+
+        Button searchButton = ViewsHelper.CreateButton(
+            Localization.Get("navigation.mods.search"),
+            () => _ = SearchAsync(),
+            "primary");
+
+        Grid searchBar = new()
+        {
+            ColumnDefinitions = new ColumnDefinitions("*, 10, Auto"),
+            Children =
+            {
+                _searchBox,
+                searchButton,
+            },
+        };
+        Grid.SetColumn(searchButton, 2);
+
+        StackPanel pagination = new()
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Spacing = 10,
+            Children =
+            {
+                _previousPageButton,
+                _pageLabel,
+                _nextPageButton,
+            },
+        };
+
+        return new StackPanel
+        {
+            Spacing = 14,
+            Children =
+            {
+                searchBar,
+                _catalogueStatus,
+                _catalogueGrid,
+                pagination,
+            },
+        };
+    }
+
+    private async Task LoadAsync()
+    {
+        _loadCancellation?.Cancel();
+        _loadCancellation = new CancellationTokenSource();
+        CancellationToken cancellationToken = _loadCancellation.Token;
+
+        _installedStatus.Text = Localization.Get("navigation.mods.loading");
+        _catalogueStatus.Text = Localization.Get("navigation.mods.loading");
+
+        try
+        {
+            _installedMods = await LoadInstalledModsAsync(cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            PopulateInstalled();
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        catch (Exception exception)
+        {
+            _installedStatus.Text = Localization.Get("navigation.mods.loadFailed", exception.Message);
+        }
+
+        await LoadCataloguePageAsync(cancellationToken);
+    }
+
+    private async Task<List<InstalledModEntry>> LoadInstalledModsAsync(CancellationToken cancellationToken)
+    {
+        List<InstalledArchive> archives = await InstalledMods.ReadAsync(Settings.ExecutablePath);
+        _disabledMods = await PolyConfig.ReadDisabledModsAsync(Settings.ExecutablePath);
+
         InstalledModEntry?[] loaded = await Task.WhenAll(archives.Select(async archive =>
         {
-            Mod? mod = await LoadModAsync(archive.Id);
-            mod ??= new Mod { Id = archive.Id, Name = Path.GetFileNameWithoutExtension(archive.ArchivePath) };
+            Mod? mod = await LoadModAsync(archive.Id, cancellationToken);
+            mod ??= new Mod
+            {
+                Id = archive.Id,
+                Name = Path.GetFileNameWithoutExtension(archive.ArchivePath),
+            };
             mod.Checksum = archive.Checksum;
             return new InstalledModEntry(mod, archive);
         }));
+
         return loaded.Where(entry => entry is not null).Select(entry => entry!).ToList();
     }
 
-    private void Populate(
-        ModsReponse? catalogue,
-        List<InstalledModEntry> installedMods,
-        HashSet<string> disabledMods)
+    private void PopulateInstalled()
     {
         _installedGrid.Children.Clear();
+        foreach (InstalledModEntry installed in _installedMods)
+        {
+            _installedGrid.Children.Add(CreateModCard(
+                installed.Mod,
+                installed.Archive,
+                _disabledMods.Contains(installed.Mod.Id)));
+        }
+
+        _installedStatus.Text = _installedMods.Count == 0
+            ? Localization.Get("navigation.mods.noInstalled")
+            : Localization.Get("navigation.mods.countInstalledOnly", _installedMods.Count);
+    }
+
+    private async Task SearchAsync()
+    {
+        _cataloguePage = 1;
+        await LoadCataloguePageAsync(_loadCancellation?.Token ?? CancellationToken.None);
+    }
+
+    private async Task ChangePageAsync(int offset)
+    {
+        _cataloguePage += offset;
+        await LoadCataloguePageAsync(_loadCancellation?.Token ?? CancellationToken.None);
+    }
+
+    private async Task LoadCataloguePageAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            _catalogueStatus.Text = Localization.Get("navigation.mods.loading");
+            ModsReponse? catalogue = await BackendApi.GetModsAsync(
+                App.Backend,
+                _searchBox.Text?.Trim(),
+                _cataloguePage,
+                cancellationToken);
+            cancellationToken.ThrowIfCancellationRequested();
+            PopulateCatalogue(catalogue);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception exception)
+        {
+            _catalogueStatus.Text = Localization.Get("navigation.mods.loadFailed", exception.Message);
+            UpdatePagination(0, 0, 0);
+        }
+    }
+
+    private void PopulateCatalogue(ModsReponse? catalogue)
+    {
         _catalogueGrid.Children.Clear();
-
-        List<Mod> catalogueMods = catalogue?.Mods
-            .Where(mod => !installedMods.Any(installed =>
-                installed.Mod.Id.Equals(mod.Id, StringComparison.OrdinalIgnoreCase) &&
-                !string.IsNullOrWhiteSpace(mod.Checksum) &&
-                mod.Checksum.Equals(installed.Mod.Checksum, StringComparison.OrdinalIgnoreCase)))
-            .ToList() ?? new();
-
-        foreach (InstalledModEntry installed in installedMods)
-            _installedGrid.Children.Add(CreateModCard(installed.Mod, installed.Archive, disabledMods.Contains(installed.Mod.Id)));
-        foreach (Mod mod in catalogueMods)
-            _catalogueGrid.Children.Add(CreateModCard(mod, null));
-
         if (catalogue is null)
         {
-            _status.Text = Localization.Get("mods.catalogueFailed");
+            _catalogueStatus.Text = Localization.Get("navigation.mods.catalogueFailed");
+            UpdatePagination(0, 0, 0);
             return;
         }
 
-        _status.Text = installedMods.Count == 0
-            ? Localization.Get("mods.count", catalogue.Total)
-            : Localization.Get("mods.countInstalled", catalogue.Total, installedMods.Count);
+        List<Mod> availableMods = catalogue.Mods
+            .Where(mod => !_installedMods.Any(installed =>
+                installed.Mod.Id.Equals(mod.Id, StringComparison.OrdinalIgnoreCase)))
+            .ToList();
+
+        foreach (Mod mod in availableMods)
+            _catalogueGrid.Children.Add(CreateModCard(mod, null));
+
+        _catalogueStatus.Text = catalogue.Total == 0
+            ? Localization.Get("navigation.mods.noBrowseResults")
+            : Localization.Get("navigation.mods.count", catalogue.Total);
+        UpdatePagination(catalogue.Page, catalogue.PageSize, catalogue.Total);
+    }
+
+    private void UpdatePagination(int page, int pageSize, int total)
+    {
+        int safePageSize = Math.Max(1, pageSize);
+        int totalPages = total == 0
+            ? 0
+            : (int)Math.Ceiling(total / (double)safePageSize);
+        _pageLabel.Text = totalPages == 0
+            ? Localization.Get("navigation.mods.pageEmpty")
+            : Localization.Get("navigation.mods.page", page, totalPages);
+        _previousPageButton.IsEnabled = page > 1;
+        _nextPageButton.IsEnabled = totalPages > 0 && page < totalPages;
     }
 
     private Control CreateModCard(Mod mod, InstalledArchive? installedArchive, bool isDisabled = false)
@@ -102,25 +279,25 @@ public sealed class ModListView : ViewBase
         Image previewImage = new()
         {
             Height = 160,
-            Width = 300,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             Stretch = Stretch.UniformToFill,
         };
         bool disabled = isDisabled;
         TextBlock status = new()
         {
             Text = installedArchive is null
-                ? Localization.Get("mods.downloads", mod.DownloadsCount)
-                : Localization.Get(disabled ? "mods.disabledLabel" : "mods.installedLabel"),
+                ? Localization.Get("navigation.mods.downloads", mod.DownloadsCount)
+                : Localization.Get(disabled ? "navigation.mods.disabledLabel" : "navigation.mods.installedLabel"),
             Foreground = AppTheme.PrimaryBrush,
         };
         Button actionButton = installedArchive is null
-            ? ViewsHelper.CreateButton(Localization.Get("mods.install"), () => _ = InstallModAsync(mod), "primary")
-            : ViewsHelper.CreateButton(Localization.Get("mods.remove"), () => _ = RemoveModAsync(installedArchive), "danger");
+            ? ViewsHelper.CreateButton(Localization.Get("navigation.mods.install"), () => _ = InstallModAsync(mod), "primary")
+            : ViewsHelper.CreateButton(Localization.Get("navigation.mods.remove"), () => _ = RemoveModAsync(installedArchive), "danger");
         Button? disableButton = null;
         if (installedArchive is not null)
         {
             disableButton = ViewsHelper.CreateButton(
-                disabled ? Localization.Get("mods.enable") : Localization.Get("mods.disable"),
+                disabled ? Localization.Get("navigation.mods.enable") : Localization.Get("navigation.mods.disable"),
                 () => _ = ToggleModDisabledAsync(
                     mod.Id,
                     disabled,
@@ -128,42 +305,30 @@ public sealed class ModListView : ViewBase
                     value =>
                     {
                         disabled = value;
-                        status.Text = Localization.Get(value ? "mods.disabledLabel" : "mods.installedLabel");
+                        status.Text = Localization.Get(value ? "navigation.mods.disabledLabel" : "navigation.mods.installedLabel");
                     }),
                 "outline");
         }
 
-        StackPanel cardContent = new()
-        {
-            Spacing = 6,
-        };
+        StackPanel cardContent = new() { Spacing = 6 };
         cardContent.Children.Add(previewImage);
         cardContent.Children.Add(new TextBlock { Text = mod.Name, FontWeight = FontWeight.SemiBold });
         cardContent.Children.Add(status);
         cardContent.Children.Add(new TextBlock { Text = string.Join(", ", mod.Tags.Select(tag => tag.Name)), Foreground = AppTheme.MutedBrush });
-        cardContent.Children.Add(new TextBlock { Text = mod.Description ?? Localization.Get("mods.noDescription"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap });
+        cardContent.Children.Add(new TextBlock { Text = mod.Description ?? Localization.Get("navigation.mods.noDescription"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap });
         cardContent.Children.Add(actionButton);
         if (disableButton is not null)
             cardContent.Children.Add(disableButton);
 
-        Border card = new()
-        {
-            Background = AppTheme.SurfaceBrush,
-            BorderBrush = AppTheme.BorderBrush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(12),
-            Width = 300,
-            Child = cardContent,
-        };
-
+        Border card = ViewsHelper.CreateCard(new Control[] { cardContent }, 300);
+        card.Padding = new Thickness(12);
         card.PointerPressed += (_, args) =>
         {
             if (args.Source is not Button)
                 OnModClicked(mod);
         };
-        card.Margin = new Thickness(spacing / 2.0);
-        ViewsHelper.FetchImage(previewImage, mod.PreviewUrl, previewSize);
+        card.Margin = new Thickness(CardSpacing / 2.0);
+        ViewsHelper.FetchImage(previewImage, mod.PreviewUrl, PreviewSize);
         return card;
     }
 
@@ -171,14 +336,14 @@ public sealed class ModListView : ViewBase
     {
         try
         {
-            _status.Text = Localization.Get("mods.installing", mod.Name);
+            _catalogueStatus.Text = Localization.Get("navigation.mods.installing", mod.Name);
             byte[] bytes = await BackendApi.DownloadModAsync(App.Backend, mod.Id);
             await InstalledMods.InstallAsync(Settings.ExecutablePath, mod.Id, bytes);
             Nav.NavigateTo(new ModListView(Nav));
         }
         catch (Exception exception)
         {
-            _status.Text = Localization.Get("mods.installFailed", mod.Name, exception.Message);
+            _catalogueStatus.Text = Localization.Get("navigation.mods.installFailed", mod.Name, exception.Message);
         }
     }
 
@@ -192,7 +357,7 @@ public sealed class ModListView : ViewBase
         }
         catch (Exception exception)
         {
-            _status.Text = Localization.Get("mods.removeFailed", exception.Message);
+            _installedStatus.Text = Localization.Get("navigation.mods.removeFailed", exception.Message);
         }
     }
 
@@ -208,11 +373,11 @@ public sealed class ModListView : ViewBase
             await PolyConfig.SetModDisabledAsync(Settings.ExecutablePath, modId, !isDisabled);
             bool newState = !isDisabled;
             updateState(newState);
-            button.Content = Localization.Get(newState ? "mods.enable" : "mods.disable");
+            button.Content = Localization.Get(newState ? "navigation.mods.enable" : "navigation.mods.disable");
         }
         catch (Exception exception)
         {
-            _status.Text = Localization.Get("mods.disableFailed", exception.Message);
+            _installedStatus.Text = Localization.Get("navigation.mods.disableFailed", exception.Message);
         }
         finally
         {
@@ -225,11 +390,15 @@ public sealed class ModListView : ViewBase
         Nav.NavigateTo(new ModView(Nav, mod));
     }
 
-    private static async Task<Mod?> LoadModAsync(string id)
+    private static async Task<Mod?> LoadModAsync(string id, CancellationToken cancellationToken)
     {
         try
         {
-            return await BackendApi.GetModAsync(App.Backend, id);
+            return await BackendApi.GetModAsync(App.Backend, id, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception exception)
         {
@@ -238,11 +407,14 @@ public sealed class ModListView : ViewBase
         }
     }
 
-    private static WrapPanel CreateGrid() => new()
+    private static WrapPanel CreateGrid()
     {
-        Orientation = Orientation.Horizontal,
-        HorizontalAlignment = HorizontalAlignment.Center,
-    };
+        return new WrapPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+    }
 
     private sealed record InstalledModEntry(Mod Mod, InstalledArchive Archive);
 }

@@ -116,9 +116,9 @@ public sealed class ShellWindow : Window
         };
 
 
-        Button chooseButton = new() { Content = Localization.Get("launcher.chooseExecutable"), Classes = { "outline" } };
-        Button playButton = new() { Content = Localization.Get("launcher.play"), Classes = { "primary" } };
-        Button uninstallButton = new() { Content = Localization.Get("launcher.uninstall"), Classes = { "outline" }, IsVisible = false };
+        Button chooseButton = new() { Content = Localization.Get("navigation.chooseExecutable"), Classes = { "outline" } };
+        Button playButton = new() { Content = Localization.Get("navigation.play"), Classes = { "primary" } };
+        Button uninstallButton = new() { Content = Localization.Get("navigation.uninstall"), Classes = { "outline" }, IsVisible = false };
         ProgressBar installProgress = new()
         {
             IsIndeterminate = true,
@@ -130,11 +130,11 @@ public sealed class ShellWindow : Window
         void RefreshPlayButton()
         {
             bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
-            playButton.Content = installed ? Localization.Get("launcher.play") : Localization.Get("launcher.install");
+            playButton.Content = installed ? Localization.Get("navigation.play") : Localization.Get("navigation.install");
             playButton.IsEnabled = !string.IsNullOrWhiteSpace(Settings.ExecutablePath);
             uninstallButton.IsVisible = installed;
             uninstallButton.IsEnabled = installed;
-            chooseButton.Content = installed ? Settings.ExecutablePath : Localization.Get("launcher.chooseExecutable");
+            chooseButton.Content = installed ? Settings.ExecutablePath : Localization.Get("navigation.chooseExecutable");
         }
 
         chooseButton.Click += async (_, _) =>
@@ -144,7 +144,7 @@ public sealed class ShellWindow : Window
 
             IReadOnlyList<IStorageFile> files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = Localization.Get("launcher.chooseExecutable"),
+                Title = Localization.Get("navigation.chooseExecutable"),
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {

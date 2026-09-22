@@ -27,9 +27,9 @@ public sealed class ModView : ViewBase
         ViewsHelper.FetchImage(preview, mod.PreviewUrl, previewSize);
 
         TextBlock title = new() { Text = mod.Name, Classes = { "page-title" } };
-        TextBlock description = new() { Text = mod.Description ?? Localization.Get("mods.noDescription"), TextWrapping = TextWrapping.Wrap, Foreground = AppTheme.MutedBrush };
+        TextBlock description = new() { Text = mod.Description ?? Localization.Get("navigation.mods.noDescription"), TextWrapping = TextWrapping.Wrap, Foreground = AppTheme.MutedBrush };
         StackPanel tags = ViewsHelper.CreateTagRow(mod.Tags);
-        Button backButton = ViewsHelper.CreateButton(Localization.Get("mods.backToCatalogue"), () => Nav.NavigateTo(new ModListView(Nav)));
+        Button backButton = ViewsHelper.CreateButton(Localization.Get("navigation.mods.backToCatalogue"), () => Nav.NavigateTo(new ModListView(Nav)));
 
         StackPanel content = new()
         {
