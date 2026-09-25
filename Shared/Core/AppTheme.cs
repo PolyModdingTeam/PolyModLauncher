@@ -19,6 +19,11 @@ public static class AppTheme
     public static readonly Color Accent = Color.Parse("#38bdf8");
     public static readonly Color AccentContent = Color.Parse("#0c1524");
 
+    public static readonly Color Warning = Color.Parse("#f5c542");
+    public static readonly Color WarningContent = Color.Parse("#1d232a");
+    public static readonly Color Success = Color.Parse("#34d399");
+    public static readonly Color Danger = Color.Parse("#f0654a");
+
     public static readonly IBrush Base100Brush = new SolidColorBrush(Base100);
     public static readonly IBrush Base200Brush = new SolidColorBrush(Base200);
     public static readonly IBrush Base300Brush = new SolidColorBrush(Base300);
@@ -30,6 +35,10 @@ public static class AppTheme
     public static readonly IBrush PrimaryBrush = new SolidColorBrush(Primary);
     public static readonly IBrush PrimaryContentBrush = new SolidColorBrush(PrimaryContent);
     public static readonly IBrush AccentBrush = new SolidColorBrush(Accent);
+    public static readonly IBrush WarningBrush = new SolidColorBrush(Warning);
+    public static readonly IBrush WarningContentBrush = new SolidColorBrush(WarningContent);
+    public static readonly IBrush SuccessBrush = new SolidColorBrush(Success);
+    public static readonly IBrush DangerBrush = new SolidColorBrush(Danger);
 
     public static Color Mix(Color a, Color b, double t)
     {

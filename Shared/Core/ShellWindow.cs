@@ -19,7 +19,7 @@ public sealed class ShellWindow : Window
 
         Button backButton = new()
         {
-            Content = Localization.Get("navigation.back"),
+            Content = Localization.Get("back"),
             Classes = { "outline" },
             Margin = new Avalonia.Thickness(4),
         };
@@ -32,25 +32,25 @@ public sealed class ShellWindow : Window
         // top navbar buttons
         Button homeButton = new()
         {
-            Content = Localization.Get("navigation.home"),
+            Content = Localization.Get("home"),
             Classes = { "outline" },
         };
         homeButton.Click += (_, _) => navigator.NavigateTo(new HomeView(navigator));
         Button modsButton = new()
         {
-            Content = Localization.Get("navigation.mods"),
+            Content = Localization.Get("mods"),
             Classes = { "outline" },
         };
-        modsButton.Click += (_, _) => navigator.NavigateTo(new ModListView(navigator));
+        modsButton.Click += (_, _) => navigator.NavigateTo(new CatalogueView(navigator));
         Button settingsButton = new()
         {
-            Content = Localization.Get("navigation.settings"),
+            Content = Localization.Get("settings"),
             Classes = { "outline" },
         };
         settingsButton.Click += (_, _) => navigator.NavigateTo(new SettingsView(navigator));
         Button accountButton = new()
         {
-            Content = Localization.Get("navigation.account"),
+            Content = Localization.Get("account"),
             Classes = { "outline" },
         };
         accountButton.Click += async (_, _) =>
@@ -62,7 +62,7 @@ public sealed class ShellWindow : Window
         };
         Button multiplayerButton = new()
         {
-            Content = Localization.Get("navigation.multiplayer"),
+            Content = Localization.Get("multiplayer"),
             Classes = { "outline" },
         };
         multiplayerButton.Click += (_, _) => navigator.NavigateTo(new MultiplayerView(navigator));
@@ -116,9 +116,9 @@ public sealed class ShellWindow : Window
         };
 
 
-        Button chooseButton = new() { Content = Localization.Get("navigation.chooseExecutable"), Classes = { "outline" } };
-        Button playButton = new() { Content = Localization.Get("navigation.play"), Classes = { "primary" } };
-        Button uninstallButton = new() { Content = Localization.Get("navigation.uninstall"), Classes = { "outline" }, IsVisible = false };
+        Button chooseButton = new() { Content = Localization.Get("chooseExecutable"), Classes = { "outline" } };
+        Button playButton = new() { Content = Localization.Get("play"), Classes = { "primary" } };
+        Button uninstallButton = new() { Content = Localization.Get("uninstall"), Classes = { "outline" }, IsVisible = false };
         ProgressBar installProgress = new()
         {
             IsIndeterminate = true,
@@ -130,11 +130,11 @@ public sealed class ShellWindow : Window
         void RefreshPlayButton()
         {
             bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
-            playButton.Content = installed ? Localization.Get("navigation.play") : Localization.Get("navigation.install");
+            playButton.Content = installed ? Localization.Get("play") : Localization.Get("install");
             playButton.IsEnabled = !string.IsNullOrWhiteSpace(Settings.ExecutablePath);
             uninstallButton.IsVisible = installed;
             uninstallButton.IsEnabled = installed;
-            chooseButton.Content = installed ? Settings.ExecutablePath : Localization.Get("navigation.chooseExecutable");
+            chooseButton.Content = installed ? Settings.ExecutablePath : Localization.Get("chooseExecutable");
         }
 
         chooseButton.Click += async (_, _) =>
@@ -144,7 +144,7 @@ public sealed class ShellWindow : Window
 
             IReadOnlyList<IStorageFile> files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = Localization.Get("navigation.chooseExecutable"),
+                Title = Localization.Get("chooseExecutable"),
                 AllowMultiple = false,
                 FileTypeFilter = new[]
                 {

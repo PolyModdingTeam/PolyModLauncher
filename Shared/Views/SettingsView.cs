@@ -12,18 +12,18 @@ public sealed class SettingsView : ViewBase
 
     public override Control Build()
     {
-        StackPanel page = ViewsHelper.CreatePage(Localization.Get("navigation.settings.settingsEyebrow"), Localization.Get("navigation.settings"), Localization.Get("navigation.settings.settingsSubtitle"));
-        TextBlock executableLabel = new() { Text = Localization.Get("navigation.settings.gameExecutable"), FontWeight = Avalonia.Media.FontWeight.Bold };
-        TextBlock executablePath = new() { Text = string.IsNullOrWhiteSpace(Settings.ExecutablePath) ? Localization.Get("navigation.settings.noExecutable") : Settings.ExecutablePath, Foreground = AppTheme.MutedBrush, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
+        StackPanel page = ViewsHelper.CreatePage(Localization.Get("settings.settingsEyebrow"), Localization.Get("settings"), Localization.Get("settings.settingsSubtitle"));
+        TextBlock executableLabel = new() { Text = Localization.Get("settings.gameExecutable"), FontWeight = Avalonia.Media.FontWeight.Bold };
+        TextBlock executablePath = new() { Text = string.IsNullOrWhiteSpace(Settings.ExecutablePath) ? Localization.Get("settings.noExecutable") : Settings.ExecutablePath, Foreground = AppTheme.MutedBrush, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
         CheckBox useStoreLaunch = new()
         {
-            Content = Localization.Get("navigation.settings.useStoreLaunch"),
+            Content = Localization.Get("settings.useStoreLaunch"),
             IsChecked = Settings.UseStoreLaunch,
         };
         useStoreLaunch.IsCheckedChanged += (_, _) => Settings.UseStoreLaunch = useStoreLaunch.IsChecked == true;
         CheckBox disabledPolymod = new()
         {
-            Content = Localization.Get("navigation.settings.disablePolyMod"),
+            Content = Localization.Get("settings.disablePolyMod"),
             IsChecked = Settings.IsPolyModDisabled,
         };
         disabledPolymod.IsCheckedChanged += (_, _) => Settings.IsPolyModDisabled = disabledPolymod.IsChecked == true;

@@ -1,8 +1,12 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Material.Icons;
+using Material.Icons.Avalonia;
 using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
@@ -132,5 +136,140 @@ public static class ViewsHelper
     {
         byte[] hash = SHA256.HashData(Encoding.UTF8.GetBytes(url));
         return Path.Combine(ImageCacheDirectory, Convert.ToHexString(hash) + ".bin");
+    }
+
+    // ---- Icons -----------------------------------------------------------
+
+    public static MaterialIcon CreateIcon(MaterialIconKind kind, double size = 16, IBrush? brush = null)
+    {
+        return new MaterialIcon
+        {
+            Kind = kind,
+            Width = size,
+            Height = size,
+            Foreground = brush ?? AppTheme.BaseContentBrush,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+    }
+
+    // ---- Bottom navigation pill -------------------------------------------
+
+    public static Button CreateNavButton(string text, MaterialIconKind icon, bool isActive, Action click)
+    {
+        StackPanel content = new()
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Children =
+            {
+                CreateIcon(icon, 16, isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush),
+                new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center },
+            },
+        };
+
+        Button button = new() { Content = content, Classes = { "navlink" }, Cursor = new Cursor(StandardCursorType.Hand) };
+        if (isActive)
+            button.Classes.Add("active");
+        button.Click += (_, _) => click();
+        return button;
+    }
+
+    // ---- Toggle switch (avoids the default Fluent ToggleSwitch look/labels) ----
+
+    public static Border CreateToggle(bool initialValue, Action<bool> onChanged, bool isEnabled = true)
+    {
+        const double width = 42, height = 24, thumbSize = 18;
+
+        Border thumb = new()
+        {
+            Width = thumbSize,
+            Height = thumbSize,
+            CornerRadius = new CornerRadius(thumbSize / 2),
+            Background = AppTheme.BaseContentBrush,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(initialValue ? width - thumbSize - 3 : 3, 3, 0, 0),
+        };
+
+        Border track = new()
+        {
+            Width = width,
+            Height = height,
+            CornerRadius = new CornerRadius(height / 2),
+            Background = initialValue ? AppTheme.PrimaryBrush : AppTheme.Base300Brush,
+            BorderBrush = AppTheme.BorderBrush,
+            BorderThickness = new Thickness(isEnabled ? 0 : 1),
+            Opacity = isEnabled ? 1 : 0.5,
+            Child = thumb,
+            Cursor = isEnabled ? new Cursor(StandardCursorType.Hand) : Cursor.Default,
+        };
+
+        bool value = initialValue;
+        if (isEnabled)
+        {
+            track.PointerPressed += (_, _) =>
+            {
+                value = !value;
+                track.Background = value ? AppTheme.PrimaryBrush : AppTheme.Base300Brush;
+                thumb.Margin = new Thickness(value ? width - thumbSize - 3 : 3, 3, 0, 0);
+                onChanged(value);
+            };
+        }
+
+        return track;
+    }
+
+    // ---- Full-width status banner (e.g. "Could not load the version list.") ----
+
+    public static Border CreateBanner(MaterialIconKind icon, string text, string? actionText = null, Action? action = null)
+    {
+        StackPanel left = new()
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                CreateIcon(icon, 18, AppTheme.WarningContentBrush),
+                new TextBlock { Text = text, Foreground = AppTheme.WarningContentBrush, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center },
+            },
+        };
+
+        Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
+        Grid.SetColumn(left, 0);
+        grid.Children.Add(left);
+
+        if (actionText is not null && action is not null)
+        {
+            Button actionButton = new()
+            {
+                Content = actionText,
+                Background = AppTheme.WarningContentBrush,
+                Foreground = AppTheme.WarningBrush,
+                BorderThickness = new Thickness(0),
+                FontWeight = FontWeight.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            actionButton.Click += (_, _) => action();
+            Grid.SetColumn(actionButton, 1);
+            grid.Children.Add(actionButton);
+        }
+
+        return new Border { Classes = { "banner-warning" }, Child = grid };
+    }
+
+    // ---- Misc --------------------------------------------------------------
+
+    public static string FormatFileSize(long bytes)
+    {
+        string[] units = { "B", "KB", "MB", "GB" };
+        double size = bytes;
+        int unitIndex = 0;
+        while (size >= 1024 && unitIndex < units.Length - 1)
+        {
+            size /= 1024;
+            unitIndex++;
+        }
+
+        return unitIndex == 0 ? $"{bytes} {units[0]}" : $"{size:0.#} {units[unitIndex]}";
     }
 }

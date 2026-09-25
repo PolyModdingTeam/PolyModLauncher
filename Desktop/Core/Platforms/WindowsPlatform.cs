@@ -26,6 +26,18 @@ public sealed class WindowsPlatform : IPlatform, IVersionProvider
         return polymodExists;
     }
 
+    public async Task<string?> GetInstalledGameVersionAsync(string executablePath)
+    {
+        try
+        {
+            return await ReadGameVersionAsync(executablePath);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
     public async Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath)
     {
         string gameVersion = await ReadGameVersionAsync(executablePath);
