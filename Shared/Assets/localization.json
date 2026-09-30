@@ -242,11 +242,25 @@
   "mods.disableFailed": {
     "English": "Failed to update mod status: {0}"
   },
+  "mods.sortName": {
+    "English": "Name"
+  },
   "mods.backToCatalogue": {
     "English": "Back to catalogue"
   },
-
   "home.backToCatalogue": {
     "English": "Back to catalogue"
+  },
+  "home.tagline1": {
+    "English": "Mod Loader."
+  },
+  "home.tagline2": {
+    "English": "Ready to play."
+  },
+  "home.versionListFailed": {
+    "English": "Failed to fetch PolyMod versions."
+  },
+  "home.retry": {
+    "English": "Retry"
   }
 }
