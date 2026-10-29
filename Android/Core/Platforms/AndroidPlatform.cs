@@ -22,6 +22,15 @@ public sealed class AndroidPlatform : IPlatform
         throw new NotImplementedException();
     }
 
+    public bool IsLoaderEnabled(string? executablePath)
+    {
+        return false;
+    }
+
+    public void SetLoaderEnabled(string? executablePath, bool enabled)
+    {
+    }
+
     public Task PlayAsync(string executablePath)
     {
         throw new NotImplementedException();

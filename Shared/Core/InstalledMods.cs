@@ -4,7 +4,12 @@ using System.Text.Json;
 
 namespace PolyModLauncher.Core;
 
-public sealed record InstalledArchive(string Id, string Checksum, string ArchivePath, string? Version = null);
+public sealed record InstalledArchive(
+    string Id,
+    string Checksum,
+    string ArchivePath,
+    string? Version,
+    IReadOnlyList<string> Dependencies);
 
 public static class InstalledMods
 {
@@ -54,11 +59,11 @@ public static class InstalledMods
         {
             try
             {
-                (string? id, string? version) = ReadManifest(archivePath);
+                (string? id, string? version, List<string> dependencies) = ReadManifest(archivePath);
                 if (!string.IsNullOrWhiteSpace(id))
                 {
                     string checksum = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archivePath)));
-                    installed.Add(new InstalledArchive(id, checksum, archivePath, version));
+                    installed.Add(new InstalledArchive(id, checksum, archivePath, version, dependencies));
                 }
             }
             catch (Exception exception) when (
@@ -71,12 +76,12 @@ public static class InstalledMods
         return installed;
     }
 
-    private static (string? Id, string? Version) ReadManifest(string archivePath)
+    private static (string? Id, string? Version, List<string> Dependencies) ReadManifest(string archivePath)
     {
         using ZipArchive archive = ZipFile.OpenRead(archivePath);
         ZipArchiveEntry? manifestEntry = archive.GetEntry("manifest.json");
         if (manifestEntry is null)
-            return (null, null);
+            return (null, null, new List<string>());
 
         using Stream stream = manifestEntry.Open();
         using JsonDocument manifest = JsonDocument.Parse(stream);
@@ -88,7 +93,7 @@ public static class InstalledMods
             versionElement.ValueKind == JsonValueKind.String
             ? versionElement.GetString()
             : null;
-        return (id, version);
+        return (id, version, ModInstaller.ReadRequiredDependencies(manifest.RootElement));
     }
 
     private static string? GetModsDirectory(string? executablePath)

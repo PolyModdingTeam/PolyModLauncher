@@ -23,6 +23,7 @@ public sealed class CatalogueView : ViewBase
 
     private CancellationTokenSource? _loadCancellation;
     private List<Mod> _currentPageMods = new();
+    private Dictionary<string, string?> _installedVersions = new(StringComparer.OrdinalIgnoreCase);
     private string? _selectedTag;
     private SortMode _sortMode = SortMode.Trending;
     private int _page = 1;
@@ -65,11 +66,13 @@ public sealed class CatalogueView : ViewBase
 
     public override void OnShown()
     {
+        InstallTracker.Changed += RenderGrid;
         _ = LoadPageAsync();
     }
 
     public override void OnHidden()
     {
+        InstallTracker.Changed -= RenderGrid;
         _loadCancellation?.Cancel();
     }
 
@@ -205,33 +208,69 @@ public sealed class CatalogueView : ViewBase
         _loadCancellation = new CancellationTokenSource();
         CancellationToken cancellationToken = _loadCancellation.Token;
 
-        _resultsLabel.Text = Localization.Get("mods.loading");
+        string search = _searchBox.Text?.Trim() ?? "";
+        string cacheKey = $"{search}|{_page}";
+
+        _installedVersions = await ReadInstalledVersionsAsync();
+
+        ModsReponse? cached = CatalogueCache.Get(cacheKey);
+        if (cached is not null)
+            ShowCatalogue(cached);
+        else
+            _resultsLabel.Text = Localization.Get("mods.loading");
+
         try
         {
-            ModsReponse? catalogue = await BackendApi.GetModsAsync(App.Backend, _searchBox.Text?.Trim(), _page, cancellationToken);
+            ModsReponse? catalogue = await BackendApi.GetModsAsync(App.Backend, search, _page, cancellationToken);
             if (cancellationToken.IsCancellationRequested) return;
 
-            _currentPageMods = ApplySort(catalogue?.Mods ?? new List<Mod>());
-            RebuildTagFilters();
-            RenderGrid();
+            if (catalogue is not null)
+                CatalogueCache.Set(cacheKey, catalogue);
 
-            int total = catalogue?.Total ?? 0;
-            _resultsLabel.Text = total == 0 ? Localization.Get("mods.noBrowseResults") : Localization.Get("mods.count", total);
-
-            int pageSize = Math.Max(1, catalogue?.PageSize ?? 1);
-            int totalPages = total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize);
-            _pageLabel.Text = totalPages == 0 ? Localization.Get("mods.pageEmpty") : Localization.Get("mods.page", _page, totalPages);
-            _previousPageButton.IsEnabled = _page > 1;
-            _nextPageButton.IsEnabled = totalPages > 0 && _page < totalPages;
+            ShowCatalogue(catalogue);
         }
         catch (OperationCanceledException)
         {
         }
         catch (Exception exception)
         {
-            _resultsLabel.Text = Localization.Get("mods.catalogueFailed");
             Console.WriteLine($"[CatalogueView] {exception.Message}");
+            if (cached is null)
+                _resultsLabel.Text = Localization.Get("mods.catalogueFailed");
         }
+    }
+
+    private static async Task<Dictionary<string, string?>> ReadInstalledVersionsAsync()
+    {
+        Dictionary<string, string?> versions = new(StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            foreach (InstalledArchive archive in await InstalledMods.ReadAsync(Settings.ExecutablePath))
+                versions[archive.Id] = archive.Version;
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"[CatalogueView] Couldn't read installed mods: {exception.Message}");
+        }
+
+        return versions;
+    }
+
+    private void ShowCatalogue(ModsReponse? catalogue)
+    {
+        _currentPageMods = ApplySort(catalogue?.Mods ?? new List<Mod>());
+        RebuildTagFilters();
+        RenderGrid();
+
+        int total = catalogue?.Total ?? 0;
+        _resultsLabel.Text = total == 0 ? Localization.Get("mods.noBrowseResults") : Localization.Get("mods.count", total);
+
+        int pageSize = Math.Max(1, catalogue?.PageSize ?? 1);
+        int totalPages = total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize);
+        _pageLabel.Text = totalPages == 0 ? Localization.Get("mods.pageEmpty") : Localization.Get("mods.page", _page, totalPages);
+        _previousPageButton.IsEnabled = _page > 1;
+        _nextPageButton.IsEnabled = totalPages > 0 && _page < totalPages;
     }
 
     private List<Mod> ApplySort(List<Mod> mods)
@@ -256,6 +295,16 @@ public sealed class CatalogueView : ViewBase
             _grid.Children.Add(CreateModCard(mod));
     }
 
+    private static string DescribeAuthors(Mod mod)
+    {
+        if (mod.Authors.Count > 0)
+            return string.Join(", ", mod.Authors.Select(author => author.Name));
+
+        return string.IsNullOrWhiteSpace(mod.OwnerId)
+            ? Localization.Get("mods.communityOwner")
+            : mod.OwnerId;
+    }
+
     private Border CreateModCard(Mod mod)
     {
         Image previewImage = new() { Height = 160, Width = 280, HorizontalAlignment = HorizontalAlignment.Stretch, Stretch = Stretch.UniformToFill };
@@ -271,7 +320,7 @@ public sealed class CatalogueView : ViewBase
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = 4,
-                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.AccountCircleOutline, 14, AppTheme.MutedBrush), new TextBlock { Text = Localization.Get("mods.communityOwner"), Foreground = AppTheme.MutedBrush, FontSize = 12 } },
+                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.AccountCircleOutline, 14, AppTheme.MutedBrush), new TextBlock { Text = DescribeAuthors(mod), Foreground = AppTheme.MutedBrush, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 170 } },
                 },
                 new StackPanel
                 {
@@ -302,10 +351,32 @@ public sealed class CatalogueView : ViewBase
             },
         };
 
-        Button installButton = ViewsHelper.CreateButton(Localization.Get("mods.install"), () => _ = InstallModAsync(mod), "primary");
+        bool isInstalling = InstallTracker.IsRunning(mod.Id);
+        bool isInstalled = _installedVersions.TryGetValue(mod.Id, out string? installedVersion);
+        string? latestVersion = mod.LatestVerifiedVersion?.Version;
+        bool hasUpdate = isInstalled
+            && !string.IsNullOrWhiteSpace(latestVersion)
+            && !string.Equals(installedVersion, latestVersion, StringComparison.OrdinalIgnoreCase);
+
+        string buttonText;
+        if (isInstalling)
+            buttonText = Localization.Get("mods.installingLabel");
+        else if (hasUpdate)
+            buttonText = Localization.Get("mods.update");
+        else if (isInstalled)
+            buttonText = Localization.Get("mods.installedLabel");
+        else
+            buttonText = Localization.Get("mods.install");
+
+        Button installButton = ViewsHelper.CreateButton(
+            buttonText,
+            () => _ = InstallModAsync(mod),
+            isInstalled && !hasUpdate ? "outline" : "primary");
         installButton.HorizontalAlignment = HorizontalAlignment.Stretch;
         installButton.HorizontalContentAlignment = HorizontalAlignment.Center;
+        installButton.IsEnabled = !isInstalling && (!isInstalled || hasUpdate);
         content.Children.Add(installButton);
+        content.Children.Add(new ProgressBar { IsIndeterminate = true, IsVisible = isInstalling });
 
         Border card = ViewsHelper.CreateCard(new Control[] { content }, 300);
         card.Margin = new Thickness(6);
@@ -318,18 +389,26 @@ public sealed class CatalogueView : ViewBase
         return card;
     }
 
-    private async Task InstallModAsync(Mod mod)
+    private Task InstallModAsync(Mod mod)
     {
-        try
+        return InstallTracker.RunAsync(mod.Id, async () =>
         {
-            _resultsLabel.Text = Localization.Get("mods.installing", mod.Name);
-            byte[] bytes = await BackendApi.DownloadModAsync(App.Backend, mod.Id);
-            await InstalledMods.InstallAsync(Settings.ExecutablePath, mod.Id, bytes);
-            await LoadPageAsync();
-        }
-        catch (Exception exception)
-        {
-            _resultsLabel.Text = Localization.Get("mods.installFailed", mod.Name, exception.Message);
-        }
+            try
+            {
+                _resultsLabel.Text = Localization.Get("mods.installing", mod.Name);
+                byte[] bytes = await BackendApi.DownloadModAsync(App.Backend, mod.Id);
+                ModInstallResult result = await ModInstaller.InstallAsync(Settings.ExecutablePath, mod.Id, bytes);
+                await LoadPageAsync();
+
+                if (result.Missing.Count > 0)
+                    _resultsLabel.Text = Localization.Get("mods.dependenciesMissing", mod.Name, string.Join(", ", result.Missing));
+                else if (result.Installed.Count > 1)
+                    _resultsLabel.Text = Localization.Get("mods.installedWithDependencies", mod.Name, result.Installed.Count - 1);
+            }
+            catch (Exception exception)
+            {
+                _resultsLabel.Text = Localization.Get("mods.installFailed", mod.Name, exception.Message);
+            }
+        });
     }
 }

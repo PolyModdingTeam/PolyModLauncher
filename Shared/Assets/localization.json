@@ -45,7 +45,7 @@
     "English": "Launcher"
   },
   "settings.settingsSubtitle": {
-    "English": "Keep your game installation and launcher preferences in one place."
+    "English": "Launcher preferences, stored on this device."
   },
   "settings.gameExecutable": {
     "English": "Game executable"
@@ -252,7 +252,7 @@
     "English": "Back to catalogue"
   },
   "home.tagline1": {
-    "English": "Mod Loader."
+    "English": "Mod loader."
   },
   "home.tagline2": {
     "English": "Ready to play."
@@ -262,5 +262,182 @@
   },
   "home.retry": {
     "English": "Retry"
+  },
+  "catalogue": {
+    "English": "Catalogue"
+  },
+  "library": {
+    "English": "Library"
+  },
+  "home.taglineSubtitle": {
+    "English": "Pick a loader version, install it once, and jump straight into modded Polytopia."
+  },
+  "home.version": {
+    "English": "Version"
+  },
+  "home.installVersion": {
+    "English": "Install {0}"
+  },
+  "home.detecting": {
+    "English": "Detecting your game..."
+  },
+  "home.noGameFolder": {
+    "English": "No game folder selected"
+  },
+  "home.selectFolder": {
+    "English": "Select game folder"
+  },
+  "home.polytopiaVersion": {
+    "English": "Polytopia {0}"
+  },
+  "home.polyModDisabled": {
+    "English": "PolyMod is turned off in settings. The game will start unmodded."
+  },
+  "library.subtitle": {
+    "English": "Your installed loader and mods, ready to play."
+  },
+  "library.installedMods": {
+    "English": "Installed Mods"
+  },
+  "library.manage": {
+    "English": "Manage"
+  },
+  "library.loaderInstalled": {
+    "English": "Installed {0}"
+  },
+  "library.loaderNotInstalled": {
+    "English": "Not installed"
+  },
+  "library.browseCatalogue": {
+    "English": "Browse Catalogue"
+  },
+  "settings.appearance": {
+    "English": "Appearance"
+  },
+  "settings.darkTheme": {
+    "English": "Dark theme"
+  },
+  "settings.darkThemeDescription": {
+    "English": "Turn off to use the light theme."
+  },
+  "settings.launcher": {
+    "English": "Launcher"
+  },
+  "settings.change": {
+    "English": "Change"
+  },
+  "settings.showPrerelease": {
+    "English": "Show pre-release versions"
+  },
+  "settings.showPrereleaseDescription": {
+    "English": "Include pre-release loader builds in the version selector."
+  },
+  "settings.useStoreLaunchDescription": {
+    "English": "Start the game through Steam or the Epic Games Launcher."
+  },
+  "settings.disablePolyModDescription": {
+    "English": "Keep the loader installed but start the game without it."
+  },
+  "settings.account": {
+    "English": "PolyMod account"
+  },
+  "settings.accountDescription": {
+    "English": "Sign in to publish and manage your mods."
+  },
+  "settings.about": {
+    "English": "About"
+  },
+  "settings.launcherName": {
+    "English": "PolyMod Launcher"
+  },
+  "settings.version": {
+    "English": "Version {0}"
+  },
+  "settings.beta": {
+    "English": "Beta"
+  },
+  "settings.website": {
+    "English": "Website"
+  },
+  "settings.source": {
+    "English": "Source"
+  },
+  "settings.discord": {
+    "English": "Discord"
+  },
+  "settings.donate": {
+    "English": "Donate"
+  },
+  "home.welcome": {
+    "English": "Welcome!"
+  },
+  "home.installPolyMod": {
+    "English": "Install PolyMod"
+  },
+  "home.readyToPlay": {
+    "English": "Ready to play."
+  },
+  "home.onlyPrerelease": {
+    "English": "Only a pre-release build is available for your game version. Turn on pre-release versions in Settings to install it."
+  },
+  "mods.filter": {
+    "English": "Filter"
+  },
+  "mods.filterAll": {
+    "English": "All"
+  },
+  "mods.sortDate": {
+    "English": "Newest"
+  },
+  "mods.sortRating": {
+    "English": "Rating"
+  },
+  "mods.communityOwner": {
+    "English": "Community"
+  },
+  "mods.installedWithDependencies": {
+    "English": "Installed {0} and {1} dependencies."
+  },
+  "mods.dependenciesMissing": {
+    "English": "Installed {0}, but these dependencies were not found: {1}"
+  },
+  "mods.installingLabel": {
+    "English": "Installing..."
+  },
+  "home.installing": {
+    "English": "Installing..."
+  },
+  "home.uninstalling": {
+    "English": "Uninstalling..."
+  },
+  "mods.byAuthors": {
+    "English": "by {0}"
+  },
+  "mods.rating": {
+    "English": "{0} from {1} reviews"
+  },
+  "mods.updatedAt": {
+    "English": "Updated {0}"
+  },
+  "mods.createdAt": {
+    "English": "Added {0}"
+  },
+  "mods.versions": {
+    "English": "Recent versions"
+  },
+  "mods.removeAnyway": {
+    "English": "Remove anyway"
+  },
+  "mods.cancelRemove": {
+    "English": "Cancel"
+  },
+  "mods.requiredBy": {
+    "English": "Required by {0}"
+  },
+  "mods.dependencyBreakWarning": {
+    "English": "Removing this will break {0}. Remove anyway?"
+  },
+  "mods.update": {
+    "English": "Update"
   }
 }

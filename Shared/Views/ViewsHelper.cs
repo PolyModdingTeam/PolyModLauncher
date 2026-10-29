@@ -21,6 +21,7 @@ public static class ViewsHelper
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "PolyModLauncher", "images");
     private static readonly ConcurrentDictionary<string, Task<byte[]?>> ImageRequests = new();
+    private static readonly ConcurrentDictionary<string, Bitmap> DecodedImages = new();
 
     public static Border CreateCard(IEnumerable<Control> children, double width = double.NaN)
     {
@@ -96,13 +97,22 @@ public static class ViewsHelper
     {
         if (string.IsNullOrWhiteSpace(url)) return;
 
+        string cacheKey = $"{url}@{decodeToWidth}";
+        if (DecodedImages.TryGetValue(cacheKey, out Bitmap? cached))
+        {
+            target.Source = cached;
+            return;
+        }
+
         try
         {
             byte[]? bytes = await ImageRequests.GetOrAdd(url, LoadImageAsync);
             if (bytes is null) return;
 
             using MemoryStream stream = new(bytes);
-            target.Source = Bitmap.DecodeToWidth(stream, decodeToWidth, bitmapInterpolationMode);
+            Bitmap bitmap = Bitmap.DecodeToWidth(stream, decodeToWidth, bitmapInterpolationMode);
+            DecodedImages[cacheKey] = bitmap;
+            target.Source = bitmap;
         }
         catch (Exception exception)
         {
