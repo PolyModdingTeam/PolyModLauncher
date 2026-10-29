@@ -13,6 +13,12 @@ public sealed class LinuxPlatform : DesktopPlatform
 
     public override Task PlayAsync(string executablePath)
     {
+        if (Settings.UseStoreLaunch)
+        {
+            Process.Start(new ProcessStartInfo(SteamLaunchUri) { UseShellExecute = true });
+            return Task.CompletedTask;
+        }
+
         string? gameFolder = ResolveGameFolder(executablePath);
         string scriptPath = gameFolder is null ? "" : Path.Combine(gameFolder, "run_bepinex.sh");
 
@@ -30,7 +36,14 @@ public sealed class LinuxPlatform : DesktopPlatform
             return Task.CompletedTask;
         }
 
-        Process.Start(new ProcessStartInfo(executablePath) { UseShellExecute = true });
+        ProcessStartInfo startInfo = new(executablePath)
+        {
+            UseShellExecute = false,
+        };
+        if (gameFolder is not null)
+            startInfo.WorkingDirectory = gameFolder;
+
+        Process.Start(startInfo);
         return Task.CompletedTask;
     }
 }

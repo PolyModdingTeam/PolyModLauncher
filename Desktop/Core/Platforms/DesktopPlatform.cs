@@ -8,6 +8,8 @@ public abstract class DesktopPlatform : IPlatform, IVersionProvider
     private const string VersionsManifestUrl = "https://polymod.dev/data/PolyMod/versions.json";
     private const string DisabledSuffix = ".disabled";
 
+    protected const string SteamLaunchUri = "steam://rungameid/874390";
+
     private static readonly HttpClient Http = new()
     {
         DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
