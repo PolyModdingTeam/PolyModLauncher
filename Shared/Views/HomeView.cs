@@ -1,97 +1,413 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Platform.Storage;
+using Material.Icons;
 using PolyModLauncher.Core;
 
 namespace PolyModLauncher.Views;
 
 public sealed class HomeView : ViewBase
 {
-    public HomeView(Navigator navigator) : base(navigator) { }
+    private readonly Image _appIcon = new() { Width = 64, Height = 64, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly TextBlock _taglineAction = new()
+    {
+        FontSize = 36,
+        FontWeight = FontWeight.Bold,
+        Foreground = AppTheme.PrimaryBrush,
+        HorizontalAlignment = HorizontalAlignment.Center,
+    };
+    private readonly TextBlock _appName = new() { Text = "PolyMod", FontWeight = FontWeight.Bold, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly TextBlock _subtitle = new() { Foreground = AppTheme.MutedBrush, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly StackPanel _statusArea = new() { Spacing = 12 };
+
+    private CancellationTokenSource? _loadCancellation;
+    private bool _onlyPrereleaseAvailable;
+    private IReadOnlyList<PolyModVersion>? _compatibleVersions;
+
+    public HomeView(Navigator navigator) : base(navigator)
+    {
+        _appIcon.Source = Assets.LoadBitmap("logo_nobg.png", 160);
+        RenderOptions.SetBitmapInterpolationMode(_appIcon, BitmapInterpolationMode.HighQuality);
+    }
 
     public override Control Build()
     {
-        TextBlock title = new()
+        TextBlock welcome = new()
         {
-            Text = Localization.Get("app.title"),
-            Foreground = AppTheme.BaseContentBrush,
-            FontSize = 44,
+            Text = Localization.Get("home.welcome"),
+            FontSize = 36,
             FontWeight = FontWeight.Bold,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        TextBlock tagline = new()
+        {
+            Text = Localization.Get("home.taglineSubtitle"),
+            Foreground = AppTheme.MutedBrush,
+            FontSize = 14,
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+            MaxWidth = 440,
+            Margin = new Avalonia.Thickness(0, 6, 0, 0),
         };
 
-        TextBlock accentTitle = new()
+        StackPanel header = new()
         {
-            Text = Localization.Get("app.version", App.LauncherVersion),
-            Foreground = AppTheme.PrimaryBrush,
-            FontSize = 44,
-            FontWeight = FontWeight.Bold,
-        };
-
-        Button browseButton = ViewsHelper.CreateButton(Localization.Get("navigation.home.browseCatalogue"), () => Nav.NavigateTo(new ModListView(Nav)), "primary");
-        Button settingsButton = ViewsHelper.CreateButton(Localization.Get("navigation.home.configure"), () => Nav.NavigateTo(new SettingsView(Nav)));
-
-        ComboBox versionChoice = new()
-        {
-            PlaceholderText = Localization.Get("navigation.home.versionLoading"),
-            Width = 220,
-            IsEnabled = false,
-        };
-        TextBlock versionStatus = new() { Foreground = AppTheme.MutedBrush };
-        if (Platforms.Current is IVersionProvider versionProvider && !string.IsNullOrWhiteSpace(Settings.ExecutablePath))
-            _ = LoadVersionsAsync(versionProvider, versionChoice, versionStatus);
-
-        StackPanel actions = new()
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 10,
-            Children = { browseButton, settingsButton, versionChoice, versionStatus },
-        };
-
-        StackPanel copy = new()
-        {
-            VerticalAlignment = VerticalAlignment.Center,
             Spacing = 0,
-            Children = { title, accentTitle, actions },
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Children = { welcome, _taglineAction, tagline },
         };
 
-        Grid hero = new()
+        StackPanel cardContent = new()
         {
-            ColumnDefinitions = new ColumnDefinitions("*, 48, 280"),
-            VerticalAlignment = VerticalAlignment.Center,
-            MaxWidth = 980,
-            Margin = new Avalonia.Thickness(28),
+            Spacing = 14,
+            Children = { _appIcon, _appName, _subtitle, _statusArea },
         };
-        Grid.SetColumn(copy, 0);
-        hero.Children.Add(copy);
 
-        return new Border { Child = hero };
+        Border card = ViewsHelper.CreateCard(new Control[] { cardContent }, 460);
+        card.Padding = new Avalonia.Thickness(24);
+
+        StackPanel page = new()
+        {
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Avalonia.Thickness(28, 24),
+            Spacing = 26,
+            Children = { header, card },
+        };
+
+        return new ScrollViewer { Content = page };
     }
 
-    private static async Task LoadVersionsAsync(IVersionProvider platform, ComboBox versionChoice, TextBlock versionStatus)
+    public override void OnShown()
     {
+        InstallTracker.Changed += OnInstallStateChanged;
+        _ = RefreshAsync();
+    }
+
+    public override void OnHidden()
+    {
+        InstallTracker.Changed -= OnInstallStateChanged;
+        _loadCancellation?.Cancel();
+    }
+
+    private void OnInstallStateChanged()
+    {
+        if (string.IsNullOrWhiteSpace(Settings.ExecutablePath))
+            return;
+
+        ShowReadyControls();
+    }
+
+    private async Task RefreshAsync()
+    {
+        _loadCancellation?.Cancel();
+        _loadCancellation = new CancellationTokenSource();
+        CancellationToken cancellationToken = _loadCancellation.Token;
+
+        string? executablePath = Settings.ExecutablePath;
+        if (string.IsNullOrWhiteSpace(executablePath))
+        {
+            ShowNoFolderState();
+            return;
+        }
+
+        _subtitle.Text = Localization.Get("home.detecting");
+        _statusArea.Children.Clear();
+
+        if (Platforms.Current is IVersionProvider localVersionProvider)
+        {
+            string? installedVersion = await TryGetInstalledVersionAsync(localVersionProvider, executablePath, cancellationToken);
+            if (cancellationToken.IsCancellationRequested) return;
+
+            _subtitle.Text = installedVersion is not null
+                ? Localization.Get("home.polytopiaVersion", installedVersion)
+                : DisplayFolderName(executablePath);
+        }
+
+        await LoadCompatibleVersionsAsync(cancellationToken);
+    }
+
+    private void ShowNoFolderState()
+    {
+        _subtitle.Text = Localization.Get("home.noGameFolder");
+        _taglineAction.Text = Localization.Get("home.installPolyMod");
+        _statusArea.Children.Clear();
+        Button selectFolder = CreateWideButton(
+            new TextBlock { Text = Localization.Get("home.selectFolder"), VerticalAlignment = VerticalAlignment.Center },
+            MaterialIconKind.FolderOpenOutline,
+            "primary");
+        selectFolder.Click += (_, _) => _ = PickExecutableAsync();
+        _statusArea.Children.Add(selectFolder);
+    }
+
+    private async Task LoadCompatibleVersionsAsync(CancellationToken cancellationToken)
+    {
+        if (Platforms.Current is not IVersionProvider versionProvider)
+        {
+            ShowReadyControls(null);
+            return;
+        }
+
         try
         {
-            IReadOnlyList<PolyModVersion> versions = await platform.GetCompatibleVersionsAsync(Settings.ExecutablePath!);
-            versionChoice.ItemsSource = versions;
-            PolyModVersion selectedVersion = versions.FirstOrDefault(version =>
-                string.Equals(version.Version, Settings.SelectedPolyModVersion, StringComparison.OrdinalIgnoreCase))
-                ?? versions.FirstOrDefault()!;
-            versionChoice.SelectedItem = selectedVersion;
-            if (selectedVersion is not null)
-                Settings.SelectedPolyModVersion = selectedVersion.Version;
-            versionChoice.IsEnabled = versions.Count > 0;
-            versionChoice.SelectionChanged += (_, _) =>
-            {
-                if (versionChoice.SelectedItem is PolyModVersion selected)
-                    Settings.SelectedPolyModVersion = selected.Version;
-            };
-            versionStatus.Text = versions.Count == 0
-                ? Localization.Get("navigation.home.noCompatibleVersion")
-                : Localization.Get("navigation.home.versionForGame", versions[0].PolytopiaVersion);
+            IReadOnlyList<PolyModVersion> allVersions = await versionProvider.GetCompatibleVersionsAsync(Settings.ExecutablePath!);
+            if (cancellationToken.IsCancellationRequested) return;
+
+            IReadOnlyList<PolyModVersion> versions = Settings.ShowPrereleaseVersions
+                ? allVersions
+                : allVersions.Where(version => !version.Version.Contains('-')).ToList();
+
+            _onlyPrereleaseAvailable = versions.Count == 0 && allVersions.Count > 0;
+
+            ShowReadyControls(versions);
         }
         catch (Exception exception)
         {
-            versionStatus.Text = Localization.Get("navigation.home.versionLoadFailed", exception.Message);
+            if (cancellationToken.IsCancellationRequested) return;
+            ShowVersionListFailed(exception);
         }
+    }
+
+    private void ShowVersionListFailed(Exception exception)
+    {
+        Console.WriteLine($"[HomeView] {exception.Message}");
+        _statusArea.Children.Clear();
+        _statusArea.Children.Add(ViewsHelper.CreateBanner(
+            MaterialIconKind.WifiOff,
+            Localization.Get("home.versionListFailed"),
+            Localization.Get("home.retry"),
+            () => _ = RefreshAsync()));
+    }
+
+    private void ShowReadyControls(IReadOnlyList<PolyModVersion>? compatibleVersions)
+    {
+        _compatibleVersions = compatibleVersions;
+        ShowReadyControls();
+    }
+
+    private void ShowReadyControls()
+    {
+        IReadOnlyList<PolyModVersion>? compatibleVersions = _compatibleVersions;
+        _statusArea.Children.Clear();
+
+        bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
+        bool isBusy = InstallTracker.IsRunning(InstallTracker.LoaderId);
+        _taglineAction.Text = Localization.Get(installed ? "home.readyToPlay" : "home.installPolyMod");
+
+        if (!installed && !isBusy && compatibleVersions is { Count: 0 })
+        {
+            _statusArea.Children.Add(new TextBlock
+            {
+                Text = Localization.Get(_onlyPrereleaseAvailable ? "home.onlyPrerelease" : "home.noCompatibleVersion"),
+                Foreground = AppTheme.MutedBrush,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+            });
+            return;
+        }
+
+        PolyModVersion? selectedVersion = null;
+
+        if (compatibleVersions is { Count: > 0 })
+        {
+            selectedVersion = compatibleVersions.FirstOrDefault(version =>
+                string.Equals(version.Version, Settings.SelectedPolyModVersion, StringComparison.OrdinalIgnoreCase))
+                ?? compatibleVersions[0];
+            Settings.SelectedPolyModVersion = selectedVersion.Version;
+        }
+
+        ProgressBar progress = new() { IsIndeterminate = true, IsVisible = isBusy };
+
+        string primaryText;
+        if (isBusy)
+            primaryText = Localization.Get(installed ? "home.uninstalling" : "home.installing");
+        else if (installed)
+            primaryText = Localization.Get("play");
+        else if (selectedVersion is null)
+            primaryText = Localization.Get("install");
+        else
+            primaryText = Localization.Get("home.installVersion", selectedVersion.Version);
+
+        TextBlock primaryLabel = new() { Text = primaryText, VerticalAlignment = VerticalAlignment.Center };
+
+        Button primaryButton = CreateWideButton(
+            primaryLabel,
+            installed ? MaterialIconKind.Play : MaterialIconKind.Download,
+            "primary");
+        primaryButton.IsEnabled = !isBusy;
+
+        Button uninstallButton = CreateWideButton(
+            new TextBlock { Text = Localization.Get("uninstall"), VerticalAlignment = VerticalAlignment.Center },
+            MaterialIconKind.TrashCanOutline,
+            "outline");
+        uninstallButton.IsEnabled = !isBusy;
+
+        if (compatibleVersions is { Count: > 0 } && selectedVersion is not null)
+            _statusArea.Children.Add(CreateVersionPicker(compatibleVersions, selectedVersion, installed, picked =>
+            {
+                Settings.SelectedPolyModVersion = picked.Version;
+                if (!installed)
+                    primaryLabel.Text = Localization.Get("home.installVersion", picked.Version);
+            }));
+
+        primaryButton.Click += async (_, _) =>
+        {
+            string path = Settings.ExecutablePath!;
+
+            if (Platforms.Current.IsInstalled(path))
+            {
+                await LaunchGate.LaunchAsync(path);
+                return;
+            }
+
+            await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
+            {
+                try
+                {
+                    await Platforms.Current.InstallAsync(path);
+                }
+                catch (Exception exception)
+                {
+                    Console.WriteLine($"[HomeView] Install failed: {exception.Message}");
+                }
+            });
+        };
+
+        uninstallButton.Click += async (_, _) =>
+        {
+            string path = Settings.ExecutablePath!;
+
+            await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
+            {
+                try
+                {
+                    await Platforms.Current.UninstallAsync(path);
+                }
+                catch (Exception exception)
+                {
+                    Console.WriteLine($"[HomeView] Uninstall failed: {exception.Message}");
+                }
+            });
+        };
+
+        _statusArea.Children.Add(primaryButton);
+        if (installed)
+            _statusArea.Children.Add(uninstallButton);
+        _statusArea.Children.Add(progress);
+
+        if (installed && Settings.IsPolyModDisabled)
+            _statusArea.Children.Add(new TextBlock
+            {
+                Text = Localization.Get("home.polyModDisabled"),
+                Foreground = AppTheme.MutedBrush,
+                FontSize = 12,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+            });
+    }
+
+    private static Control CreateVersionPicker(IReadOnlyList<PolyModVersion> versions, PolyModVersion selected, bool installed, Action<PolyModVersion> onPicked)
+    {
+        StackPanel label = new()
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 8,
+            Children =
+            {
+                ViewsHelper.CreateIcon(MaterialIconKind.SourceBranch, 15, AppTheme.MutedBrush),
+                new TextBlock { Text = Localization.Get("home.version"), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
+            },
+        };
+
+        ComboBox picker = new()
+        {
+            ItemsSource = versions,
+            SelectedItem = selected,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            IsEnabled = !installed,
+        };
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (picker.SelectedItem is PolyModVersion picked)
+                onPicked(picked);
+        };
+
+        return new StackPanel { Spacing = 8, Children = { label, picker } };
+    }
+
+    private static Button CreateWideButton(TextBlock label, MaterialIconKind icon, string styleClass)
+    {
+        return new Button
+        {
+            Content = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = 8,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Children =
+                {
+                    ViewsHelper.CreateIcon(icon, 16, styleClass == "primary" ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush),
+                    label,
+                },
+            },
+            Classes = { styleClass },
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            Padding = new Avalonia.Thickness(14, 12),
+        };
+    }
+
+    private async Task PickExecutableAsync()
+    {
+        Window? window = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
+        if (window is null) return;
+
+        IReadOnlyList<IStorageFile> files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = Localization.Get("home.selectFolder"),
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType(Platforms.Current.ExecutableFilterName)
+                {
+                    Patterns = Platforms.Current.ExecutableExtensions
+                        .Select(extension => string.IsNullOrEmpty(extension) ? "*" : $"*.{extension}")
+                        .ToArray(),
+                }
+            }
+        });
+
+        IStorageFile? file = files.FirstOrDefault();
+        if (file is null) return;
+
+        Settings.ExecutablePath = file.Path.LocalPath;
+        LaunchGate.Disarm();
+        _ = RefreshAsync();
+    }
+
+    private static async Task<string?> TryGetInstalledVersionAsync(IVersionProvider provider, string executablePath, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await provider.GetInstalledGameVersionAsync(executablePath);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"[HomeView] Couldn't read the local game version: {exception.Message}");
+            return null;
+        }
+    }
+
+    private static string DisplayFolderName(string executablePath)
+    {
+        string? folder = Path.GetDirectoryName(executablePath);
+        return string.IsNullOrEmpty(folder) ? executablePath : folder;
     }
 }

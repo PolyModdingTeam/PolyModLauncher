@@ -14,13 +14,17 @@ public static class Platforms
     {
         public static readonly UnconfiguredPlatform Instance = new();
 
-        public string ExecutableFilterName => throw new InvalidOperationException("The host platform has not been configured.");
-        public PlatformSubtype Subtype => throw new InvalidOperationException("The host platform has not been configured.");
-        public IReadOnlyList<string> ExecutableExtensions => throw new InvalidOperationException("The host platform has not been configured.");
+        private const string Message = "The host platform has not been configured.";
 
-        public bool IsInstalled(string? executablePath) => throw new InvalidOperationException("The host platform has not been configured.");
-        public Task PlayAsync(string executablePath) => throw new InvalidOperationException("The host platform has not been configured.");
-        public Task InstallAsync(string executablePath) => throw new InvalidOperationException("The host platform has not been configured.");
-        public Task UninstallAsync(string executablePath) => throw new InvalidOperationException("The host platform has not been configured.");
+        public string ExecutableFilterName => throw new InvalidOperationException(Message);
+        public PlatformSubtype Subtype => throw new InvalidOperationException(Message);
+        public IReadOnlyList<string> ExecutableExtensions => throw new InvalidOperationException(Message);
+
+        public bool IsInstalled(string? executablePath) => false;
+        public bool IsLoaderEnabled(string? executablePath) => false;
+        public void SetLoaderEnabled(string? executablePath, bool enabled) { }
+        public Task PlayAsync(string executablePath) => throw new InvalidOperationException(Message);
+        public Task InstallAsync(string executablePath) => throw new InvalidOperationException(Message);
+        public Task UninstallAsync(string executablePath) => throw new InvalidOperationException(Message);
     }
 }

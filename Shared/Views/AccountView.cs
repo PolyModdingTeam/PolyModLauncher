@@ -29,8 +29,8 @@ public sealed class AccountView : ViewBase
             HorizontalAlignment = HorizontalAlignment.Center,
             Children =
             {
-                new TextBlock { Text = Localization.Get("navigation.account.dashboard"), Classes = { "page-title" } },
-                new TextBlock { Text = Localization.Get("navigation.account.launcherVersion", App.LauncherVersion), Foreground = AppTheme.MutedBrush },
+                new TextBlock { Text = Localization.Get("account.dashboard"), Classes = { "page-title" } },
+                new TextBlock { Text = Localization.Get("account.launcherVersion", App.LauncherVersion), Foreground = AppTheme.MutedBrush },
                 new Border { Child = content },
             },
         };
@@ -40,8 +40,8 @@ public sealed class AccountView : ViewBase
     private Control BuildSidebar()
     {
         AuthSession.MeResponse? account = App.Session.Me;
-        string username = account?.Username ?? Localization.Get("navigation.account.defaultName");
-        string plan = account?.Plan ?? Localization.Get("navigation.account.defaultPlan");
+        string username = account?.Username ?? Localization.Get("account.defaultName");
+        string plan = account?.Plan ?? Localization.Get("account.defaultPlan");
 
         Image avatar = new()
         {
@@ -58,11 +58,11 @@ public sealed class AccountView : ViewBase
             Children =
             {
                 avatar,
-                new StackPanel { Spacing = 2, Children = { new TextBlock { Text = username, FontWeight = FontWeight.Bold }, new TextBlock { Text = account?.Role ?? Localization.Get("navigation.account.defaultRole"), Foreground = AppTheme.MutedBrush } } },
+                new StackPanel { Spacing = 2, Children = { new TextBlock { Text = username, FontWeight = FontWeight.Bold }, new TextBlock { Text = account?.Role ?? Localization.Get("account.defaultRole"), Foreground = AppTheme.MutedBrush } } },
             },
         };
 
-        Button logoutButton = ViewsHelper.CreateButton(Localization.Get("navigation.account.signOut"), async () => await LogoutAsync());
+        Button logoutButton = ViewsHelper.CreateButton(Localization.Get("account.signOut"), async () => await LogoutAsync());
         logoutButton.Classes.Add("danger");
 
         StackPanel stackPanel = new()
@@ -70,12 +70,12 @@ public sealed class AccountView : ViewBase
             Spacing = 12,
             Children =
             {
-                ViewsHelper.CreateCard(new TextBlock { Text = Localization.Get("navigation.account.profile"), Classes = { "eyebrow" } }, profile),
+                ViewsHelper.CreateCard(new TextBlock { Text = Localization.Get("account.profile"), Classes = { "eyebrow" } }, profile),
                 ViewsHelper.CreateCard(
-                    new TextBlock { Text = Localization.Get("navigation.account.planBilling"), Classes = { "eyebrow" } },
+                    new TextBlock { Text = Localization.Get("account.planBilling"), Classes = { "eyebrow" } },
                     new TextBlock { Text = plan, FontSize = 20, FontWeight = FontWeight.Bold },
-                    new TextBlock { Text = Localization.Get("navigation.account.subscriptionDescription"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap }),
-                ViewsHelper.CreateCard(new TextBlock { Text = Localization.Get("navigation.account.security"), Classes = { "eyebrow" } }, logoutButton),
+                    new TextBlock { Text = Localization.Get("account.subscriptionDescription"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap }),
+                ViewsHelper.CreateCard(new TextBlock { Text = Localization.Get("account.security"), Classes = { "eyebrow" } }, logoutButton),
             },
         };
 

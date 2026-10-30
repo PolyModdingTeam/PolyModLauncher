@@ -22,4 +22,11 @@ public static class Assets
         using var stream = new MemoryStream(bytes);
         return new Bitmap(stream);
     }
+
+    public static Bitmap LoadBitmap(string relativePath, int decodeToWidth)
+    {
+        var bytes = GetBytes(relativePath);
+        using var stream = new MemoryStream(bytes);
+        return Bitmap.DecodeToWidth(stream, decodeToWidth, BitmapInterpolationMode.HighQuality);
+    }
 }

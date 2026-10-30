@@ -9,6 +9,7 @@ namespace PolyModLauncher.Core;
 public sealed class Navigator
 {
     private readonly Stack<IView> _stack = new();
+    private readonly Dictionary<IView, Control> _builtViews = new();
     private ContentControl? _host;
 
     public event Action<IView>? Navigated;
@@ -45,8 +46,9 @@ public sealed class Navigator
     {
         if (!CanGoBack) return;
 
-        var leaving = _stack.Pop();
+        IView leaving = _stack.Pop();
         leaving.OnHidden();
+        _builtViews.Remove(leaving);
 
         Show(_stack.Peek());
     }
@@ -56,6 +58,7 @@ public sealed class Navigator
         while (_stack.Count > 0)
             _stack.Pop().OnHidden();
 
+        _builtViews.Clear();
         _stack.Push(view);
         Show(view);
     }
@@ -65,7 +68,12 @@ public sealed class Navigator
         if (_host is null)
             throw new InvalidOperationException("Navigator has no host attached yet.");
 
-        Control content = view.Build();
+        if (!_builtViews.TryGetValue(view, out Control? content))
+        {
+            content = view.Build();
+            _builtViews[view] = content;
+        }
+
         content.Opacity = 0;
         content.Transitions = new Transitions
         {

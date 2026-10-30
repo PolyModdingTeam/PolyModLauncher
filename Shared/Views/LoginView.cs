@@ -10,11 +10,11 @@ namespace PolyModLauncher.Views;
 public sealed class LoginView : ViewBase
 {
     private readonly bool _returnToAccount;
-    private readonly TextBox _username = new() { Watermark = Localization.Get("navigation.auth.username"), Width = 260 };
-    private readonly TextBox _password = new() { Watermark = Localization.Get("navigation.auth.password"), PasswordChar = '*', Width = 260 };
-    private readonly CheckBox _rememberMe = new() { Content = Localization.Get("navigation.auth.rememberMe") };
+    private readonly TextBox _username = new() { Watermark = Localization.Get("auth.username"), Width = 260 };
+    private readonly TextBox _password = new() { Watermark = Localization.Get("auth.password"), PasswordChar = '*', Width = 260 };
+    private readonly CheckBox _rememberMe = new() { Content = Localization.Get("auth.rememberMe") };
     private readonly TextBlock _error = new() { Foreground = Brushes.OrangeRed, IsVisible = false, TextWrapping = Avalonia.Media.TextWrapping.Wrap, MaxWidth = 260 };
-    private readonly Button _loginButton = new() { Content = Localization.Get("navigation.auth.logIn"), HorizontalAlignment = HorizontalAlignment.Stretch };
+    private readonly Button _loginButton = new() { Content = Localization.Get("auth.logIn"), HorizontalAlignment = HorizontalAlignment.Stretch };
     private bool _isBuilt;
 
     public LoginView(Navigator navigator, bool returnToAccount = false) : base(navigator)
@@ -32,7 +32,7 @@ public sealed class LoginView : ViewBase
 
         Button createAccountLink = new()
         {
-            Content = Localization.Get("navigation.auth.registerPrompt"),
+            Content = Localization.Get("auth.registerPrompt"),
             Background = AppTheme.SurfaceBrush,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -78,7 +78,7 @@ public sealed class LoginView : ViewBase
             TokenResponse? token = await BackendApi.LoginAsync(App.Backend, _username.Text?.Trim() ?? "", _password.Text ?? "", _rememberMe.IsChecked == true);
             if (token is null)
             {
-                ShowError(Localization.Get("navigation.auth.logInFailedEmpty"));
+                ShowError(Localization.Get("auth.logInFailedEmpty"));
                 return;
             }
 
@@ -91,7 +91,7 @@ public sealed class LoginView : ViewBase
         }
         catch (Exception ex)
         {
-            ShowError(Localization.Get("navigation.auth.serverUnreachable", ex.Message));
+            ShowError(Localization.Get("auth.serverUnreachable", ex.Message));
         }
         finally
         {

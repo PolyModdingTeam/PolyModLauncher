@@ -2,41 +2,48 @@ using System.Diagnostics;
 
 namespace PolyModLauncher.Core;
 
-public sealed class LinuxPlatform : IPlatform
+public sealed class LinuxPlatform : DesktopPlatform
 {
-    public string ExecutableFilterName
-    {
-        get { return "Executable"; }
-    }
+    protected override string ManifestPlatformKey => "linux";
+    protected override string LoaderFileName => "libdoorstop.so";
 
-    public PlatformSubtype Subtype
-    {
-        get { return PlatformSubtype.None; }
-    }
+    public override string ExecutableFilterName => "Executable";
+    public override IReadOnlyList<string> ExecutableExtensions => new[] { "AppImage", "sh", "" };
+    public override PlatformSubtype Subtype => PlatformSubtype.None;
 
-    public IReadOnlyList<string> ExecutableExtensions
+    public override Task PlayAsync(string executablePath)
     {
-        get { return new[] { "AppImage", "sh", "" }; }
-    }
+        if (Settings.UseStoreLaunch)
+        {
+            Process.Start(new ProcessStartInfo(SteamLaunchUri) { UseShellExecute = true });
+            return Task.CompletedTask;
+        }
 
-    public bool IsInstalled(string? executablePath)
-    {
-        return !string.IsNullOrWhiteSpace(executablePath) && File.Exists(executablePath);
-    }
+        string? gameFolder = ResolveGameFolder(executablePath);
+        string scriptPath = gameFolder is null ? "" : Path.Combine(gameFolder, "run_bepinex.sh");
 
-    public Task PlayAsync(string executablePath)
-    {
-        Process.Start(new ProcessStartInfo(executablePath) { UseShellExecute = true });
-        return Task.CompletedTask;
-    }
+        if (gameFolder is not null && File.Exists(scriptPath) && IsLoaderEnabled(executablePath))
+        {
+            ProcessStartInfo scriptStartInfo = new("/bin/sh")
+            {
+                WorkingDirectory = gameFolder,
+                UseShellExecute = false,
+            };
+            scriptStartInfo.ArgumentList.Add(scriptPath);
+            scriptStartInfo.ArgumentList.Add(executablePath);
 
-    public Task InstallAsync(string executablePath)
-    {
-        return PlayAsync(executablePath);
-    }
+            Process.Start(scriptStartInfo);
+            return Task.CompletedTask;
+        }
 
-    public Task UninstallAsync(string executablePath)
-    {
+        ProcessStartInfo startInfo = new(executablePath)
+        {
+            UseShellExecute = false,
+        };
+        if (gameFolder is not null)
+            startInfo.WorkingDirectory = gameFolder;
+
+        Process.Start(startInfo);
         return Task.CompletedTask;
     }
 }

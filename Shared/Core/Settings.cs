@@ -13,6 +13,8 @@ public static class Settings
     private static bool _usesStoreLaunch = InitialSettings.UseStoreLaunch;
     private static bool _isPolyModDisabled = InitialSettings.IsPolyModDisabled;
     private static string? _selectedPolyModVersion = InitialSettings.SelectedPolyModVersion;
+    private static bool _showPrereleaseVersions = InitialSettings.ShowPrereleaseVersions;
+    private static bool _useDarkTheme = InitialSettings.UseDarkTheme ?? true;
 
     public static string? ExecutablePath
     {
@@ -78,20 +80,56 @@ public static class Settings
         }
     }
 
+    public static bool ShowPrereleaseVersions
+    {
+        get
+        {
+            return _showPrereleaseVersions;
+        }
+        set
+        {
+            if (_showPrereleaseVersions == value)
+                return;
+
+            _showPrereleaseVersions = value;
+            Save();
+        }
+    }
+
+    public static bool UseDarkTheme
+    {
+        get
+        {
+            return _useDarkTheme;
+        }
+        set
+        {
+            if (_useDarkTheme == value)
+                return;
+
+            _useDarkTheme = value;
+            Save();
+        }
+    }
+
     private static SavedSettings Load()
     {
         try
         {
             if (!File.Exists(StorePath))
-                return new SavedSettings(null, false, false, null);
+                return Defaults();
 
-            return JsonSerializer.Deserialize<SavedSettings>(File.ReadAllText(StorePath))
-                ?? new SavedSettings(null, false, false, null);
+            return JsonSerializer.Deserialize<SavedSettings>(File.ReadAllText(StorePath)) ?? Defaults();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
-            return new SavedSettings(null, false, false, null);
+            return Defaults();
         }
+    }
+
+    private static SavedSettings Defaults()
+    {
+        return new SavedSettings(null, true, false, null, false, true);
     }
 
     private static void Save()
@@ -99,13 +137,25 @@ public static class Settings
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(StorePath)!);
-            string json = JsonSerializer.Serialize(new SavedSettings(_executablePath, _usesStoreLaunch, _isPolyModDisabled, _selectedPolyModVersion));
-            File.WriteAllText(StorePath, json);
+            SavedSettings saved = new(
+                _executablePath,
+                _usesStoreLaunch,
+                _isPolyModDisabled,
+                _selectedPolyModVersion,
+                _showPrereleaseVersions,
+                _useDarkTheme);
+            File.WriteAllText(StorePath, JsonSerializer.Serialize(saved));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
     }
 
-    private sealed record SavedSettings(string? ExecutablePath, bool UseStoreLaunch, bool IsPolyModDisabled, string? SelectedPolyModVersion);
+    private sealed record SavedSettings(
+        string? ExecutablePath,
+        bool UseStoreLaunch,
+        bool IsPolyModDisabled,
+        string? SelectedPolyModVersion,
+        bool ShowPrereleaseVersions,
+        bool? UseDarkTheme);
 }

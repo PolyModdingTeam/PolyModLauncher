@@ -7,6 +7,8 @@ public sealed class LaunchPipeServer : IDisposable
 {
     public const string PipeName = "PolyMod.Launcher";
 
+    public event Action? PayloadDelivered;
+
     private readonly CancellationTokenSource _cts = new();
     private string? _payload;
 
@@ -33,15 +35,17 @@ public sealed class LaunchPipeServer : IDisposable
 
                 await server.WaitForConnectionAsync(_cts.Token);
 
-                string? payload = Interlocked.Exchange(ref _payload, null); // one-shot
+                string? payload = Interlocked.Exchange(ref _payload, null);
                 if (payload is not null)
                 {
-                    using StreamWriter writer = new(server) { AutoFlush = true };
-                    await writer.WriteLineAsync(payload);
+                    using (StreamWriter writer = new(server) { AutoFlush = true })
+                        await writer.WriteLineAsync(payload);
+
+                    PayloadDelivered?.Invoke();
                 }
             }
             catch (OperationCanceledException) { break; }
-            catch { /* client dropped, keep listening */ }
+            catch { }
         }
     }
 

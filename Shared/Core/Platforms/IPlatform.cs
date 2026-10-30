@@ -7,6 +7,8 @@ public interface IPlatform
     IReadOnlyList<string> ExecutableExtensions { get; }
 
     bool IsInstalled(string? executablePath);
+    bool IsLoaderEnabled(string? executablePath);
+    void SetLoaderEnabled(string? executablePath, bool enabled);
     Task PlayAsync(string executablePath);
     Task InstallAsync(string executablePath);
     Task UninstallAsync(string executablePath);
@@ -15,4 +17,6 @@ public interface IPlatform
 public interface IVersionProvider
 {
     Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath);
+
+    Task<string?> GetInstalledGameVersionAsync(string executablePath);
 }

@@ -4,7 +4,12 @@ using System.Text.Json;
 
 namespace PolyModLauncher.Core;
 
-public sealed record InstalledArchive(string Id, string Checksum, string ArchivePath);
+public sealed record InstalledArchive(
+    string Id,
+    string Checksum,
+    string ArchivePath,
+    string? Version,
+    IReadOnlyList<string> Dependencies);
 
 public static class InstalledMods
 {
@@ -54,11 +59,11 @@ public static class InstalledMods
         {
             try
             {
-                string? id = ReadId(archivePath);
+                (string? id, string? version, List<string> dependencies) = ReadManifest(archivePath);
                 if (!string.IsNullOrWhiteSpace(id))
                 {
                     string checksum = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archivePath)));
-                    installed.Add(new InstalledArchive(id, checksum, archivePath));
+                    installed.Add(new InstalledArchive(id, checksum, archivePath, version, dependencies));
                 }
             }
             catch (Exception exception) when (
@@ -71,19 +76,24 @@ public static class InstalledMods
         return installed;
     }
 
-    private static string? ReadId(string archivePath)
+    private static (string? Id, string? Version, List<string> Dependencies) ReadManifest(string archivePath)
     {
         using ZipArchive archive = ZipFile.OpenRead(archivePath);
         ZipArchiveEntry? manifestEntry = archive.GetEntry("manifest.json");
         if (manifestEntry is null)
-            return null;
+            return (null, null, new List<string>());
 
         using Stream stream = manifestEntry.Open();
         using JsonDocument manifest = JsonDocument.Parse(stream);
-        return manifest.RootElement.TryGetProperty("id", out JsonElement id) &&
-            id.ValueKind == JsonValueKind.String
-            ? id.GetString()
+        string? id = manifest.RootElement.TryGetProperty("id", out JsonElement idElement) &&
+            idElement.ValueKind == JsonValueKind.String
+            ? idElement.GetString()
             : null;
+        string? version = manifest.RootElement.TryGetProperty("version", out JsonElement versionElement) &&
+            versionElement.ValueKind == JsonValueKind.String
+            ? versionElement.GetString()
+            : null;
+        return (id, version, ModInstaller.ReadRequiredDependencies(manifest.RootElement));
     }
 
     private static string? GetModsDirectory(string? executablePath)
