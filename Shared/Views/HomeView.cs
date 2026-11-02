@@ -1,4 +1,3 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -9,7 +8,7 @@ using PolyModLauncher.Core;
 
 namespace PolyModLauncher.Views;
 
-public sealed class HomeView : ViewBase
+public sealed class HomeView : ViewBase, IDisposable
 {
     private readonly Image _appIcon = new() { Width = 64, Height = 64, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _taglineAction = new()
@@ -91,6 +90,12 @@ public sealed class HomeView : ViewBase
     {
         InstallTracker.Changed -= OnInstallStateChanged;
         _loadCancellation?.Cancel();
+    }
+
+    public void Dispose()
+    {
+        _loadCancellation?.Dispose();
+        _loadCancellation = null;
     }
 
     private void OnInstallStateChanged()
@@ -382,7 +387,7 @@ public sealed class HomeView : ViewBase
             }
         });
 
-        IStorageFile? file = files.FirstOrDefault();
+        IStorageFile? file = files.Count > 0 ? files[0] : null;
         if (file is null) return;
 
         Settings.ExecutablePath = file.Path.LocalPath;

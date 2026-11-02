@@ -74,7 +74,7 @@ public sealed class SettingsView : ViewBase
         return new ScrollViewer { Content = page };
     }
 
-    private Control BuildAppearanceSection()
+    private static Control BuildAppearanceSection()
     {
         Control darkTheme = CreateRow(
             Localization.Get("settings.darkTheme"),
@@ -130,7 +130,7 @@ public sealed class SettingsView : ViewBase
         return CreateSection(MaterialIconKind.AccountCircleOutline, Localization.Get("account"), row);
     }
 
-    private Control BuildAboutSection()
+    private static Control BuildAboutSection()
     {
         TextBlock name = new() { Text = Localization.Get("settings.launcherName"), FontWeight = FontWeight.SemiBold };
         TextBlock version = new()
@@ -293,7 +293,7 @@ public sealed class SettingsView : ViewBase
             }
         });
 
-        IStorageFile? file = files.FirstOrDefault();
+        IStorageFile? file = files.Count > 0 ? files[0] : null;
         if (file is null) return;
 
         Settings.ExecutablePath = file.Path.LocalPath;

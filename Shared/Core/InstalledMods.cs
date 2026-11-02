@@ -22,7 +22,7 @@ public static class InstalledMods
         string? executablePath, string modId, byte[] archiveBytes)
     {
         string modsDirectory = GetModsDirectory(executablePath)
-            ?? throw new Exception("No executable found");
+            ?? throw new InvalidOperationException("No executable found");
 
         Directory.CreateDirectory(modsDirectory);
         string checksum = ReadChecksum(modId, archiveBytes);

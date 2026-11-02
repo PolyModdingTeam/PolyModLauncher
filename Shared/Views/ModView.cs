@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -97,10 +98,10 @@ public sealed class ModView : ViewBase
             AddStat(row, MaterialIconKind.Star, Localization.Get("mods.rating", _mod.AverageRating, _mod.Reviews.Count));
 
         if (_mod.UpdatedAt.HasValue)
-            AddStat(row, MaterialIconKind.Update, Localization.Get("mods.updatedAt", _mod.UpdatedAt.Value.ToString("d MMM yyyy")));
+            AddStat(row, MaterialIconKind.Update, Localization.Get("mods.updatedAt", _mod.UpdatedAt.Value.ToString("d MMM yyyy", CultureInfo.CurrentCulture)));
 
         if (_mod.CreatedAt.HasValue)
-            AddStat(row, MaterialIconKind.CalendarPlus, Localization.Get("mods.createdAt", _mod.CreatedAt.Value.ToString("d MMM yyyy")));
+            AddStat(row, MaterialIconKind.CalendarPlus, Localization.Get("mods.createdAt", _mod.CreatedAt.Value.ToString("d MMM yyyy", CultureInfo.CurrentCulture)));
 
         return row;
     }

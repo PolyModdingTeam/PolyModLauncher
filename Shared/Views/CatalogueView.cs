@@ -1,3 +1,4 @@
+using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -10,7 +11,7 @@ using PolyModLauncher.Net;
 
 namespace PolyModLauncher.Views;
 
-public sealed class CatalogueView : ViewBase
+public sealed class CatalogueView : ViewBase, IDisposable
 {
     private const int PreviewSize = 600;
 
@@ -75,6 +76,12 @@ public sealed class CatalogueView : ViewBase
     {
         InstallTracker.Changed -= RenderGrid;
         _loadCancellation?.Cancel();
+    }
+
+    public void Dispose()
+    {
+        _loadCancellation?.Dispose();
+        _loadCancellation = null;
     }
 
     private Control BuildSearchRow()
@@ -349,7 +356,7 @@ public sealed class CatalogueView : ViewBase
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = 4,
-                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.Download, 14, AppTheme.MutedBrush), new TextBlock { Text = mod.DownloadsCount.ToString(), Foreground = AppTheme.MutedBrush, FontSize = 12 } },
+                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.Download, 14, AppTheme.MutedBrush), new TextBlock { Text = mod.DownloadsCount.ToString(CultureInfo.CurrentCulture), Foreground = AppTheme.MutedBrush, FontSize = 12 } },
                 },
             },
         };

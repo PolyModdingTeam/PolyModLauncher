@@ -97,7 +97,7 @@ public abstract class DesktopPlatform : IPlatform, IVersionProvider
         IReadOnlyList<PolyModVersion> compatibleVersions = await GetCompatibleVersionsAsync(executablePath);
         PolyModVersion selectedVersion = compatibleVersions.FirstOrDefault(version =>
             string.Equals(version.Version, Settings.SelectedPolyModVersion, StringComparison.OrdinalIgnoreCase))
-            ?? compatibleVersions.FirstOrDefault()
+            ?? (compatibleVersions.Count > 0 ? compatibleVersions[0] : null)
             ?? throw new InvalidOperationException("No compatible PolyMod version was found for this copy of Polytopia.");
 
         Settings.SelectedPolyModVersion = selectedVersion.Version;

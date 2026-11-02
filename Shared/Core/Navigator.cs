@@ -47,7 +47,7 @@ public sealed class Navigator
         if (!CanGoBack) return;
 
         IView leaving = _stack.Pop();
-        leaving.OnHidden();
+        Discard(leaving);
         _builtViews.Remove(leaving);
 
         Show(_stack.Peek());
@@ -56,11 +56,17 @@ public sealed class Navigator
     public void Reset(IView view)
     {
         while (_stack.Count > 0)
-            _stack.Pop().OnHidden();
+            Discard(_stack.Pop());
 
         _builtViews.Clear();
         _stack.Push(view);
         Show(view);
+    }
+
+    private static void Discard(IView view)
+    {
+        view.OnHidden();
+        (view as IDisposable)?.Dispose();
     }
 
     private void Show(IView view)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using Avalonia.Platform;
 
@@ -28,6 +29,6 @@ public static class Localization
         string value = translations.GetValueOrDefault(CurrentLanguage)
             ?? translations.GetValueOrDefault(DefaultLanguage)
             ?? key;
-        return arguments.Length == 0 ? value : string.Format(value, arguments);
+        return arguments.Length == 0 ? value : string.Format(CultureInfo.CurrentCulture, value, arguments);
     }
 }

@@ -51,3 +51,5 @@ dotnet_diagnostic.CA2211.severity = none
 dotnet_diagnostic.CA1859.severity = suggestion
 dotnet_diagnostic.CS1591.severity = none
 dotnet_diagnostic.CS1573.severity = none
+
+dotnet_diagnostic.CA1716.severity = none

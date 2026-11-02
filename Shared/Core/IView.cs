@@ -11,7 +11,7 @@ public interface IView
 
 public abstract class ViewBase : IView
 {
-    protected readonly Navigator Nav;
+    protected Navigator Nav { get; }
     protected ViewBase(Navigator navigator)
     {
         Nav = navigator;
