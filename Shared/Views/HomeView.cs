@@ -340,6 +340,8 @@ public sealed class HomeView : ViewBase
 
     private static Button CreateWideButton(TextBlock label, MaterialIconKind icon, string styleClass)
     {
+        label.Foreground = styleClass == "primary" ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush;
+
         return new Button
         {
             Content = new StackPanel

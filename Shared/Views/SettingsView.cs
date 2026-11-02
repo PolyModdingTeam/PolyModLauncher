@@ -181,7 +181,7 @@ public sealed class SettingsView : ViewBase
                 Children =
                 {
                     ViewsHelper.CreateIcon(icon, 15, AppTheme.BaseContentBrush),
-                    new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, Foreground = AppTheme.BaseContentBrush },
                 },
             },
             Classes = { "outline" },

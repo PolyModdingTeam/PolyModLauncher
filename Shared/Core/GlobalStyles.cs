@@ -21,10 +21,6 @@ public static class GlobalStyles
                     new Setter(TemplatedControl.ForegroundProperty, AppTheme.BaseContentBrush),
                 }
             },
-            new Style(x => x.OfType<TextBlock>())
-            {
-                Setters = { new Setter(TextBlock.ForegroundProperty, AppTheme.BaseContentBrush) }
-            },
             new Style(x => x.OfType<TextBlock>().Class("eyebrow"))
             {
                 Setters =
@@ -211,6 +207,12 @@ public static class GlobalStyles
                     new Setter(ComboBox.ForegroundProperty, AppTheme.BaseContentBrush),
                     new Setter(ComboBox.PaddingProperty, new Thickness(10, 6)),
                 }
+            },
+
+            // Dropdown items live in their own popup root, so they don't inherit the window's colours
+            new Style(x => x.OfType<ComboBoxItem>())
+            {
+                Setters = { new Setter(ComboBoxItem.ForegroundProperty, AppTheme.BaseContentBrush) }
             },
 
             // Thin, flat progress bar instead of the chunky default one

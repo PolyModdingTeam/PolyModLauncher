@@ -173,7 +173,12 @@ public static class ViewsHelper
             Children =
             {
                 CreateIcon(icon, 16, isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush),
-                new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center },
+                new TextBlock
+                {
+                    Text = text,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Foreground = isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush,
+                },
             },
         };
 
