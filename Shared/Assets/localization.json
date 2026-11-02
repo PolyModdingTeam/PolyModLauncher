@@ -439,5 +439,11 @@
   },
   "mods.update": {
     "English": "Update"
+  },
+  "mods.checksum": {
+    "English": "checksum {0}"
+  },
+  "mods.globalChecksum": {
+    "English": "Global checksum: {0}"
   }
 }

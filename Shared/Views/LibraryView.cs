@@ -109,7 +109,7 @@ public sealed class LibraryView : ViewBase
                 Children =
                 {
                     ViewsHelper.CreateIcon(installed ? MaterialIconKind.Cog : MaterialIconKind.Download, 16, AppTheme.PrimaryContentBrush),
-                    new TextBlock { Text = Localization.Get("library.manage"), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = Localization.Get("library.manage"), VerticalAlignment = VerticalAlignment.Center, Foreground = AppTheme.PrimaryContentBrush },
                 },
             },
             Classes = { "primary" },
@@ -156,6 +156,13 @@ public sealed class LibraryView : ViewBase
             return;
         }
 
+        _modsArea.Children.Add(new TextBlock
+        {
+            Text = Localization.Get("mods.globalChecksum", ModChecksum.Shorten(ModChecksum.ComputeGlobal(installed, disabled))),
+            Foreground = AppTheme.MutedBrush,
+            FontSize = 12,
+        });
+
         foreach (InstalledArchive archive in installed)
             _modsArea.Children.Add(BuildModRow(archive, disabled.Contains(archive.Id)));
     }
@@ -180,7 +187,7 @@ public sealed class LibraryView : ViewBase
                 Children =
                 {
                     ViewsHelper.CreateIcon(MaterialIconKind.PuzzleOutline, 16, AppTheme.PrimaryContentBrush),
-                    new TextBlock { Text = Localization.Get("library.browseCatalogue"), VerticalAlignment = VerticalAlignment.Center },
+                    new TextBlock { Text = Localization.Get("library.browseCatalogue"), VerticalAlignment = VerticalAlignment.Center, Foreground = AppTheme.PrimaryContentBrush },
                 },
             },
             Classes = { "primary" },
@@ -219,7 +226,7 @@ public sealed class LibraryView : ViewBase
                 new TextBlock { Text = archive.Id, FontWeight = FontWeight.SemiBold },
                 new TextBlock
                 {
-                    Text = archive.Version ?? Localization.Get("mods.noDescription"),
+                    Text = $"{archive.Version ?? ""}   {Localization.Get("mods.checksum", ModChecksum.Shorten(archive.Checksum))}",
                     Foreground = AppTheme.MutedBrush,
                     FontSize = 12,
                 },

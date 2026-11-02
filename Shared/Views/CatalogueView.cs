@@ -4,6 +4,7 @@ using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Material.Icons;
+using Material.Icons.Avalonia;
 using PolyModLauncher.Core;
 using PolyModLauncher.Net;
 
@@ -27,7 +28,7 @@ public sealed class CatalogueView : ViewBase
     private string? _selectedTag;
     private SortMode _sortMode = SortMode.Trending;
     private int _page = 1;
-    private readonly List<(SortMode Mode, ToggleButton Button)> _sortButtons = new();
+    private readonly List<(SortMode Mode, ToggleButton Button, MaterialIcon? Icon)> _sortButtons = new();
 
     private enum SortMode { Trending, Downloads, Name, Date, Rating }
 
@@ -86,17 +87,18 @@ public sealed class CatalogueView : ViewBase
 
         ToggleButton MakeSortIcon(SortMode mode, MaterialIconKind icon)
         {
-            ToggleButton button = new() { Content = ViewsHelper.CreateIcon(icon, 16, AppTheme.MutedBrush), Classes = { "icon-chip" }, IsChecked = _sortMode == mode };
+            MaterialIcon glyph = ViewsHelper.CreateIcon(icon, 16, AppTheme.MutedBrush);
+            ToggleButton button = new() { Content = glyph, Classes = { "icon-chip" } };
             button.Click += (_, _) => SetSort(mode);
-            _sortButtons.Add((mode, button));
+            _sortButtons.Add((mode, button, glyph));
             return button;
         }
 
         ToggleButton MakeSortText(SortMode mode, string text)
         {
-            ToggleButton button = new() { Content = text, Classes = { "chip" }, IsChecked = _sortMode == mode };
+            ToggleButton button = new() { Content = text, Classes = { "chip" } };
             button.Click += (_, _) => SetSort(mode);
-            _sortButtons.Add((mode, button));
+            _sortButtons.Add((mode, button, null));
             return button;
         }
 
@@ -113,6 +115,8 @@ public sealed class CatalogueView : ViewBase
                 MakeSortText(SortMode.Rating, Localization.Get("mods.sortRating")),
             },
         };
+
+        UpdateSortButtons();
 
         Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto"), VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(_searchBox, 0);
@@ -177,10 +181,29 @@ public sealed class CatalogueView : ViewBase
     private void SetSort(SortMode mode)
     {
         _sortMode = mode;
-        foreach ((SortMode buttonMode, ToggleButton button) in _sortButtons)
-            button.IsChecked = buttonMode == mode;
+        UpdateSortButtons();
         _page = 1;
         _ = LoadPageAsync();
+    }
+
+    private void UpdateSortButtons()
+    {
+        foreach ((SortMode mode, ToggleButton button, MaterialIcon? icon) in _sortButtons)
+        {
+            bool isSelected = mode == _sortMode;
+            button.IsChecked = isSelected;
+            button.BorderBrush = isSelected ? AppTheme.PrimaryBrush : AppTheme.BorderBrush;
+
+            if (icon is not null)
+            {
+                button.Background = isSelected ? AppTheme.PrimaryBrush : AppTheme.SurfaceBrush;
+                icon.Foreground = isSelected ? AppTheme.PrimaryContentBrush : AppTheme.MutedBrush;
+            }
+            else
+            {
+                button.Foreground = isSelected ? AppTheme.PrimaryBrush : AppTheme.MutedBrush;
+            }
+        }
     }
 
     private void SetTagFilter(string? tag)

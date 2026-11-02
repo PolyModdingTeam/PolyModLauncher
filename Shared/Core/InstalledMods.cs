@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text.Json;
 
 namespace PolyModLauncher.Core;
@@ -9,6 +8,7 @@ public sealed record InstalledArchive(
     string Checksum,
     string ArchivePath,
     string? Version,
+    bool Client,
     IReadOnlyList<string> Dependencies);
 
 public static class InstalledMods
@@ -25,7 +25,7 @@ public static class InstalledMods
             ?? throw new Exception("No executable found");
 
         Directory.CreateDirectory(modsDirectory);
-        string checksum = Convert.ToHexString(SHA256.HashData(archiveBytes)); // to remove
+        string checksum = ReadChecksum(modId, archiveBytes);
 
         List<InstalledArchive> installed = await ReadAsync(executablePath);
         InstalledArchive? existing = installed.FirstOrDefault(archive =>
@@ -59,12 +59,19 @@ public static class InstalledMods
         {
             try
             {
-                (string? id, string? version, List<string> dependencies) = ReadManifest(archivePath);
-                if (!string.IsNullOrWhiteSpace(id))
-                {
-                    string checksum = Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(archivePath)));
-                    installed.Add(new InstalledArchive(id, checksum, archivePath, version, dependencies));
-                }
+                using ZipArchive archive = ZipFile.OpenRead(archivePath);
+                ModManifest manifest = ReadManifest(archive);
+                if (string.IsNullOrWhiteSpace(manifest.Id))
+                    continue;
+
+                string checksum = ModChecksum.Compute(manifest.Id, manifest.Version, archive);
+                installed.Add(new InstalledArchive(
+                    manifest.Id,
+                    checksum,
+                    archivePath,
+                    manifest.Version,
+                    manifest.Client,
+                    manifest.Dependencies));
             }
             catch (Exception exception) when (
                 exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
@@ -76,15 +83,29 @@ public static class InstalledMods
         return installed;
     }
 
-    private static (string? Id, string? Version, List<string> Dependencies) ReadManifest(string archivePath)
+    private static string ReadChecksum(string modId, byte[] archiveBytes)
     {
-        using ZipArchive archive = ZipFile.OpenRead(archivePath);
+        using MemoryStream stream = new(archiveBytes);
+        using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+        ModManifest manifest = ReadManifest(archive);
+        return ModChecksum.Compute(modId, manifest.Version, archive);
+    }
+
+    private sealed record ModManifest(
+        string? Id,
+        string? Version,
+        bool Client,
+        IReadOnlyList<string> Dependencies);
+
+    private static ModManifest ReadManifest(ZipArchive archive)
+    {
         ZipArchiveEntry? manifestEntry = archive.GetEntry("manifest.json");
         if (manifestEntry is null)
-            return (null, null, new List<string>());
+            return new ModManifest(null, null, false, new List<string>());
 
         using Stream stream = manifestEntry.Open();
         using JsonDocument manifest = JsonDocument.Parse(stream);
+
         string? id = manifest.RootElement.TryGetProperty("id", out JsonElement idElement) &&
             idElement.ValueKind == JsonValueKind.String
             ? idElement.GetString()
@@ -93,7 +114,10 @@ public static class InstalledMods
             versionElement.ValueKind == JsonValueKind.String
             ? versionElement.GetString()
             : null;
-        return (id, version, ModInstaller.ReadRequiredDependencies(manifest.RootElement));
+        bool client = manifest.RootElement.TryGetProperty("client", out JsonElement clientElement) &&
+            clientElement.ValueKind == JsonValueKind.True;
+
+        return new ModManifest(id, version, client, ModInstaller.ReadRequiredDependencies(manifest.RootElement));
     }
 
     private static string? GetModsDirectory(string? executablePath)
