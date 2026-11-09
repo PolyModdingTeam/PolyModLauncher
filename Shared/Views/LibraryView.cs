@@ -79,7 +79,7 @@ public sealed class LibraryView : ViewBase
             ? Localization.Get("library.loaderInstalled", Settings.SelectedPolyModVersion ?? "")
             : Localization.Get("library.loaderNotInstalled");
 
-        Image icon = new() { Width = 48, Height = 48, Source = Assets.LoadBitmap("logo_nobg.png", 120) };
+        Image icon = new() { Width = 48, Height = 48, Source = Assets.LoadBitmap("logo_halfbg.png", 120) };
         RenderOptions.SetBitmapInterpolationMode(icon, BitmapInterpolationMode.HighQuality);
 
         StackPanel text = new()

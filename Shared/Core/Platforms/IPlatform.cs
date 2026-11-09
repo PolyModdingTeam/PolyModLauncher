@@ -12,11 +12,9 @@ public interface IPlatform
     Task PlayAsync(string executablePath);
     Task InstallAsync(string executablePath);
     Task UninstallAsync(string executablePath);
-}
-
-public interface IVersionProvider
-{
     Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath);
-
     Task<string?> GetInstalledGameVersionAsync(string executablePath);
+
+    Task<string?> FindNewVersionAsync();
+    Task ApplyUpdateAndRestartAsync();
 }

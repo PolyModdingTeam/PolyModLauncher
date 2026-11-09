@@ -1,11 +1,13 @@
 using System.IO.Compression;
 using System.Text.Json;
+using Velopack;
 
 namespace PolyModLauncher.Core;
 
-public abstract class DesktopPlatform : IPlatform, IVersionProvider
+public abstract class DesktopPlatform : IPlatform
 {
     private const string VersionsManifestUrl = "https://polymod.dev/data/PolyMod/versions.json";
+    private const string LauncherFeedUrl = "https://polymod.dev/data/PolyModLauncher";
     private const string DisabledSuffix = ".disabled";
 
     protected const string SteamLaunchUri = "steam://rungameid/874390";
@@ -14,6 +16,8 @@ public abstract class DesktopPlatform : IPlatform, IVersionProvider
     {
         DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
     };
+
+    private UpdateInfo? _pendingUpdate;
 
     protected abstract string ManifestPlatformKey { get; }
     protected abstract string LoaderFileName { get; }
@@ -61,6 +65,26 @@ public abstract class DesktopPlatform : IPlatform, IVersionProvider
             File.Delete(disabledPath);
 
         File.Move(activePath, disabledPath);
+    }
+
+    public async Task<string?> FindNewVersionAsync()
+    {
+        UpdateManager manager = new(LauncherFeedUrl);
+        if (!manager.IsInstalled)
+            return null;
+
+        _pendingUpdate = await manager.CheckForUpdatesAsync();
+        return _pendingUpdate?.TargetFullRelease.Version.ToString();
+    }
+
+    public async Task ApplyUpdateAndRestartAsync()
+    {
+        if (_pendingUpdate is null)
+            return;
+
+        UpdateManager manager = new(LauncherFeedUrl);
+        await manager.DownloadUpdatesAsync(_pendingUpdate);
+        manager.ApplyUpdatesAndRestart(_pendingUpdate);
     }
 
     public async Task<string?> GetInstalledGameVersionAsync(string executablePath)

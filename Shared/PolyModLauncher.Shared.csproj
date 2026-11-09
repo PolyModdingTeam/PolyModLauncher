@@ -4,7 +4,6 @@
     <TargetFramework>net8.0</TargetFramework>
     <AssemblyName>PolyModLauncher</AssemblyName>
     <RootNamespace>PolyModLauncher</RootNamespace>
-    <LauncherVersion>1.0.0</LauncherVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>

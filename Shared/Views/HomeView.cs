@@ -28,7 +28,7 @@ public sealed class HomeView : ViewBase, IDisposable
 
     public HomeView(Navigator navigator) : base(navigator)
     {
-        _appIcon.Source = Assets.LoadBitmap("logo_nobg.png", 160);
+        _appIcon.Source = Assets.LoadBitmap("logo_halfbg.png", 160);
         RenderOptions.SetBitmapInterpolationMode(_appIcon, BitmapInterpolationMode.HighQuality);
     }
 
@@ -122,15 +122,12 @@ public sealed class HomeView : ViewBase, IDisposable
         _subtitle.Text = Localization.Get("home.detecting");
         _statusArea.Children.Clear();
 
-        if (Platforms.Current is IVersionProvider localVersionProvider)
-        {
-            string? installedVersion = await TryGetInstalledVersionAsync(localVersionProvider, executablePath, cancellationToken);
-            if (cancellationToken.IsCancellationRequested) return;
+        string? installedVersion = await TryGetInstalledVersionAsync(executablePath, cancellationToken);
+        if (cancellationToken.IsCancellationRequested) return;
 
-            _subtitle.Text = installedVersion is not null
-                ? Localization.Get("home.polytopiaVersion", installedVersion)
-                : DisplayFolderName(executablePath);
-        }
+        _subtitle.Text = installedVersion is not null
+            ? Localization.Get("home.polytopiaVersion", installedVersion)
+            : DisplayFolderName(executablePath);
 
         await LoadCompatibleVersionsAsync(cancellationToken);
     }
@@ -150,15 +147,9 @@ public sealed class HomeView : ViewBase, IDisposable
 
     private async Task LoadCompatibleVersionsAsync(CancellationToken cancellationToken)
     {
-        if (Platforms.Current is not IVersionProvider versionProvider)
-        {
-            ShowReadyControls(null);
-            return;
-        }
-
         try
         {
-            IReadOnlyList<PolyModVersion> allVersions = await versionProvider.GetCompatibleVersionsAsync(Settings.ExecutablePath!);
+            IReadOnlyList<PolyModVersion> allVersions = await Platforms.Current.GetCompatibleVersionsAsync(Settings.ExecutablePath!);
             if (cancellationToken.IsCancellationRequested) return;
 
             IReadOnlyList<PolyModVersion> versions = Settings.ShowPrereleaseVersions
@@ -395,11 +386,11 @@ public sealed class HomeView : ViewBase, IDisposable
         _ = RefreshAsync();
     }
 
-    private static async Task<string?> TryGetInstalledVersionAsync(IVersionProvider provider, string executablePath, CancellationToken cancellationToken)
+    private static async Task<string?> TryGetInstalledVersionAsync(string executablePath, CancellationToken cancellationToken)
     {
         try
         {
-            return await provider.GetInstalledGameVersionAsync(executablePath);
+            return await Platforms.Current.GetInstalledGameVersionAsync(executablePath);
         }
         catch (OperationCanceledException)
         {

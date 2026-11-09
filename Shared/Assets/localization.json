@@ -445,5 +445,44 @@
   },
   "mods.globalChecksum": {
     "English": "Global checksum: {0}"
+  },
+  "settings.updates": {
+    "English": "Launcher updates"
+  },
+  "settings.checkUpdates": {
+    "English": "Check for updates"
+  },
+  "settings.updateIdle": {
+    "English": "Keep the launcher up to date."
+  },
+  "settings.updateChecking": {
+    "English": "Checking for updates..."
+  },
+  "settings.updateNone": {
+    "English": "You are on the latest version."
+  },
+  "settings.updateInstalling": {
+    "English": "Installing {0}, the launcher will restart."
+  },
+  "settings.updateFailed": {
+    "English": "Could not check for updates."
+  },
+  "settings.team": {
+    "English": "Team"
+  },
+  "settings.teamFounder": {
+    "English": "Founder, Developer"
+  },
+  "settings.teamDeveloper": {
+    "English": "Community Manager, Developer"
+  },
+  "settings.teamMultiplayer": {
+    "English": "Multiplayer Developer"
+  },
+  "settings.teamModders": {
+    "English": "Prominent modders, Community admins"
+  },
+  "settings.teamHelpers": {
+    "English": "Help over the years"
   }
 }

@@ -1,7 +1,9 @@
 using System.Diagnostics;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Material.Icons;
 using PolyModLauncher.Core;
@@ -10,6 +12,9 @@ namespace PolyModLauncher.Views;
 
 public sealed class SettingsView : ViewBase
 {
+    private const int TeamSpriteSize = 96;
+    private const int TeamMemberWidth = 180;
+    private const int TeamColumns = 3;
     private const string WebsiteUrl = "https://polymod.dev";
     private const string SourceUrl = "";
     private const string DiscordUrl = "";
@@ -164,7 +169,149 @@ public sealed class SettingsView : ViewBase
         AddLink(links, Localization.Get("settings.discord"), MaterialIconKind.Forum, DiscordUrl);
         AddLink(links, Localization.Get("settings.donate"), MaterialIconKind.HandCoin, DonateUrl);
 
-        return CreateSection(MaterialIconKind.InformationOutline, Localization.Get("settings.about"), identity, links);
+        Control team = BuildTeam();
+
+        TextBlock updateStatus = new()
+        {
+            Text = Localization.Get("settings.updateIdle"),
+            Foreground = AppTheme.MutedBrush,
+            FontSize = 13,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        Button updateButton = ViewsHelper.CreateButton(Localization.Get("settings.checkUpdates"), () => { });
+        updateButton.Click += async (_, _) =>
+        {
+            updateButton.IsEnabled = false;
+            updateStatus.Text = Localization.Get("settings.updateChecking");
+
+            try
+            {
+                string? newVersion = await Platforms.Current.FindNewVersionAsync();
+                if (newVersion is null)
+                {
+                    updateStatus.Text = Localization.Get("settings.updateNone");
+                    return;
+                }
+
+                updateStatus.Text = Localization.Get("settings.updateInstalling", newVersion);
+                await Platforms.Current.ApplyUpdateAndRestartAsync();
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine($"[SettingsView] Launcher update failed: {exception.Message}");
+                updateStatus.Text = Localization.Get("settings.updateFailed");
+            }
+            finally
+            {
+                updateButton.IsEnabled = true;
+            }
+        };
+
+        Control updateRow = CreateRow(Localization.Get("settings.updates"), updateStatus, updateButton);
+
+        return CreateSection(MaterialIconKind.InformationOutline, Localization.Get("settings.about"), identity, updateRow, links, team);
+    }
+
+    private static Control BuildTeam()
+    {
+        StackPanel team = new()
+        {
+            Spacing = 14,
+            Width = TeamMemberWidth * TeamColumns,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            Margin = new Thickness(0, 14, 0, 0),
+            Children =
+            {
+                CreateTeamHeading(Localization.Get("settings.team")),
+                BuildTeamRow(
+                    CreateTeamMember("head_exploit.png", "___exploit___", Localization.Get("settings.teamFounder")),
+                    CreateTeamMember("head_johnklipi.png", "johnklipi", Localization.Get("settings.teamDeveloper")),
+                    CreateTeamMember("head_paranoia.png", "Paranoia", Localization.Get("settings.teamMultiplayer"))),
+                CreateTeamHeading(Localization.Get("settings.teamModders")),
+                BuildTeamRow(
+                    CreateTeamMember("head_fapingvin.png", "Fapingvin", null),
+                    CreateTeamMember("head_bananique.png", "Bananique", null)),
+                CreateTeamHeading(Localization.Get("settings.teamHelpers")),
+                BuildTeamRow(
+                    CreateTeamMember("head_highflyer.png", "highflyer", null),
+                    CreateTeamMember("head_incompletetree.png", "incompletetree", null),
+                    CreateTeamMember("head_mrb.png", "MRB", null)),
+            },
+        };
+
+        return team;
+    }
+
+    private static Control CreateTeamHeading(string text)
+    {
+        return new TextBlock
+        {
+            Text = text,
+            FontWeight = FontWeight.SemiBold,
+            Foreground = AppTheme.BaseContentBrush,
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        };
+    }
+
+    private static Control BuildTeamRow(params Control[] members)
+    {
+        WrapPanel row = new()
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        foreach (Control member in members)
+            row.Children.Add(member);
+
+        return row;
+    }
+
+    private static Control CreateTeamMember(string asset, string name, string? role)
+    {
+        Image sprite = new()
+        {
+            Height = TeamSpriteSize,
+            Stretch = Stretch.Uniform,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        sprite.Source = Assets.LoadBitmap(asset, TeamSpriteSize * 2);
+        RenderOptions.SetBitmapInterpolationMode(sprite, BitmapInterpolationMode.HighQuality);
+
+        StackPanel member = new()
+        {
+            Width = TeamMemberWidth,
+            Spacing = 6,
+            Margin = new Thickness(0, 0, 0, 24),
+            Children =
+            {
+                new Border
+                {
+                    Height = TeamSpriteSize,
+                    Child = sprite,
+                },
+                new TextBlock
+                {
+                    Text = name,
+                    FontWeight = FontWeight.SemiBold,
+                    FontSize = 14,
+                    TextAlignment = TextAlignment.Center,
+                    Foreground = AppTheme.BaseContentBrush,
+                },
+            },
+        };
+
+        if (!string.IsNullOrWhiteSpace(role))
+            member.Children.Add(new TextBlock
+            {
+                Text = role,
+                Foreground = AppTheme.MutedBrush,
+                FontSize = 12,
+                TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
+            });
+
+        return member;
     }
 
     private static void AddLink(StackPanel panel, string text, MaterialIconKind icon, string url)

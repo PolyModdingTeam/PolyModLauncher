@@ -45,4 +45,24 @@ public sealed class AndroidPlatform : IPlatform
     {
         throw new NotImplementedException();
     }
+
+    public Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<string?> GetInstalledGameVersionAsync(string executablePath)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task<string?> FindNewVersionAsync()
+    {
+        return Task.FromResult<string?>(null);
+    }
+
+    public Task ApplyUpdateAndRestartAsync()
+    {
+        return Task.CompletedTask;
+    }
 }

@@ -1,4 +1,5 @@
 using Avalonia;
+using Velopack;
 
 namespace PolyModLauncher;
 
@@ -11,6 +12,7 @@ internal static class Program
 
         try
         {
+            VelopackApp.Build().Run();
             DesktopPlatformConfiguration.Configure();
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
