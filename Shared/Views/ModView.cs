@@ -14,6 +14,11 @@ public sealed class ModView : ViewBase
     private const int PreviewSize = 600;
 
     private readonly Mod _mod;
+    private readonly StackPanel _installArea = new() { Spacing = 8 };
+
+    private bool _isInstalled;
+    private string? _installedVersion;
+    private string? _installMessage;
 
     public ModView(Navigator navigator, Mod mod) : base(navigator)
     {
@@ -39,6 +44,7 @@ public sealed class ModView : ViewBase
                 BuildAuthorLine(),
                 ViewsHelper.CreateTagRow(_mod.Tags),
                 BuildStatsRow(),
+                _installArea,
                 new TextBlock
                 {
                     Text = string.IsNullOrWhiteSpace(_mod.Description)
@@ -62,7 +68,109 @@ public sealed class ModView : ViewBase
             Localization.Get("mods.backToCatalogue"),
             () => Nav.GoBack()));
 
-        return new ScrollViewer { Content = ViewsHelper.CreateCard(new Control[] { content }, 620) };
+        Border card = ViewsHelper.CreateCard(new Control[] { content });
+        card.MaxWidth = 720;
+        card.Margin = new Avalonia.Thickness(28, 32);
+
+        return new ScrollViewer
+        {
+            Content = card,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+        };
+    }
+
+    public override void OnShown()
+    {
+        InstallTracker.Changed += RefreshInstallArea;
+        _ = RefreshInstalledStateAsync();
+    }
+
+    public override void OnHidden()
+    {
+        InstallTracker.Changed -= RefreshInstallArea;
+    }
+
+    private async Task RefreshInstalledStateAsync()
+    {
+        try
+        {
+            List<InstalledArchive> installed = await InstalledMods.ReadAsync(Settings.ExecutablePath);
+            InstalledArchive? match = installed.FirstOrDefault(archive =>
+                archive.Id.Equals(_mod.Id, StringComparison.OrdinalIgnoreCase));
+            _installedVersion = match?.Version;
+            _isInstalled = match is not null;
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"[ModView] Couldn't read installed mods: {exception.Message}");
+        }
+
+        RefreshInstallArea();
+    }
+
+    private void RefreshInstallArea()
+    {
+        _installArea.Children.Clear();
+
+        bool isInstalling = InstallTracker.IsRunning(_mod.Id);
+        string? latestVersion = _mod.LatestVerifiedVersion?.Version;
+        bool hasUpdate = _isInstalled
+            && !string.IsNullOrWhiteSpace(latestVersion)
+            && !string.Equals(_installedVersion, latestVersion, StringComparison.OrdinalIgnoreCase);
+
+        string text;
+        if (isInstalling)
+            text = Localization.Get("mods.installingLabel");
+        else if (hasUpdate)
+            text = Localization.Get("mods.update");
+        else if (_isInstalled)
+            text = Localization.Get("mods.installedLabel");
+        else
+            text = Localization.Get("mods.install");
+
+        Button installButton = ViewsHelper.CreateButton(
+            text,
+            () => _ = InstallAsync(),
+            _isInstalled && !hasUpdate ? "outline" : "primary");
+        installButton.HorizontalAlignment = HorizontalAlignment.Stretch;
+        installButton.HorizontalContentAlignment = HorizontalAlignment.Center;
+        installButton.IsEnabled = !isInstalling && (!_isInstalled || hasUpdate);
+
+        _installArea.Children.Add(installButton);
+        _installArea.Children.Add(new ProgressBar { IsIndeterminate = true, IsVisible = isInstalling });
+
+        if (_installMessage is not null)
+            _installArea.Children.Add(new TextBlock
+            {
+                Text = _installMessage,
+                Foreground = AppTheme.MutedBrush,
+                FontSize = 12,
+                TextWrapping = TextWrapping.Wrap,
+            });
+    }
+
+    private Task InstallAsync()
+    {
+        return InstallTracker.RunAsync(_mod.Id, async () =>
+        {
+            try
+            {
+                _installMessage = null;
+                byte[] bytes = await BackendApi.DownloadModAsync(App.Backend, _mod.Id);
+                ModInstallResult result = await ModInstaller.InstallAsync(Settings.ExecutablePath, _mod.Id, bytes);
+
+                if (result.Missing.Count > 0)
+                    _installMessage = Localization.Get("mods.dependenciesMissing", _mod.Name, string.Join(", ", result.Missing));
+                else if (result.Installed.Count > 1)
+                    _installMessage = Localization.Get("mods.installedWithDependencies", _mod.Name, result.Installed.Count - 1);
+
+                await RefreshInstalledStateAsync();
+            }
+            catch (Exception exception)
+            {
+                _installMessage = Localization.Get("mods.installFailed", _mod.Name, exception.Message);
+            }
+        });
     }
 
     private Control BuildAuthorLine()

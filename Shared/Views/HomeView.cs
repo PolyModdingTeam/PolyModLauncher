@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using Material.Icons;
 using PolyModLauncher.Core;
 
@@ -23,6 +24,9 @@ public sealed class HomeView : ViewBase, IDisposable
     private readonly StackPanel _statusArea = new() { Spacing = 12 };
 
     private CancellationTokenSource? _loadCancellation;
+    private DispatcherTimer? _gameWatch;
+    private DateTime _launchedAt;
+    private bool _gameSeen;
     private bool _onlyPrereleaseAvailable;
     private IReadOnlyList<PolyModVersion>? _compatibleVersions;
 
@@ -94,8 +98,41 @@ public sealed class HomeView : ViewBase, IDisposable
 
     public void Dispose()
     {
+        StopGameWatch();
         _loadCancellation?.Dispose();
         _loadCancellation = null;
+    }
+
+    private void StartGameWatch()
+    {
+        StopGameWatch();
+
+        _launchedAt = DateTime.UtcNow;
+        _gameSeen = false;
+        _gameWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        _gameWatch.Tick += (_, _) =>
+        {
+            if (GameProcess.IsRunning(Settings.ExecutablePath))
+            {
+                _gameSeen = true;
+                return;
+            }
+
+            if (!_gameSeen && DateTime.UtcNow - _launchedAt < TimeSpan.FromSeconds(60))
+                return;
+
+            StopGameWatch();
+            ShowReadyControls();
+        };
+        _gameWatch.Start();
+
+        ShowReadyControls();
+    }
+
+    private void StopGameWatch()
+    {
+        _gameWatch?.Stop();
+        _gameWatch = null;
     }
 
     private void OnInstallStateChanged()
@@ -170,6 +207,18 @@ public sealed class HomeView : ViewBase, IDisposable
     private void ShowVersionListFailed(Exception exception)
     {
         Console.WriteLine($"[HomeView] {exception.Message}");
+
+        if (Platforms.Current.IsInstalled(Settings.ExecutablePath))
+        {
+            ShowReadyControls(null);
+            _statusArea.Children.Insert(0, ViewsHelper.CreateBanner(
+                MaterialIconKind.WifiOff,
+                Localization.Get("home.offline"),
+                Localization.Get("home.retry"),
+                () => _ = RefreshAsync()));
+            return;
+        }
+
         _statusArea.Children.Clear();
         _statusArea.Children.Add(ViewsHelper.CreateBanner(
             MaterialIconKind.WifiOff,
@@ -191,6 +240,7 @@ public sealed class HomeView : ViewBase, IDisposable
 
         bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
         bool isBusy = InstallTracker.IsRunning(InstallTracker.LoaderId);
+        bool isGameRunning = _gameWatch is not null || GameProcess.IsRunning(Settings.ExecutablePath);
         _taglineAction.Text = Localization.Get(installed ? "home.readyToPlay" : "home.installPolyMod");
 
         if (!installed && !isBusy && compatibleVersions is { Count: 0 })
@@ -229,11 +279,14 @@ public sealed class HomeView : ViewBase, IDisposable
 
         TextBlock primaryLabel = new() { Text = primaryText, VerticalAlignment = VerticalAlignment.Center };
 
+        if (isGameRunning && installed && !isBusy)
+            primaryLabel.Text = Localization.Get("home.gameRunning");
+
         Button primaryButton = CreateWideButton(
             primaryLabel,
             installed ? MaterialIconKind.Play : MaterialIconKind.Download,
             "primary");
-        primaryButton.IsEnabled = !isBusy;
+        primaryButton.IsEnabled = !isBusy && !isGameRunning;
 
         Button uninstallButton = CreateWideButton(
             new TextBlock { Text = Localization.Get("uninstall"), VerticalAlignment = VerticalAlignment.Center },
@@ -256,6 +309,7 @@ public sealed class HomeView : ViewBase, IDisposable
             if (Platforms.Current.IsInstalled(path))
             {
                 await LaunchGate.LaunchAsync(path);
+                StartGameWatch();
                 return;
             }
 
@@ -290,6 +344,22 @@ public sealed class HomeView : ViewBase, IDisposable
         };
 
         _statusArea.Children.Add(primaryButton);
+
+        if (isGameRunning && installed)
+        {
+            Button restartButton = CreateWideButton(
+                new TextBlock { Text = Localization.Get("home.restart"), VerticalAlignment = VerticalAlignment.Center },
+                MaterialIconKind.Restart,
+                "outline");
+            restartButton.Click += async (_, _) =>
+            {
+                GameProcess.Stop(Settings.ExecutablePath);
+                await LaunchGate.LaunchAsync(Settings.ExecutablePath!);
+                StartGameWatch();
+            };
+            _statusArea.Children.Add(restartButton);
+        }
+
         if (installed)
             _statusArea.Children.Add(uninstallButton);
         _statusArea.Children.Add(progress);

@@ -1,6 +1,6 @@
 {
   "app.title": {
-    "English": "PolyMod\nLauncher"
+    "English": "PolyMod Launcher"
   },
   "app.version": {
     "English": "v{0}"
@@ -484,5 +484,26 @@
   },
   "settings.teamHelpers": {
     "English": "Help over the years"
+  },
+  "home.offline": {
+    "English": "Offline — you can still play the installed version."
+  },
+  "mods.restartRequired": {
+    "English": "Mods changed. Restart the game for them to apply."
+  },
+  "mods.restartGame": {
+    "English": "Restart game"
+  },
+  "home.gameRunning": {
+    "English": "The game is running."
+  },
+  "home.restart": {
+    "English": "Restart game"
+  },
+  "mods.handAdded": {
+    "English": "Added manually, not from the catalogue."
+  },
+  "mods.handAddedDeleteWarning": {
+    "English": "This mod is not in the catalogue, so it cannot be downloaded again. Removing it deletes it permanently."
   }
 }

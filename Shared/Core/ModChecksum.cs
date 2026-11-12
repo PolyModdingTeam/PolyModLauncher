@@ -22,6 +22,21 @@ public static class ModChecksum
         return Hash($"{id}:{NormalizeVersion(version)}\n{string.Join("\n", entries)}");
     }
 
+    public static string Compute(string id, string? version, string folder)
+    {
+        List<string> entries = new();
+        foreach (string file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories))
+        {
+            string name = Path.GetRelativePath(folder, file).Replace('\\', '/');
+            if (name == "manifest.json") continue;
+
+            entries.Add($"{name}:{HashBytes(File.ReadAllBytes(file))}");
+        }
+        entries.Sort(StringComparer.Ordinal);
+
+        return Hash($"{id}:{NormalizeVersion(version)}\n{string.Join("\n", entries)}");
+    }
+
     public static string ComputeGlobal(IEnumerable<InstalledArchive> mods, ISet<string> disabledMods)
     {
         List<string> signatures = new();

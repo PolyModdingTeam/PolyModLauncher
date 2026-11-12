@@ -17,7 +17,13 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
     private readonly TextBlock _resultsLabel = new() { Foreground = AppTheme.MutedBrush };
     private readonly WrapPanel _grid = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
-    private readonly TextBox _searchBox = new() { Watermark = Localization.Get("mods.searchPlaceholder"), Width = 320 };
+    private readonly TextBox _searchBox = new()
+    {
+        Watermark = Localization.Get("mods.searchPlaceholder"),
+        HorizontalAlignment = HorizontalAlignment.Left,
+        Width = 360,
+        Margin = new Thickness(0, 0, 16, 0),
+    };
     private readonly StackPanel _tagFilters = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
     private readonly Button _previousPageButton = new();
     private readonly Button _nextPageButton = new();
@@ -29,6 +35,9 @@ public sealed class CatalogueView : ViewBase, IDisposable
     private string? _selectedTag;
     private SortMode _sortMode = SortMode.Trending;
     private int _page = 1;
+    private int _totalPages;
+    private string _lastSearch = "";
+    private List<string> _allTags = new();
     private readonly List<(SortMode Mode, ToggleButton Button, MaterialIcon? Icon)> _sortButtons = new();
 
     private enum SortMode { Trending, Downloads, Name, Date, Rating }
@@ -40,12 +49,12 @@ public sealed class CatalogueView : ViewBase, IDisposable
         StackPanel page = new()
         {
             MaxWidth = 1180,
-            HorizontalAlignment = HorizontalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
             Margin = new Thickness(28, 32),
             Spacing = 16,
         };
 
-        page.Children.Add(new StackPanel
+        StackPanel heading = new()
         {
             Orientation = Orientation.Horizontal,
             Spacing = 10,
@@ -54,7 +63,17 @@ public sealed class CatalogueView : ViewBase, IDisposable
                 ViewsHelper.CreateIcon(MaterialIconKind.Puzzle, 26, AppTheme.PrimaryBrush),
                 new TextBlock { Text = Localization.Get("mods.catalogue"), FontSize = 22, FontWeight = FontWeight.Bold },
             },
-        });
+        };
+
+        Button accountButton = ViewsHelper.CreateButton(Localization.Get("account"), () => _ = OpenAccountAsync());
+        accountButton.VerticalAlignment = VerticalAlignment.Center;
+
+        Grid headerRow = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
+        Grid.SetColumn(heading, 0);
+        Grid.SetColumn(accountButton, 1);
+        headerRow.Children.Add(heading);
+        headerRow.Children.Add(accountButton);
+        page.Children.Add(headerRow);
         page.Children.Add(new TextBlock { Text = Localization.Get("mods.catalogueSubtitle"), Foreground = AppTheme.MutedBrush });
 
         page.Children.Add(BuildSearchRow());
@@ -63,12 +82,17 @@ public sealed class CatalogueView : ViewBase, IDisposable
         page.Children.Add(_grid);
         page.Children.Add(BuildPaginationRow());
 
-        return new ScrollViewer { Content = page };
+        return new ScrollViewer
+        {
+            Content = page,
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+        };
     }
 
     public override void OnShown()
     {
         InstallTracker.Changed += RenderGrid;
+        _ = LoadTagsAsync();
         _ = LoadPageAsync();
     }
 
@@ -158,7 +182,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
         allChip.Click += (_, _) => SetTagFilter(null);
         _tagFilters.Children.Add(allChip);
 
-        foreach (string tag in _currentPageMods.SelectMany(mod => mod.Tags.Select(t => t.Name)).Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (string tag in _allTags)
         {
             ToggleButton chip = new() { Content = tag, Classes = { "chip" }, IsChecked = string.Equals(_selectedTag, tag, StringComparison.OrdinalIgnoreCase) };
             chip.Click += (_, _) => SetTagFilter(tag);
@@ -216,8 +240,21 @@ public sealed class CatalogueView : ViewBase, IDisposable
     private void SetTagFilter(string? tag)
     {
         _selectedTag = tag;
+        _page = 1;
         RebuildTagFilters();
-        RenderGrid();
+        _ = LoadPageAsync();
+    }
+
+    private static string SortValue(SortMode mode)
+    {
+        return mode switch
+        {
+            SortMode.Downloads => "downloads-high",
+            SortMode.Name => "name-asc",
+            SortMode.Date => "newest",
+            SortMode.Rating => "rating-high",
+            _ => "popularity-high",
+        };
     }
 
     private async Task SearchAsync()
@@ -228,7 +265,11 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
     private void ChangePage(int offset)
     {
-        _page = Math.Max(1, _page + offset);
+        int target = _page + offset;
+        if (target < 1) return;
+        if (_totalPages > 0 && target > _totalPages) return;
+
+        _page = target;
         _ = LoadPageAsync();
     }
 
@@ -239,25 +280,35 @@ public sealed class CatalogueView : ViewBase, IDisposable
         CancellationToken cancellationToken = _loadCancellation.Token;
 
         string search = _searchBox.Text?.Trim() ?? "";
-        string cacheKey = $"{search}|{_page}";
+        if (!string.Equals(search, _lastSearch, StringComparison.Ordinal))
+        {
+            _lastSearch = search;
+            _page = 1;
+        }
 
-        _installedVersions = await ReadInstalledVersionsAsync();
+        string sort = SortValue(_sortMode);
+        int requestedPage = _page;
+        string cacheKey = $"{search}|{sort}|{_selectedTag}|{requestedPage}";
 
         ModsReponse? cached = CatalogueCache.Get(cacheKey);
         if (cached is not null)
-            ShowCatalogue(cached);
+            ShowCatalogue(cached, requestedPage);
         else
             _resultsLabel.Text = Localization.Get("mods.loading");
 
         try
         {
-            ModsReponse? catalogue = await BackendApi.GetModsAsync(App.Backend, search, _page, cancellationToken);
+            _installedVersions = await ReadInstalledVersionsAsync();
+            if (cancellationToken.IsCancellationRequested) return;
+
+            ModsReponse? catalogue = await BackendApi.GetModsAsync(
+                App.Backend, search, requestedPage, sort, _selectedTag, cancellationToken);
             if (cancellationToken.IsCancellationRequested) return;
 
             if (catalogue is not null)
                 CatalogueCache.Set(cacheKey, catalogue);
 
-            ShowCatalogue(catalogue);
+            ShowCatalogue(catalogue, requestedPage);
         }
         catch (OperationCanceledException)
         {
@@ -267,6 +318,34 @@ public sealed class CatalogueView : ViewBase, IDisposable
             Console.WriteLine($"[CatalogueView] {exception.Message}");
             if (cached is null)
                 _resultsLabel.Text = Localization.Get("mods.catalogueFailed");
+        }
+    }
+
+    private async Task OpenAccountAsync()
+    {
+        await App.EnsureSessionRestoredAsync();
+        Nav.NavigateTo(App.Session.IsLoggedIn
+            ? new AccountView(Nav)
+            : new LoginView(Nav, returnToAccount: true));
+    }
+
+    private async Task LoadTagsAsync()
+    {
+        if (_allTags.Count > 0)
+            return;
+
+        try
+        {
+            List<ModTag>? tags = await BackendApi.GetTagsAsync(App.Backend);
+            if (tags is null)
+                return;
+
+            _allTags = tags.Select(tag => tag.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            RebuildTagFilters();
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"[CatalogueView] Couldn't load tags: {exception.Message}");
         }
     }
 
@@ -287,41 +366,26 @@ public sealed class CatalogueView : ViewBase, IDisposable
         return versions;
     }
 
-    private void ShowCatalogue(ModsReponse? catalogue)
+    private void ShowCatalogue(ModsReponse? catalogue, int requestedPage)
     {
-        _currentPageMods = ApplySort(catalogue?.Mods ?? new List<Mod>());
-        RebuildTagFilters();
+        _currentPageMods = catalogue?.Mods ?? new List<Mod>();
         RenderGrid();
 
+        int page = catalogue is { Page: > 0 } ? catalogue.Page : requestedPage;
         int total = catalogue?.Total ?? 0;
-        _resultsLabel.Text = total == 0 ? Localization.Get("mods.noBrowseResults") : Localization.Get("mods.count", total);
-
         int pageSize = Math.Max(1, catalogue?.PageSize ?? 1);
-        int totalPages = total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize);
-        _pageLabel.Text = totalPages == 0 ? Localization.Get("mods.pageEmpty") : Localization.Get("mods.page", _page, totalPages);
-        _previousPageButton.IsEnabled = _page > 1;
-        _nextPageButton.IsEnabled = totalPages > 0 && _page < totalPages;
-    }
+        _totalPages = total == 0 ? 0 : (int)Math.Ceiling(total / (double)pageSize);
 
-    private List<Mod> ApplySort(List<Mod> mods)
-    {
-        return _sortMode switch
-        {
-            SortMode.Downloads => mods.OrderByDescending(m => m.DownloadsCount).ToList(),
-            SortMode.Name => mods.OrderBy(m => m.Name, StringComparer.OrdinalIgnoreCase).ToList(),
-            // Date and Rating aren't in the current API response — fall back to server order until it is.
-            _ => mods,
-        };
+        _resultsLabel.Text = total == 0 ? Localization.Get("mods.noBrowseResults") : Localization.Get("mods.count", total);
+        _pageLabel.Text = _totalPages == 0 ? Localization.Get("mods.pageEmpty") : Localization.Get("mods.page", page, _totalPages);
+        _previousPageButton.IsEnabled = page > 1;
+        _nextPageButton.IsEnabled = _totalPages > 0 && page < _totalPages;
     }
 
     private void RenderGrid()
     {
         _grid.Children.Clear();
-        IEnumerable<Mod> filtered = _selectedTag is null
-            ? _currentPageMods
-            : _currentPageMods.Where(mod => mod.Tags.Any(tag => string.Equals(tag.Name, _selectedTag, StringComparison.OrdinalIgnoreCase)));
-
-        foreach (Mod mod in filtered)
+        foreach (Mod mod in _currentPageMods)
             _grid.Children.Add(CreateModCard(mod));
     }
 

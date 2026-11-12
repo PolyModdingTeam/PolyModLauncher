@@ -73,7 +73,16 @@ public abstract class DesktopPlatform : IPlatform
         if (!manager.IsInstalled)
             return null;
 
-        _pendingUpdate = await manager.CheckForUpdatesAsync();
+        try
+        {
+            _pendingUpdate = await manager.CheckForUpdatesAsync();
+        }
+        catch (HttpRequestException exception)
+        {
+            Console.WriteLine($"[DesktopPlatform] No update feed at {LauncherFeedUrl}: {exception.Message}");
+            return null;
+        }
+
         return _pendingUpdate?.TargetFullRelease.Version.ToString();
     }
 

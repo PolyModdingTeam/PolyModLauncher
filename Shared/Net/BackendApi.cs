@@ -38,11 +38,16 @@ public static class BackendApi
             "refresh", new RefreshTokenRequest { RefreshToken = refreshToken }, ct);
 
     public static Task<ModsReponse?> GetModsAsync(
-        BackendClient backend, string? search = null, int page = 1, CancellationToken ct = default)
+        BackendClient backend, string? search = null, int page = 1,
+        string? sort = null, string? tag = null, CancellationToken ct = default)
     {
         var path = $"mods?page={page}";
         if (!string.IsNullOrWhiteSpace(search))
             path += $"&search={Uri.EscapeDataString(search)}";
+        if (!string.IsNullOrWhiteSpace(sort))
+            path += $"&sort={Uri.EscapeDataString(sort)}";
+        if (!string.IsNullOrWhiteSpace(tag))
+            path += $"&tags={Uri.EscapeDataString(tag)}";
         return backend.GetAsync<ModsReponse>(path, ct);
     }
 

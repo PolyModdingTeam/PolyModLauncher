@@ -9,6 +9,7 @@ public sealed record InstalledArchive(
     string ArchivePath,
     string? Version,
     bool Client,
+    bool AddedByHand,
     IReadOnlyList<string> Dependencies);
 
 public static class InstalledMods
@@ -45,7 +46,13 @@ public static class InstalledMods
 
     public static Task RemoveAsync(string archivePath)
     {
-        return Task.Run(() => File.Delete(archivePath));
+        return Task.Run(() =>
+        {
+            if (Directory.Exists(archivePath))
+                Directory.Delete(archivePath, recursive: true);
+            else
+                File.Delete(archivePath);
+        });
     }
 
     private static List<InstalledArchive> Read(string? executablePath)
@@ -55,32 +62,64 @@ public static class InstalledMods
         if (modsDirectory is null || !Directory.Exists(modsDirectory))
             return installed;
 
-        foreach (string archivePath in Directory.EnumerateFiles(modsDirectory, "*.polymod"))
+        IEnumerable<string> containers = Directory.EnumerateDirectories(modsDirectory)
+            .Concat(Directory.EnumerateFiles(modsDirectory, "*.polymod"))
+            .Concat(Directory.EnumerateFiles(modsDirectory, "*.zip"));
+
+        foreach (string containerPath in containers)
         {
             try
             {
-                using ZipArchive archive = ZipFile.OpenRead(archivePath);
-                ModManifest manifest = ReadManifest(archive);
-                if (string.IsNullOrWhiteSpace(manifest.Id))
-                    continue;
-
-                string checksum = ModChecksum.Compute(manifest.Id, manifest.Version, archive);
-                installed.Add(new InstalledArchive(
-                    manifest.Id,
-                    checksum,
-                    archivePath,
-                    manifest.Version,
-                    manifest.Client,
-                    manifest.Dependencies));
+                InstalledArchive? mod = ReadContainer(containerPath);
+                if (mod is not null)
+                    installed.Add(mod);
             }
             catch (Exception exception) when (
                 exception is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
             {
-                Console.WriteLine($"[InstalledMods] Failed to read '{archivePath}': {exception.Message}");
+                Console.WriteLine($"[InstalledMods] Failed to read '{containerPath}': {exception.Message}");
             }
         }
 
         return installed;
+    }
+
+    private static InstalledArchive? ReadContainer(string containerPath)
+    {
+        if (Directory.Exists(containerPath))
+        {
+            string manifestPath = Path.Combine(containerPath, "manifest.json");
+            if (!File.Exists(manifestPath))
+                return null;
+
+            using FileStream manifestStream = File.OpenRead(manifestPath);
+            ModManifest folderManifest = ReadManifest(manifestStream);
+            if (string.IsNullOrWhiteSpace(folderManifest.Id))
+                return null;
+
+            return new InstalledArchive(
+                folderManifest.Id,
+                ModChecksum.Compute(folderManifest.Id, folderManifest.Version, containerPath),
+                containerPath,
+                folderManifest.Version,
+                folderManifest.Client,
+                true,
+                folderManifest.Dependencies);
+        }
+
+        using ZipArchive archive = ZipFile.OpenRead(containerPath);
+        ModManifest manifest = ReadManifest(archive);
+        if (string.IsNullOrWhiteSpace(manifest.Id))
+            return null;
+
+        return new InstalledArchive(
+            manifest.Id,
+            ModChecksum.Compute(manifest.Id, manifest.Version, archive),
+            containerPath,
+            manifest.Version,
+            manifest.Client,
+            !containerPath.EndsWith(".polymod", StringComparison.OrdinalIgnoreCase),
+            manifest.Dependencies);
     }
 
     private static string ReadChecksum(string modId, byte[] archiveBytes)
@@ -104,6 +143,11 @@ public static class InstalledMods
             return new ModManifest(null, null, false, new List<string>());
 
         using Stream stream = manifestEntry.Open();
+        return ReadManifest(stream);
+    }
+
+    private static ModManifest ReadManifest(Stream stream)
+    {
         using JsonDocument manifest = JsonDocument.Parse(stream);
 
         string? id = manifest.RootElement.TryGetProperty("id", out JsonElement idElement) &&

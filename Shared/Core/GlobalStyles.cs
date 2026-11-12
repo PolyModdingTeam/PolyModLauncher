@@ -46,14 +46,11 @@ public static class GlobalStyles
                     new Setter(TextBlock.MarginProperty, new Thickness(0, 0, 0, 18)),
                 }
             },
-            new Style(x => x.OfType<Border>())
-            {
-                Setters = { new Setter(Border.CornerRadiusProperty, new Avalonia.CornerRadius(10)) }
-            },
             new Style(x => x.OfType<Border>().Class("card"))
             {
                 Setters =
                 {
+                    new Setter(Border.CornerRadiusProperty, new Avalonia.CornerRadius(10)),
                     new Setter(Border.BackgroundProperty, AppTheme.SurfaceBrush),
                     new Setter(Border.BorderBrushProperty, AppTheme.BorderBrush),
                     new Setter(Border.BorderThicknessProperty, new Thickness(1)),
@@ -294,6 +291,7 @@ public static class GlobalStyles
             {
                 Setters =
                 {
+                    new Setter(Border.CornerRadiusProperty, new Avalonia.CornerRadius(10)),
                     new Setter(Border.BackgroundProperty, AppTheme.Base300Brush),
                     new Setter(Border.BorderBrushProperty, AppTheme.BorderBrush),
                     new Setter(Border.BorderThicknessProperty, new Thickness(1)),
