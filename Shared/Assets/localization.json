@@ -1,0 +1,509 @@
+{
+  "app.title": {
+    "English": "PolyMod Launcher"
+  },
+  "app.version": {
+    "English": "v{0}"
+  },
+  "back": {
+    "English": "< Back"
+  },
+  "home": {
+    "English": "Home"
+  },
+  "mods": {
+    "English": "Mods"
+  },
+  "settings": {
+    "English": "Settings"
+  },
+  "account": {
+    "English": "Account"
+  },
+  "multiplayer": {
+    "English": "Multiplayer"
+  },
+  "chooseExecutable": {
+    "English": "Choose game executable"
+  },
+  "play": {
+    "English": "Play"
+  },
+  "install": {
+    "English": "Install"
+  },
+  "uninstall": {
+    "English": "Uninstall"
+  },
+  "home.browseCatalogue": {
+    "English": "Browse catalogue"
+  },
+  "home.configure": {
+    "English": "Configure launcher"
+  },
+  "settings.settingsEyebrow": {
+    "English": "Launcher"
+  },
+  "settings.settingsSubtitle": {
+    "English": "Launcher preferences, stored on this device."
+  },
+  "settings.gameExecutable": {
+    "English": "Game executable"
+  },
+  "settings.noExecutable": {
+    "English": "No executable selected"
+  },
+  "settings.useStoreLaunch": {
+    "English": "Launch via respective store"
+  },
+  "settings.disablePolyMod": {
+    "English": "Disable PolyMod"
+  },
+  "home.versionLoading": {
+    "English": "Loading compatible versions..."
+  },
+  "home.noCompatibleVersion": {
+    "English": "No compatible PolyMod version found"
+  },
+  "home.versionForGame": {
+    "English": "Compatible with Polytopia {0}"
+  },
+  "home.versionLoadFailed": {
+    "English": "Could not load PolyMod versions: {0}"
+  },
+  "account.dashboard": {
+    "English": "Account Dashboard"
+  },
+  "account.launcherVersion": {
+    "English": "Launcher {0}"
+  },
+  "account.defaultName": {
+    "English": "Account"
+  },
+  "account.defaultPlan": {
+    "English": "Free"
+  },
+  "account.defaultRole": {
+    "English": "Member"
+  },
+  "account.signOut": {
+    "English": "Sign out"
+  },
+  "account.profile": {
+    "English": "Profile"
+  },
+  "account.planBilling": {
+    "English": "Plan & Billing"
+  },
+  "account.subscriptionDescription": {
+    "English": "Your current subscription plan."
+  },
+  "account.security": {
+    "English": "Security"
+  },
+  "auth.username": {
+    "English": "Username"
+  },
+  "auth.password": {
+    "English": "Password"
+  },
+  "auth.rememberMe": {
+    "English": "Remember me"
+  },
+  "auth.logIn": {
+    "English": "Log in"
+  },
+  "auth.registerPrompt": {
+    "English": "Don't have an account? Register"
+  },
+  "auth.createAccount": {
+    "English": "Create account"
+  },
+  "auth.logInPrompt": {
+    "English": "Already have an account? Log in"
+  },
+  "auth.confirmPassword": {
+    "English": "Confirm password"
+  },
+  "auth.hcaptchaToken": {
+    "English": "hCaptcha token"
+  },
+  "auth.hcaptchaInstructions": {
+    "English": "Enter the verification token provided by hCaptcha."
+  },
+  "auth.logInFailedEmpty": {
+    "English": "Login failed: empty response from server."
+  },
+  "auth.registrationFailedEmpty": {
+    "English": "Registration failed: empty response from server."
+  },
+  "auth.serverUnreachable": {
+    "English": "Couldn't reach the server: {0}"
+  },
+  "auth.passwordsMismatch": {
+    "English": "Passwords don't match"
+  },
+  "auth.hcaptchaRequired": {
+    "English": "hCaptcha token is required"
+  },
+  "mods.communityEyebrow": {
+    "English": "Community"
+  },
+  "mods.catalogue": {
+    "English": "Mod catalogue"
+  },
+  "mods.catalogueSubtitle": {
+    "English": "Browse, search, and discover community mods."
+  },
+  "mods.loading": {
+    "English": "Loading mods..."
+  },
+  "mods.installed": {
+    "English": "Installed mods"
+  },
+  "mods.installedTab": {
+    "English": "Installed"
+  },
+  "mods.browseTab": {
+    "English": "Browse mods"
+  },
+  "mods.search": {
+    "English": "Search"
+  },
+  "mods.searchPlaceholder": {
+    "English": "Search the catalogue"
+  },
+  "mods.previousPage": {
+    "English": "Previous"
+  },
+  "mods.nextPage": {
+    "English": "Next"
+  },
+  "mods.page": {
+    "English": "Page {0} of {1}"
+  },
+  "mods.pageEmpty": {
+    "English": "No pages"
+  },
+  "mods.noInstalled": {
+    "English": "No mods installed yet."
+  },
+  "mods.noBrowseResults": {
+    "English": "No mods match your search."
+  },
+  "mods.countInstalledOnly": {
+    "English": "{0} installed"
+  },
+  "mods.catalogueHeading": {
+    "English": "Catalogue"
+  },
+  "mods.loadFailed": {
+    "English": "Failed to load mods: {0}"
+  },
+  "mods.catalogueFailed": {
+    "English": "Failed to load catalogue"
+  },
+  "mods.count": {
+    "English": "{0} mods"
+  },
+  "mods.install": {
+    "English": "Install"
+  },
+  "mods.remove": {
+    "English": "Remove"
+  },
+  "mods.disable": {
+    "English": "Disable"
+  },
+  "mods.enable": {
+    "English": "Enable"
+  },
+  "mods.installedLabel": {
+    "English": "Installed"
+  },
+  "mods.disabledLabel": {
+    "English": "Disabled"
+  },
+  "mods.downloads": {
+    "English": "{0} downloads"
+  },
+  "mods.noDescription": {
+    "English": "No description provided."
+  },
+  "mods.installing": {
+    "English": "Installing {0}..."
+  },
+  "mods.installFailed": {
+    "English": "Failed to install {0}: {1}"
+  },
+  "mods.removeFailed": {
+    "English": "Failed to remove mod: {0}"
+  },
+  "mods.disableFailed": {
+    "English": "Failed to update mod status: {0}"
+  },
+  "mods.sortName": {
+    "English": "Name"
+  },
+  "mods.backToCatalogue": {
+    "English": "Back to catalogue"
+  },
+  "home.backToCatalogue": {
+    "English": "Back to catalogue"
+  },
+  "home.tagline1": {
+    "English": "Mod loader."
+  },
+  "home.tagline2": {
+    "English": "Ready to play."
+  },
+  "home.versionListFailed": {
+    "English": "Failed to fetch PolyMod versions."
+  },
+  "home.retry": {
+    "English": "Retry"
+  },
+  "catalogue": {
+    "English": "Catalogue"
+  },
+  "library": {
+    "English": "Library"
+  },
+  "home.taglineSubtitle": {
+    "English": "Pick a loader version, install it once, and jump straight into modded Polytopia."
+  },
+  "home.version": {
+    "English": "Version"
+  },
+  "home.installVersion": {
+    "English": "Install {0}"
+  },
+  "home.detecting": {
+    "English": "Detecting your game..."
+  },
+  "home.noGameFolder": {
+    "English": "No game folder selected"
+  },
+  "home.selectFolder": {
+    "English": "Select game folder"
+  },
+  "home.polytopiaVersion": {
+    "English": "Polytopia {0}"
+  },
+  "home.polyModDisabled": {
+    "English": "PolyMod is turned off in settings. The game will start unmodded."
+  },
+  "library.subtitle": {
+    "English": "Your installed loader and mods, ready to play."
+  },
+  "library.installedMods": {
+    "English": "Installed Mods"
+  },
+  "library.manage": {
+    "English": "Manage"
+  },
+  "library.loaderInstalled": {
+    "English": "Installed {0}"
+  },
+  "library.loaderNotInstalled": {
+    "English": "Not installed"
+  },
+  "library.browseCatalogue": {
+    "English": "Browse Catalogue"
+  },
+  "settings.appearance": {
+    "English": "Appearance"
+  },
+  "settings.darkTheme": {
+    "English": "Dark theme"
+  },
+  "settings.darkThemeDescription": {
+    "English": "Turn off to use the light theme."
+  },
+  "settings.launcher": {
+    "English": "Launcher"
+  },
+  "settings.change": {
+    "English": "Change"
+  },
+  "settings.showPrerelease": {
+    "English": "Show pre-release versions"
+  },
+  "settings.showPrereleaseDescription": {
+    "English": "Include pre-release loader builds in the version selector."
+  },
+  "settings.useStoreLaunchDescription": {
+    "English": "Start the game through Steam or the Epic Games Launcher."
+  },
+  "settings.disablePolyModDescription": {
+    "English": "Keep the loader installed but start the game without it."
+  },
+  "settings.account": {
+    "English": "PolyMod account"
+  },
+  "settings.accountDescription": {
+    "English": "Sign in to publish and manage your mods."
+  },
+  "settings.about": {
+    "English": "About"
+  },
+  "settings.launcherName": {
+    "English": "PolyMod Launcher"
+  },
+  "settings.version": {
+    "English": "Version {0}"
+  },
+  "settings.beta": {
+    "English": "Beta"
+  },
+  "settings.website": {
+    "English": "Website"
+  },
+  "settings.source": {
+    "English": "Source"
+  },
+  "settings.discord": {
+    "English": "Discord"
+  },
+  "settings.donate": {
+    "English": "Donate"
+  },
+  "home.welcome": {
+    "English": "Welcome!"
+  },
+  "home.installPolyMod": {
+    "English": "Install PolyMod"
+  },
+  "home.readyToPlay": {
+    "English": "Ready to play."
+  },
+  "home.onlyPrerelease": {
+    "English": "Only a pre-release build is available for your game version. Turn on pre-release versions in Settings to install it."
+  },
+  "mods.filter": {
+    "English": "Filter"
+  },
+  "mods.filterAll": {
+    "English": "All"
+  },
+  "mods.sortDate": {
+    "English": "Newest"
+  },
+  "mods.sortRating": {
+    "English": "Rating"
+  },
+  "mods.communityOwner": {
+    "English": "Community"
+  },
+  "mods.installedWithDependencies": {
+    "English": "Installed {0} and {1} dependencies."
+  },
+  "mods.dependenciesMissing": {
+    "English": "Installed {0}, but these dependencies were not found: {1}"
+  },
+  "mods.installingLabel": {
+    "English": "Installing..."
+  },
+  "home.installing": {
+    "English": "Installing..."
+  },
+  "home.uninstalling": {
+    "English": "Uninstalling..."
+  },
+  "mods.byAuthors": {
+    "English": "by {0}"
+  },
+  "mods.rating": {
+    "English": "{0} from {1} reviews"
+  },
+  "mods.updatedAt": {
+    "English": "Updated {0}"
+  },
+  "mods.createdAt": {
+    "English": "Added {0}"
+  },
+  "mods.versions": {
+    "English": "Recent versions"
+  },
+  "mods.removeAnyway": {
+    "English": "Remove anyway"
+  },
+  "mods.cancelRemove": {
+    "English": "Cancel"
+  },
+  "mods.requiredBy": {
+    "English": "Required by {0}"
+  },
+  "mods.dependencyBreakWarning": {
+    "English": "Removing this will break {0}. Remove anyway?"
+  },
+  "mods.update": {
+    "English": "Update"
+  },
+  "mods.checksum": {
+    "English": "checksum {0}"
+  },
+  "mods.globalChecksum": {
+    "English": "Global checksum: {0}"
+  },
+  "settings.updates": {
+    "English": "Launcher updates"
+  },
+  "settings.checkUpdates": {
+    "English": "Check for updates"
+  },
+  "settings.updateIdle": {
+    "English": "Keep the launcher up to date."
+  },
+  "settings.updateChecking": {
+    "English": "Checking for updates..."
+  },
+  "settings.updateNone": {
+    "English": "You are on the latest version."
+  },
+  "settings.updateInstalling": {
+    "English": "Installing {0}, the launcher will restart."
+  },
+  "settings.updateFailed": {
+    "English": "Could not check for updates."
+  },
+  "settings.team": {
+    "English": "Team"
+  },
+  "settings.teamFounder": {
+    "English": "Founder, Developer"
+  },
+  "settings.teamDeveloper": {
+    "English": "Community Manager, Developer"
+  },
+  "settings.teamMultiplayer": {
+    "English": "Multiplayer Developer"
+  },
+  "settings.teamModders": {
+    "English": "Prominent modders, Community admins"
+  },
+  "settings.teamHelpers": {
+    "English": "Help over the years"
+  },
+  "home.offline": {
+    "English": "Offline — you can still play the installed version."
+  },
+  "mods.restartRequired": {
+    "English": "Mods changed. Restart the game for them to apply."
+  },
+  "mods.restartGame": {
+    "English": "Restart game"
+  },
+  "home.gameRunning": {
+    "English": "The game is running."
+  },
+  "home.restart": {
+    "English": "Restart game"
+  },
+  "mods.handAdded": {
+    "English": "Added manually, not from the catalogue."
+  },
+  "mods.handAddedDeleteWarning": {
+    "English": "This mod is not in the catalogue, so it cannot be downloaded again. Removing it deletes it permanently."
+  }
+}
