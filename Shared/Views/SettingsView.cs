@@ -119,8 +119,13 @@ public sealed class SettingsView : ViewBase
                 LaunchGate.Disarm();
             }));
 
+        Control developerMode = CreateRow(
+            Localization.Get("settings.developerMode"),
+            Localization.Get("settings.developerModeDescription"),
+            ViewsHelper.CreateToggle(Settings.DeveloperMode, value => Settings.DeveloperMode = value));
+
         return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
-            gameFolder, prerelease, storeLaunch, disablePolyMod);
+            gameFolder, prerelease, storeLaunch, disablePolyMod, developerMode);
     }
 
     private Control BuildAccountSection()

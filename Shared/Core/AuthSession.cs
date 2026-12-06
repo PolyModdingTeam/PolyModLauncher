@@ -107,7 +107,7 @@ public sealed class AuthSession
             File.WriteAllText(StorePath, json);
         }
         catch (IOException)
-        {}
+        { }
     }
 
     private sealed record SavedSession(string? AccessToken, string? RefreshToken);

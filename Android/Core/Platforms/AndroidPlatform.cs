@@ -46,6 +46,16 @@ public sealed class AndroidPlatform : IPlatform
         throw new NotImplementedException();
     }
 
+    public Task InstallPluginOnlyAsync(string executablePath)
+    {
+        throw new NotImplementedException();
+    }
+
+    public Task UninstallPluginOnlyAsync(string executablePath)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath)
     {
         throw new NotImplementedException();

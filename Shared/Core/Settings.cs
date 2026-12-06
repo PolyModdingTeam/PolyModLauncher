@@ -14,6 +14,7 @@ public static class Settings
     private static bool _isPolyModDisabled = InitialSettings.IsPolyModDisabled;
     private static string? _selectedPolyModVersion = InitialSettings.SelectedPolyModVersion;
     private static bool _showPrereleaseVersions = InitialSettings.ShowPrereleaseVersions;
+    private static bool _developerMode = InitialSettings.DeveloperMode;
     private static bool _useDarkTheme = InitialSettings.UseDarkTheme ?? true;
 
     public static string? ExecutablePath
@@ -80,6 +81,22 @@ public static class Settings
         }
     }
 
+    public static bool DeveloperMode
+    {
+        get
+        {
+            return _developerMode;
+        }
+        set
+        {
+            if (_developerMode == value)
+                return;
+
+            _developerMode = value;
+            Save();
+        }
+    }
+
     public static bool ShowPrereleaseVersions
     {
         get
@@ -129,7 +146,7 @@ public static class Settings
 
     private static SavedSettings Defaults()
     {
-        return new SavedSettings(null, true, false, null, false, true);
+        return new SavedSettings(null, true, false, null, false, false, true);
     }
 
     private static void Save()
@@ -143,6 +160,7 @@ public static class Settings
                 _isPolyModDisabled,
                 _selectedPolyModVersion,
                 _showPrereleaseVersions,
+                _developerMode,
                 _useDarkTheme);
             File.WriteAllText(StorePath, JsonSerializer.Serialize(saved));
         }
@@ -157,5 +175,6 @@ public static class Settings
         bool IsPolyModDisabled,
         string? SelectedPolyModVersion,
         bool ShowPrereleaseVersions,
+        bool DeveloperMode,
         bool? UseDarkTheme);
 }

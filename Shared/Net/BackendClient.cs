@@ -167,7 +167,7 @@ public sealed class BackendClient : IDisposable
                 message = body!.Detail!;
         }
         catch
-        {}
+        { }
 
         throw new BackendException((int)response.StatusCode, message);
     }

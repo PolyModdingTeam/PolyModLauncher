@@ -272,6 +272,8 @@ public sealed class HomeView : ViewBase, IDisposable
             primaryText = Localization.Get(installed ? "home.uninstalling" : "home.installing");
         else if (installed)
             primaryText = Localization.Get("play");
+        else if (Settings.DeveloperMode)
+            primaryText = Localization.Get("home.installPlugin");
         else if (selectedVersion is null)
             primaryText = Localization.Get("install");
         else
@@ -289,7 +291,11 @@ public sealed class HomeView : ViewBase, IDisposable
         primaryButton.IsEnabled = !isBusy && !isGameRunning;
 
         Button uninstallButton = CreateWideButton(
-            new TextBlock { Text = Localization.Get("uninstall"), VerticalAlignment = VerticalAlignment.Center },
+            new TextBlock
+            {
+                Text = Localization.Get(Settings.DeveloperMode ? "home.removePlugin" : "uninstall"),
+                VerticalAlignment = VerticalAlignment.Center,
+            },
             MaterialIconKind.TrashCanOutline,
             "outline");
         uninstallButton.IsEnabled = !isBusy;
@@ -317,7 +323,10 @@ public sealed class HomeView : ViewBase, IDisposable
             {
                 try
                 {
-                    await Platforms.Current.InstallAsync(path);
+                    if (Settings.DeveloperMode)
+                        await Platforms.Current.InstallPluginOnlyAsync(path);
+                    else
+                        await Platforms.Current.InstallAsync(path);
                 }
                 catch (Exception exception)
                 {
@@ -334,7 +343,10 @@ public sealed class HomeView : ViewBase, IDisposable
             {
                 try
                 {
-                    await Platforms.Current.UninstallAsync(path);
+                    if (Settings.DeveloperMode)
+                        await Platforms.Current.UninstallPluginOnlyAsync(path);
+                    else
+                        await Platforms.Current.UninstallAsync(path);
                 }
                 catch (Exception exception)
                 {

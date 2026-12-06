@@ -505,5 +505,17 @@
   },
   "mods.handAddedDeleteWarning": {
     "English": "This mod is not in the catalogue, so it cannot be downloaded again. Removing it deletes it permanently."
+  },
+  "settings.developerMode": {
+    "English": "Developer mode"
+  },
+  "settings.developerModeDescription": {
+    "English": "Install and remove only PolyMod.dll, keeping BepInEx and the interop assemblies in place."
+  },
+  "home.removePlugin": {
+    "English": "Remove PolyMod.dll"
+  },
+  "home.installPlugin": {
+    "English": "Install PolyMod.dll"
   }
 }

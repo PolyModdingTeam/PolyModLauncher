@@ -1,0 +1,70 @@
+name: CI/CD
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  build:
+    name: Build ${{ matrix.rid }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rid: win-x64
+          #linux is postponed
+          # - os: ubuntu-latest
+          #   rid: linux-x64
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+    - name: Build
+      run: dotnet build Desktop/PolyModLauncher.Desktop.csproj -c Release -warnaserror
+    - name: Get version
+      id: version
+      shell: bash
+      run: echo "value=$(dotnet msbuild Desktop/PolyModLauncher.Desktop.csproj -getProperty:Version | tr -d '[:space:]')" >> $GITHUB_OUTPUT
+    - name: Publish
+      run: dotnet publish Desktop/PolyModLauncher.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained -o publish
+    - name: Install Velopack
+      run: dotnet tool install -g vpk
+    - name: Package (windows)
+      if: matrix.rid == 'win-x64'
+      run: vpk pack --packId PolyModLauncher --packTitle "PolyMod Launcher" --packVersion ${{ steps.version.outputs.value }} --packDir publish --mainExe PolyModLauncher.Desktop.exe --icon Shared/Assets/icon.ico --runtime win-x64 --outputDir Releases
+    - name: Package (linux)
+      if: matrix.rid == 'linux-x64'
+      run: vpk pack --packId PolyModLauncher --packTitle "PolyMod Launcher" --packVersion ${{ steps.version.outputs.value }} --packDir publish --mainExe PolyModLauncher.Desktop --icon Shared/Assets/icon.png --runtime linux-x64 --outputDir Releases
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: PolyModLauncher-${{ matrix.rid }}
+        path: Releases/
+
+  release:
+    name: Release
+    needs: build
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+    - name: Get version
+      id: version
+      run: echo "value=$(dotnet msbuild Desktop/PolyModLauncher.Desktop.csproj -getProperty:Version | tr -d '[:space:]')" >> $GITHUB_OUTPUT
+    - uses: actions/download-artifact@v4
+      with:
+        path: Releases
+        merge-multiple: true
+    - name: Deploy release
+      run: gh release create v${{ steps.version.outputs.value }} Releases/* -t v${{ steps.version.outputs.value }}
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

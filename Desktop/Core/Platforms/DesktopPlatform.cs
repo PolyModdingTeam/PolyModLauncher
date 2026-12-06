@@ -127,23 +127,13 @@ public abstract class DesktopPlatform : IPlatform
         string gameFolder = ResolveGameFolder(executablePath)
             ?? throw new InvalidOperationException("Couldn't resolve the game folder from the selected executable.");
 
-        IReadOnlyList<PolyModVersion> compatibleVersions = await GetCompatibleVersionsAsync(executablePath);
-        PolyModVersion selectedVersion = compatibleVersions.FirstOrDefault(version =>
-            string.Equals(version.Version, Settings.SelectedPolyModVersion, StringComparison.OrdinalIgnoreCase))
-            ?? (compatibleVersions.Count > 0 ? compatibleVersions[0] : null)
-            ?? throw new InvalidOperationException("No compatible PolyMod version was found for this copy of Polytopia.");
-
-        Settings.SelectedPolyModVersion = selectedVersion.Version;
+        PolyModVersion selectedVersion = await SelectVersionAsync(executablePath);
 
         byte[] bepInExBytes = await Http.GetByteArrayAsync(selectedVersion.BepinexZip);
         using (ZipArchive bepInExZip = new(new MemoryStream(bepInExBytes), ZipArchiveMode.Read))
             bepInExZip.ExtractToDirectory(gameFolder, overwriteFiles: true);
 
-        string pluginsFolder = Path.Combine(gameFolder, "BepInEx", "plugins");
-        Directory.CreateDirectory(pluginsFolder);
-
-        byte[] polyModBytes = await Http.GetByteArrayAsync(selectedVersion.PolymodDll);
-        await File.WriteAllBytesAsync(Path.Combine(pluginsFolder, "PolyMod.dll"), polyModBytes);
+        await WritePluginAsync(gameFolder, selectedVersion);
 
         if (!string.IsNullOrWhiteSpace(selectedVersion.AdditionalZip))
         {
@@ -153,6 +143,46 @@ public abstract class DesktopPlatform : IPlatform
         }
 
         SetLoaderEnabled(executablePath, false);
+    }
+
+    public async Task InstallPluginOnlyAsync(string executablePath)
+    {
+        string gameFolder = ResolveGameFolder(executablePath)
+            ?? throw new InvalidOperationException("Couldn't resolve the game folder from the selected executable.");
+
+        PolyModVersion selectedVersion = await SelectVersionAsync(executablePath);
+        await WritePluginAsync(gameFolder, selectedVersion);
+        SetLoaderEnabled(executablePath, false);
+    }
+
+    public Task UninstallPluginOnlyAsync(string executablePath)
+    {
+        string gameFolder = ResolveGameFolder(executablePath)
+            ?? throw new InvalidOperationException("Couldn't resolve the game folder from the selected executable.");
+
+        File.Delete(Path.Combine(gameFolder, "BepInEx", "plugins", "PolyMod.dll"));
+        return Task.CompletedTask;
+    }
+
+    private async Task<PolyModVersion> SelectVersionAsync(string executablePath)
+    {
+        IReadOnlyList<PolyModVersion> compatibleVersions = await GetCompatibleVersionsAsync(executablePath);
+        PolyModVersion selectedVersion = compatibleVersions.FirstOrDefault(version =>
+            string.Equals(version.Version, Settings.SelectedPolyModVersion, StringComparison.OrdinalIgnoreCase))
+            ?? (compatibleVersions.Count > 0 ? compatibleVersions[0] : null)
+            ?? throw new InvalidOperationException("No compatible PolyMod version was found for this copy of Polytopia.");
+
+        Settings.SelectedPolyModVersion = selectedVersion.Version;
+        return selectedVersion;
+    }
+
+    private static async Task WritePluginAsync(string gameFolder, PolyModVersion version)
+    {
+        string pluginsFolder = Path.Combine(gameFolder, "BepInEx", "plugins");
+        Directory.CreateDirectory(pluginsFolder);
+
+        byte[] polyModBytes = await Http.GetByteArrayAsync(version.PolymodDll);
+        await File.WriteAllBytesAsync(Path.Combine(pluginsFolder, "PolyMod.dll"), polyModBytes);
     }
 
     public Task UninstallAsync(string executablePath)

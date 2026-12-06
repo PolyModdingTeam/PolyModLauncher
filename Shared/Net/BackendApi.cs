@@ -9,7 +9,7 @@ public static class BackendApi
         backend.GetAsync<Dictionary<string, string>>("health", ct);
 
     public static async Task<TokenResponse?> LoginAsync(
-        BackendClient backend, string username, string password, bool rememberMe = true , CancellationToken ct = default)
+        BackendClient backend, string username, string password, bool rememberMe = true, CancellationToken ct = default)
     {
         var token = await backend.PostAsync<LoginRequest, TokenResponse>(
             "login",
