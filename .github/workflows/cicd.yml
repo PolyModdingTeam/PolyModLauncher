@@ -25,20 +25,16 @@ jobs:
         key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
     - name: Build
       run: dotnet build Desktop/PolyModLauncher.Desktop.csproj -c Release -warnaserror
-    - name: Get version
-      id: version
-      shell: bash
-      run: echo "value=$(dotnet msbuild Desktop/PolyModLauncher.Desktop.csproj -getProperty:Version | tr -d '[:space:]')" >> $GITHUB_OUTPUT
-    - name: Publish
-      run: dotnet publish Desktop/PolyModLauncher.Desktop.csproj -c Release -r ${{ matrix.rid }} --self-contained -o publish
-    - name: Install Velopack
-      run: dotnet tool install -g vpk
+    - name: Install Inno Setup
+      if: runner.os == 'Windows'
+      run: choco install innosetup --no-progress -y
     - name: Package (windows)
-      if: matrix.rid == 'win-x64'
-      run: vpk pack --packId PolyModLauncher --packTitle "PolyMod Launcher" --packVersion ${{ steps.version.outputs.value }} --packDir publish --mainExe PolyModLauncher.Desktop.exe --icon Shared/Assets/icon.ico --runtime win-x64 --outputDir Releases
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: ./scripts/pack.ps1 -Runtime ${{ matrix.rid }}
     - name: Package (linux)
-      if: matrix.rid == 'linux-x64'
-      run: vpk pack --packId PolyModLauncher --packTitle "PolyMod Launcher" --packVersion ${{ steps.version.outputs.value }} --packDir publish --mainExe PolyModLauncher.Desktop --icon Shared/Assets/icon.png --runtime linux-x64 --outputDir Releases
+      if: runner.os == 'Linux'
+      run: sh scripts/pack.sh ${{ matrix.rid }}
     - name: Upload artifacts
       uses: actions/upload-artifact@v4
       with:

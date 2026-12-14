@@ -517,5 +517,14 @@
   },
   "home.installPlugin": {
     "English": "Install PolyMod.dll"
+  },
+  "home.polyModUpdate": {
+    "English": "PolyMod {0} is available"
+  },
+  "home.update": {
+    "English": "Update"
+  },
+  "home.updating": {
+    "English": "Updating to {0}..."
   }
 }

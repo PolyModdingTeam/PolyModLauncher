@@ -16,6 +16,7 @@ public interface IPlatform
     Task UninstallPluginOnlyAsync(string executablePath);
     Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath);
     Task<string?> GetInstalledGameVersionAsync(string executablePath);
+    string? GetInstalledPolyModVersion(string? executablePath);
 
     Task<string?> FindNewVersionAsync();
     Task ApplyUpdateAndRestartAsync();

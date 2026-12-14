@@ -30,6 +30,7 @@ public static class Platforms
         public Task UninstallPluginOnlyAsync(string executablePath) => throw new InvalidOperationException(Message);
         public Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath) => throw new InvalidOperationException(Message);
         public Task<string?> GetInstalledGameVersionAsync(string executablePath) => throw new InvalidOperationException(Message);
+        public string? GetInstalledPolyModVersion(string? executablePath) => null;
         public Task<string?> FindNewVersionAsync() => Task.FromResult<string?>(null);
         public Task ApplyUpdateAndRestartAsync() => Task.CompletedTask;
     }

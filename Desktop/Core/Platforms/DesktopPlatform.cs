@@ -1,14 +1,19 @@
+using System.Diagnostics;
 using System.IO.Compression;
+using System.Net;
+using System.Runtime.InteropServices;
 using System.Text.Json;
-using Velopack;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 
 namespace PolyModLauncher.Core;
 
 public abstract class DesktopPlatform : IPlatform
 {
-    private const string VersionsManifestUrl = "https://polymod.dev/data/PolyMod/versions.json";
-    private const string LauncherFeedUrl = "https://polymod.dev/data/PolyModLauncher";
+    private const string VersionsManifestUrl = "https://github.com/PolyModdingTeam/PolyMod/releases/latest/download/versions.json";
+    private const string LauncherReleasesUrl = "https://github.com/PolyModdingTeam/PolyModLauncher/releases";
     private const string DisabledSuffix = ".disabled";
+    private const string ReplacedSuffix = ".replaced";
 
     protected const string SteamLaunchUri = "steam://rungameid/874390";
 
@@ -17,7 +22,12 @@ public abstract class DesktopPlatform : IPlatform
         DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
     };
 
-    private UpdateInfo? _pendingUpdate;
+    private static readonly HttpClient HttpWithoutRedirects = new(new HttpClientHandler { AllowAutoRedirect = false })
+    {
+        DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
+    };
+
+    private string? _pendingReleaseTag;
 
     protected abstract string ManifestPlatformKey { get; }
     protected abstract string LoaderFileName { get; }
@@ -32,6 +42,24 @@ public abstract class DesktopPlatform : IPlatform
         string? gameFolder = ResolveGameFolder(executablePath);
         return gameFolder is not null
             && File.Exists(Path.Combine(gameFolder, "BepInEx", "plugins", "PolyMod.dll"));
+    }
+
+    public string? GetInstalledPolyModVersion(string? executablePath)
+    {
+        string? gameFolder = ResolveGameFolder(executablePath);
+        if (gameFolder is null)
+            return null;
+
+        string pluginPath = Path.Combine(gameFolder, "BepInEx", "plugins", "PolyMod.dll");
+        if (!File.Exists(pluginPath))
+            return null;
+
+        string? version = FileVersionInfo.GetVersionInfo(pluginPath).ProductVersion;
+        if (string.IsNullOrWhiteSpace(version))
+            return null;
+
+        int buildInfoStart = version.IndexOf('+', StringComparison.Ordinal);
+        return buildInfoStart < 0 ? version : version.Substring(0, buildInfoStart);
     }
 
     public bool IsLoaderEnabled(string? executablePath)
@@ -69,31 +97,121 @@ public abstract class DesktopPlatform : IPlatform
 
     public async Task<string?> FindNewVersionAsync()
     {
-        UpdateManager manager = new(LauncherFeedUrl);
-        if (!manager.IsInstalled)
-            return null;
-
+        string? releaseTag;
         try
         {
-            _pendingUpdate = await manager.CheckForUpdatesAsync();
+            releaseTag = await GetLatestReleaseTagAsync();
         }
         catch (HttpRequestException exception)
         {
-            Console.WriteLine($"[DesktopPlatform] No update feed at {LauncherFeedUrl}: {exception.Message}");
+            Console.WriteLine($"[DesktopPlatform] Couldn't reach {LauncherReleasesUrl}: {exception.Message}");
             return null;
         }
 
-        return _pendingUpdate?.TargetFullRelease.Version.ToString();
+        if (releaseTag is null)
+            return null;
+
+        string releaseVersion = releaseTag.TrimStart('v', 'V');
+        if (VersionComparer.Compare(releaseVersion, App.LauncherVersion) <= 0)
+            return null;
+
+        _pendingReleaseTag = releaseTag;
+        return releaseVersion;
     }
 
     public async Task ApplyUpdateAndRestartAsync()
     {
-        if (_pendingUpdate is null)
+        if (_pendingReleaseTag is null)
             return;
 
-        UpdateManager manager = new(LauncherFeedUrl);
-        await manager.DownloadUpdatesAsync(_pendingUpdate);
-        manager.ApplyUpdatesAndRestart(_pendingUpdate);
+        string executablePath = Environment.ProcessPath
+            ?? throw new InvalidOperationException("Couldn't find the launcher executable.");
+        string installFolder = AppContext.BaseDirectory;
+        string assetName = $"PolyModLauncher-{RuntimeInformation.RuntimeIdentifier}.zip";
+
+        byte[] zipBytes = await Http.GetByteArrayAsync($"{LauncherReleasesUrl}/download/{_pendingReleaseTag}/{assetName}");
+        using (ZipArchive zip = new(new MemoryStream(zipBytes), ZipArchiveMode.Read))
+            ReplaceInstalledFiles(zip, installFolder);
+
+        if (!OperatingSystem.IsWindows())
+            File.SetUnixFileMode(executablePath, File.GetUnixFileMode(executablePath) | UnixFileMode.UserExecute);
+
+        Process.Start(new ProcessStartInfo(executablePath) { UseShellExecute = false, WorkingDirectory = installFolder });
+
+        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+            desktop.TryShutdown();
+    }
+
+    public static void DeleteReplacedFiles()
+    {
+        EnumerationOptions options = new() { RecurseSubdirectories = true, IgnoreInaccessible = true };
+        foreach (string path in Directory.EnumerateFiles(AppContext.BaseDirectory, "*" + ReplacedSuffix, options))
+        {
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                Console.WriteLine($"[DesktopPlatform] Couldn't delete {path}: {exception.Message}");
+            }
+        }
+    }
+
+    private static async Task<string?> GetLatestReleaseTagAsync()
+    {
+        using HttpResponseMessage response = await HttpWithoutRedirects.GetAsync($"{LauncherReleasesUrl}/latest");
+        if (response.StatusCode != HttpStatusCode.Found && response.StatusCode != HttpStatusCode.MovedPermanently)
+            return null;
+
+        string? location = response.Headers.Location?.ToString();
+        if (location is null || !location.Contains("/releases/tag/", StringComparison.Ordinal))
+            return null;
+
+        return Uri.UnescapeDataString(location.Substring(location.LastIndexOf('/') + 1));
+    }
+
+    private static void ReplaceInstalledFiles(ZipArchive zip, string installFolder)
+    {
+        string fullInstallFolder = Path.GetFullPath(installFolder);
+        List<string> replacedFiles = new();
+        List<string> writtenFiles = new();
+
+        try
+        {
+            foreach (ZipArchiveEntry entry in zip.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name))
+                    continue;
+
+                string targetPath = Path.GetFullPath(Path.Combine(fullInstallFolder, entry.FullName));
+                if (!targetPath.StartsWith(fullInstallFolder, StringComparison.OrdinalIgnoreCase))
+                    continue;
+
+                Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+
+                if (File.Exists(targetPath))
+                {
+                    string replacedPath = targetPath + ReplacedSuffix;
+                    File.Delete(replacedPath);
+                    File.Move(targetPath, replacedPath);
+                    replacedFiles.Add(targetPath);
+                }
+
+                writtenFiles.Add(targetPath);
+                entry.ExtractToFile(targetPath);
+            }
+        }
+        catch
+        {
+            foreach (string writtenPath in writtenFiles)
+                File.Delete(writtenPath);
+
+            foreach (string replacedPath in replacedFiles)
+                File.Move(replacedPath + ReplacedSuffix, replacedPath);
+
+            throw;
+        }
     }
 
     public async Task<string?> GetInstalledGameVersionAsync(string executablePath)
@@ -118,7 +236,7 @@ public abstract class DesktopPlatform : IPlatform
             .Where(version => version is not null
                 && string.Equals(version.PolytopiaVersion, gameVersion, StringComparison.OrdinalIgnoreCase))
             .Select(version => version!)
-            .OrderByDescending(version => version.Version, Comparer<string>.Create(CompareVersions))
+            .OrderByDescending(version => version.Version, Comparer<string>.Create(VersionComparer.Compare))
             .ToList();
     }
 
@@ -265,34 +383,5 @@ public abstract class DesktopPlatform : IPlatform
             return null;
 
         return new PolyModVersion(version, entry.PolytopiaVersion, platform.BepinexZip, platform.PolymodDll, platform.AdditionalZip);
-    }
-
-    private static int CompareVersions(string left, string right)
-    {
-        string[] leftParts = left.Split('-', 2);
-        string[] rightParts = right.Split('-', 2);
-        int[] leftNumbers = leftParts[0].Split('.').Select(ParseVersionPart).ToArray();
-        int[] rightNumbers = rightParts[0].Split('.').Select(ParseVersionPart).ToArray();
-
-        for (int index = 0; index < Math.Max(leftNumbers.Length, rightNumbers.Length); index++)
-        {
-            int leftNumber = index < leftNumbers.Length ? leftNumbers[index] : 0;
-            int rightNumber = index < rightNumbers.Length ? rightNumbers[index] : 0;
-            int comparison = leftNumber.CompareTo(rightNumber);
-            if (comparison != 0)
-                return comparison;
-        }
-
-        bool leftIsPrerelease = leftParts.Length > 1;
-        bool rightIsPrerelease = rightParts.Length > 1;
-        if (leftIsPrerelease != rightIsPrerelease)
-            return leftIsPrerelease ? -1 : 1;
-
-        return string.Compare(left, right, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static int ParseVersionPart(string value)
-    {
-        return int.TryParse(value, out int number) ? number : 0;
     }
 }

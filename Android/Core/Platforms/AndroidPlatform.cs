@@ -66,6 +66,11 @@ public sealed class AndroidPlatform : IPlatform
         throw new NotImplementedException();
     }
 
+    public string? GetInstalledPolyModVersion(string? executablePath)
+    {
+        throw new NotImplementedException();
+    }
+
     public Task<string?> FindNewVersionAsync()
     {
         return Task.FromResult<string?>(null);

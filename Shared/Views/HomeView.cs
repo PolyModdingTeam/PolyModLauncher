@@ -29,6 +29,7 @@ public sealed class HomeView : ViewBase, IDisposable
     private bool _gameSeen;
     private bool _onlyPrereleaseAvailable;
     private IReadOnlyList<PolyModVersion>? _compatibleVersions;
+    private static string? _updatingToVersion;
 
     public HomeView(Navigator navigator) : base(navigator)
     {
@@ -268,7 +269,9 @@ public sealed class HomeView : ViewBase, IDisposable
         ProgressBar progress = new() { IsIndeterminate = true, IsVisible = isBusy };
 
         string primaryText;
-        if (isBusy)
+        if (isBusy && _updatingToVersion is not null)
+            primaryText = Localization.Get("home.updating", _updatingToVersion);
+        else if (isBusy)
             primaryText = Localization.Get(installed ? "home.uninstalling" : "home.installing");
         else if (installed)
             primaryText = Localization.Get("play");
@@ -300,6 +303,16 @@ public sealed class HomeView : ViewBase, IDisposable
             "outline");
         uninstallButton.IsEnabled = !isBusy;
 
+        PolyModVersion? newerVersion = installed && !isBusy && !isGameRunning && compatibleVersions is not null
+            ? FindNewerPolyModVersion(compatibleVersions)
+            : null;
+        if (newerVersion is not null)
+            _statusArea.Children.Add(ViewsHelper.CreateBanner(
+                MaterialIconKind.ArrowUpBoldCircleOutline,
+                Localization.Get("home.polyModUpdate", newerVersion.Version),
+                Localization.Get("home.update"),
+                () => _ = UpdatePolyModAsync(newerVersion)));
+
         if (compatibleVersions is { Count: > 0 } && selectedVersion is not null)
             _statusArea.Children.Add(CreateVersionPicker(compatibleVersions, selectedVersion, installed, picked =>
             {
@@ -319,20 +332,7 @@ public sealed class HomeView : ViewBase, IDisposable
                 return;
             }
 
-            await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
-            {
-                try
-                {
-                    if (Settings.DeveloperMode)
-                        await Platforms.Current.InstallPluginOnlyAsync(path);
-                    else
-                        await Platforms.Current.InstallAsync(path);
-                }
-                catch (Exception exception)
-                {
-                    Console.WriteLine($"[HomeView] Install failed: {exception.Message}");
-                }
-            });
+            await InstallSelectedVersionAsync(path);
         };
 
         uninstallButton.Click += async (_, _) =>
@@ -385,6 +385,58 @@ public sealed class HomeView : ViewBase, IDisposable
                 TextAlignment = TextAlignment.Center,
                 TextWrapping = TextWrapping.Wrap,
             });
+    }
+
+    private static PolyModVersion? FindNewerPolyModVersion(IReadOnlyList<PolyModVersion> versions)
+    {
+        string? installedVersion = Platforms.Current.GetInstalledPolyModVersion(Settings.ExecutablePath);
+        if (installedVersion is null)
+            return null;
+
+        PolyModVersion? newest = null;
+        foreach (PolyModVersion version in versions)
+        {
+            if (VersionComparer.Compare(version.Version, installedVersion) <= 0)
+                continue;
+
+            if (newest is null || VersionComparer.Compare(version.Version, newest.Version) > 0)
+                newest = version;
+        }
+
+        return newest;
+    }
+
+    private static async Task UpdatePolyModAsync(PolyModVersion version)
+    {
+        Settings.SelectedPolyModVersion = version.Version;
+        _updatingToVersion = version.Version;
+
+        try
+        {
+            await InstallSelectedVersionAsync(Settings.ExecutablePath!);
+        }
+        finally
+        {
+            _updatingToVersion = null;
+        }
+    }
+
+    private static async Task InstallSelectedVersionAsync(string path)
+    {
+        await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
+        {
+            try
+            {
+                if (Settings.DeveloperMode)
+                    await Platforms.Current.InstallPluginOnlyAsync(path);
+                else
+                    await Platforms.Current.InstallAsync(path);
+            }
+            catch (Exception exception)
+            {
+                Console.WriteLine($"[HomeView] Install failed: {exception.Message}");
+            }
+        });
     }
 
     private static Control CreateVersionPicker(IReadOnlyList<PolyModVersion> versions, PolyModVersion selected, bool installed, Action<PolyModVersion> onPicked)
