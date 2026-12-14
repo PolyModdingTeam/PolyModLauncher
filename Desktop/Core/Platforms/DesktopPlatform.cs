@@ -373,8 +373,13 @@ public abstract class DesktopPlatform : IPlatform
 
     private PolyModVersion? CreateVersion(string version, VersionManifestEntry entry)
     {
-        VersionManifestPlatform? platform = entry.Platforms.FirstOrDefault(candidate =>
-            string.Equals(candidate.Type, ManifestPlatformKey, StringComparison.OrdinalIgnoreCase));
+        List<VersionManifestPlatform> platforms = entry.Platforms
+            .Where(candidate => string.Equals(candidate.Type, ManifestPlatformKey, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        VersionManifestPlatform? platform = platforms.FirstOrDefault(candidate =>
+                string.Equals(candidate.Subtype, Subtype.ToString(), StringComparison.OrdinalIgnoreCase))
+            ?? platforms.FirstOrDefault(candidate => string.IsNullOrWhiteSpace(candidate.Subtype));
 
         if (platform is null
             || string.IsNullOrWhiteSpace(entry.PolytopiaVersion)

@@ -1,7 +1,7 @@
 <Project>
 
   <PropertyGroup>
-    <LauncherVersion>0.1.1</LauncherVersion>
+    <LauncherVersion>1.0.0-beta.1</LauncherVersion>
     <Version>$(LauncherVersion)</Version>
 
     <EnableNETAnalyzers>true</EnableNETAnalyzers>
