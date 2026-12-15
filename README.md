@@ -1,0 +1,70 @@
+# [PolyMod Launcher](https://polymod.dev)
+
+![](https://img.shields.io/github/downloads/PolyModdingTeam/PolyModLauncher/total)
+![](https://img.shields.io/codefactor/grade/github/PolyModdingTeam/PolyModLauncher)
+![](https://img.shields.io/github/actions/workflow/status/PolyModdingTeam/PolyModLauncher/cicd.yml)
+
+**The easiest way to play modded Polytopia.**
+
+PolyMod Launcher installs [PolyMod](https://github.com/PolyModdingTeam/PolyMod), the mod loader for The Battle of Polytopia, and starts the game with it. Browse and install community mods, keep them up to date, and jump into a modded game in a few clicks.
+
+|         | x86 | ARM |
+|:-------:|:---:|:---:|
+| Windows |  ✅  |  ❌  |
+|  Linux  |  🚧  |  ❌  |
+|  MacOS  |  ❌  |  ❌  |
+| Android |  ➖  |  🚧  |
+|   IOS   |  ➖  |  ❌  |
+
+## Features
+
+- **One-click setup.** Pick a PolyMod version that fits your copy of Polytopia, install it once, and press Play.
+- **Mod catalogue.** Browse, search and install community mods without leaving the launcher. Installed mods show when an update is available.
+- **Steam and Epic.** Start the game through your store, or point the launcher at the game executable yourself.
+- **Keep your vanilla game.** Turn PolyMod off in the settings to play plain Polytopia without uninstalling anything, or just open the game without Launcher!
+- **Account.** Sign in to publish and manage your own mods.
+- **Updates itself.** The launcher checks for new versions and installs them for you.
+
+## Installation
+
+1. Download `PolyModLauncher-Setup.exe` from the [latest release](https://github.com/PolyModdingTeam/PolyModLauncher/releases/latest).
+2. Run it and follow the installer.
+3. Open the launcher, pick your game and press **Play**.
+
+If you'd rather not install it, download `PolyModLauncher-win-x64.zip` from the same release, extract it anywhere and run `PolyModLauncher.Desktop.exe`.
+
+> [!NOTE]
+> Modded multiplayer is not supported yet. See the [PolyMod readme](https://github.com/PolyModdingTeam/PolyMod#readme) for what changes while mods are active.
+
+## Making mods
+
+Want to make your own tribe, unit or skin? Everything you need is on the [PolyMod wiki](https://github.com/PolyModdingTeam/PolyMod/wiki), and the community on [Discord](https://discord.gg/eWPdhWtfVy) is always happy to help.
+
+## Building from source
+
+You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) (10.0.400 or later). The launcher is built with [Avalonia](https://avaloniaui.net).
+
+```bash
+git clone https://github.com/PolyModdingTeam/PolyModLauncher.git
+cd PolyModLauncher
+dotnet run --project Desktop
+```
+
+### Packaging
+
+```powershell
+.\scripts\pack.ps1
+```
+
+This publishes a self-contained build into `Releases/PolyModLauncher-win-x64.zip`. With [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed it also builds `PolyModLauncher-Setup.exe`. On Linux, use `scripts/pack.sh linux-x64`.
+
+### Releasing
+
+1. Bump `LauncherVersion` in [Directory.Build.props](Directory.Build.props).
+2. Run the **CI/CD** workflow by hand from the Actions tab.
+
+The workflow publishes a GitHub release tagged `v<version>`. Installed launchers find it on their next update check.
+
+## License
+
+PolyMod Launcher is licensed under [CC BY-NC-ND 4.0](LICENSE).
