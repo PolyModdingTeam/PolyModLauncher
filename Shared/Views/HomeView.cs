@@ -29,6 +29,7 @@ public sealed class HomeView : ViewBase, IDisposable
     private bool _gameSeen;
     private bool _onlyPrereleaseAvailable;
     private IReadOnlyList<PolyModVersion>? _compatibleVersions;
+    private string? _gameVersion;
     private static string? _updatingToVersion;
 
     public HomeView(Navigator navigator) : base(navigator)
@@ -163,6 +164,7 @@ public sealed class HomeView : ViewBase, IDisposable
         string? installedVersion = await TryGetInstalledVersionAsync(executablePath, cancellationToken);
         if (cancellationToken.IsCancellationRequested) return;
 
+        _gameVersion = installedVersion;
         _subtitle.Text = installedVersion is not null
             ? Localization.Get("home.polytopiaVersion", installedVersion)
             : DisplayFolderName(executablePath);
@@ -312,6 +314,12 @@ public sealed class HomeView : ViewBase, IDisposable
                 Localization.Get("home.polyModUpdate", newerVersion.Version),
                 Localization.Get("home.update"),
                 () => _ = UpdatePolyModAsync(newerVersion)));
+
+        if (selectedVersion is not null && _gameVersion is not null
+            && VersionComparer.Compare(selectedVersion.PolytopiaVersion, _gameVersion) != 0)
+            _statusArea.Children.Add(ViewsHelper.CreateBanner(
+                MaterialIconKind.AlertOutline,
+                Localization.Get("home.olderGameVersion", selectedVersion.PolytopiaVersion)));
 
         if (compatibleVersions is { Count: > 0 } && selectedVersion is not null)
             _statusArea.Children.Add(CreateVersionPicker(compatibleVersions, selectedVersion, installed, picked =>

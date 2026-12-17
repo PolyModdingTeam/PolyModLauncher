@@ -236,15 +236,17 @@ public static class ViewsHelper
 
     public static Border CreateBanner(MaterialIconKind icon, string text, string? actionText = null, Action? action = null)
     {
-        StackPanel left = new()
+        MaterialIcon bannerIcon = CreateIcon(icon, 18, AppTheme.WarningContentBrush);
+        bannerIcon.Margin = new Thickness(0, 0, 10, 0);
+        DockPanel.SetDock(bannerIcon, Dock.Left);
+
+        DockPanel left = new()
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 10,
             VerticalAlignment = VerticalAlignment.Center,
             Children =
             {
-                CreateIcon(icon, 18, AppTheme.WarningContentBrush),
-                new TextBlock { Text = text, Foreground = AppTheme.WarningContentBrush, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center },
+                bannerIcon,
+                new TextBlock { Text = text, Foreground = AppTheme.WarningContentBrush, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap },
             },
         };
 
@@ -262,6 +264,7 @@ public static class ViewsHelper
                 BorderThickness = new Thickness(0),
                 FontWeight = FontWeight.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(10, 0, 0, 0),
             };
             actionButton.Click += (_, _) => action();
             Grid.SetColumn(actionButton, 1);

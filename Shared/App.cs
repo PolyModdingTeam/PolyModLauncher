@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -65,9 +66,29 @@ public class App : Application
 
             desktop.MainWindow = window;
             desktop.ShutdownRequested += (_, _) => LaunchGate.Disarm();
+            window.Opened += (_, _) => _ = OfferLauncherUpdateAsync(window);
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static async Task OfferLauncherUpdateAsync(Window owner)
+    {
+        string? newVersion;
+        try
+        {
+            newVersion = await Platforms.Current.FindNewVersionAsync();
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"[App] Couldn't check for launcher updates: {exception.Message}");
+            return;
+        }
+
+        if (newVersion is null)
+            return;
+
+        await new LauncherUpdateWindow(newVersion).ShowDialog(owner);
     }
 
     public static Task EnsureSessionRestoredAsync()

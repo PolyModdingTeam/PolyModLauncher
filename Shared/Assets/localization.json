@@ -2,9 +2,6 @@
   "app.title": {
     "English": "PolyMod Launcher"
   },
-  "app.version": {
-    "English": "v{0}"
-  },
   "back": {
     "English": "< Back"
   },
@@ -35,15 +32,6 @@
   "uninstall": {
     "English": "Uninstall"
   },
-  "home.browseCatalogue": {
-    "English": "Browse catalogue"
-  },
-  "home.configure": {
-    "English": "Configure launcher"
-  },
-  "settings.settingsEyebrow": {
-    "English": "Launcher"
-  },
   "settings.settingsSubtitle": {
     "English": "Launcher preferences, stored on this device."
   },
@@ -59,17 +47,8 @@
   "settings.disablePolyMod": {
     "English": "Disable PolyMod"
   },
-  "home.versionLoading": {
-    "English": "Loading compatible versions..."
-  },
   "home.noCompatibleVersion": {
     "English": "No compatible PolyMod version found"
-  },
-  "home.versionForGame": {
-    "English": "Compatible with Polytopia {0}"
-  },
-  "home.versionLoadFailed": {
-    "English": "Could not load PolyMod versions: {0}"
   },
   "account.dashboard": {
     "English": "Account Dashboard"
@@ -146,9 +125,6 @@
   "auth.hcaptchaRequired": {
     "English": "hCaptcha token is required"
   },
-  "mods.communityEyebrow": {
-    "English": "Community"
-  },
   "mods.catalogue": {
     "English": "Mod catalogue"
   },
@@ -157,18 +133,6 @@
   },
   "mods.loading": {
     "English": "Loading mods..."
-  },
-  "mods.installed": {
-    "English": "Installed mods"
-  },
-  "mods.installedTab": {
-    "English": "Installed"
-  },
-  "mods.browseTab": {
-    "English": "Browse mods"
-  },
-  "mods.search": {
-    "English": "Search"
   },
   "mods.searchPlaceholder": {
     "English": "Search the catalogue"
@@ -190,15 +154,6 @@
   },
   "mods.noBrowseResults": {
     "English": "No mods match your search."
-  },
-  "mods.countInstalledOnly": {
-    "English": "{0} installed"
-  },
-  "mods.catalogueHeading": {
-    "English": "Catalogue"
-  },
-  "mods.loadFailed": {
-    "English": "Failed to load mods: {0}"
   },
   "mods.catalogueFailed": {
     "English": "Failed to load catalogue"
@@ -247,15 +202,6 @@
   },
   "mods.backToCatalogue": {
     "English": "Back to catalogue"
-  },
-  "home.backToCatalogue": {
-    "English": "Back to catalogue"
-  },
-  "home.tagline1": {
-    "English": "Mod loader."
-  },
-  "home.tagline2": {
-    "English": "Ready to play."
   },
   "home.versionListFailed": {
     "English": "Failed to fetch PolyMod versions."
@@ -526,5 +472,26 @@
   },
   "home.updating": {
     "English": "Updating to {0}..."
+  },
+  "home.olderGameVersion": {
+    "English": "There is no PolyMod for your game version yet. This one is made for Polytopia {0} and may not work correctly."
+  },
+  "launcherUpdate.title": {
+    "English": "Launcher update"
+  },
+  "launcherUpdate.message": {
+    "English": "PolyMod Launcher {0} is available. You have {1}."
+  },
+  "launcherUpdate.update": {
+    "English": "Update now"
+  },
+  "launcherUpdate.later": {
+    "English": "Later"
+  },
+  "launcherUpdate.installing": {
+    "English": "Installing {0}, the launcher will restart..."
+  },
+  "launcherUpdate.failed": {
+    "English": "The update failed. You can try again later from Settings."
   }
 }

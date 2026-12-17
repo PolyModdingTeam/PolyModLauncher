@@ -231,13 +231,40 @@ public abstract class DesktopPlatform : IPlatform
         string gameVersion = await ReadGameVersionAsync(executablePath);
         Dictionary<string, VersionManifestEntry> manifest = await GetManifestAsync();
 
-        return manifest
+        List<PolyModVersion> versions = manifest
             .Select(pair => CreateVersion(pair.Key, pair.Value))
-            .Where(version => version is not null
-                && string.Equals(version.PolytopiaVersion, gameVersion, StringComparison.OrdinalIgnoreCase))
+            .Where(version => version is not null)
             .Select(version => version!)
+            .ToList();
+
+        string? targetGameVersion = FindTargetGameVersion(versions, gameVersion);
+        if (targetGameVersion is null)
+            return new List<PolyModVersion>();
+
+        return versions
+            .Where(version => version.PolytopiaVersion == targetGameVersion)
             .OrderByDescending(version => version.Version, Comparer<string>.Create(VersionComparer.Compare))
             .ToList();
+    }
+
+    private static string? FindTargetGameVersion(List<PolyModVersion> versions, string gameVersion)
+    {
+        string? closestLowerVersion = null;
+
+        foreach (PolyModVersion version in versions)
+        {
+            int comparison = VersionComparer.Compare(version.PolytopiaVersion, gameVersion);
+            if (comparison == 0)
+                return version.PolytopiaVersion;
+
+            if (comparison > 0)
+                continue;
+
+            if (closestLowerVersion is null || VersionComparer.Compare(version.PolytopiaVersion, closestLowerVersion) > 0)
+                closestLowerVersion = version.PolytopiaVersion;
+        }
+
+        return closestLowerVersion;
     }
 
     public async Task InstallAsync(string executablePath)
