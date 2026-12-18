@@ -2,9 +2,6 @@
   "app.title": {
     "English": "PolyMod Launcher"
   },
-  "back": {
-    "English": "< Back"
-  },
   "home": {
     "English": "Home"
   },
@@ -50,12 +47,6 @@
   "home.noCompatibleVersion": {
     "English": "No compatible PolyMod version found"
   },
-  "account.dashboard": {
-    "English": "Account Dashboard"
-  },
-  "account.launcherVersion": {
-    "English": "Launcher {0}"
-  },
   "account.defaultName": {
     "English": "Account"
   },
@@ -68,17 +59,11 @@
   "account.signOut": {
     "English": "Sign out"
   },
-  "account.profile": {
-    "English": "Profile"
-  },
   "account.planBilling": {
     "English": "Plan & Billing"
   },
   "account.subscriptionDescription": {
     "English": "Your current subscription plan."
-  },
-  "account.security": {
-    "English": "Security"
   },
   "auth.username": {
     "English": "Username"
@@ -93,37 +78,25 @@
     "English": "Log in"
   },
   "auth.registerPrompt": {
-    "English": "Don't have an account? Register"
-  },
-  "auth.createAccount": {
-    "English": "Create account"
-  },
-  "auth.logInPrompt": {
-    "English": "Already have an account? Log in"
-  },
-  "auth.confirmPassword": {
-    "English": "Confirm password"
-  },
-  "auth.hcaptchaToken": {
-    "English": "hCaptcha token"
-  },
-  "auth.hcaptchaInstructions": {
-    "English": "Enter the verification token provided by hCaptcha."
+    "English": "Don't have an account? Register on polymod.dev"
   },
   "auth.logInFailedEmpty": {
     "English": "Login failed: empty response from server."
   },
-  "auth.registrationFailedEmpty": {
-    "English": "Registration failed: empty response from server."
-  },
   "auth.serverUnreachable": {
     "English": "Couldn't reach the server: {0}"
   },
-  "auth.passwordsMismatch": {
-    "English": "Passwords don't match"
+  "account.loading": {
+    "English": "Checking your account..."
   },
-  "auth.hcaptchaRequired": {
-    "English": "hCaptcha token is required"
+  "account.signedInAs": {
+    "English": "Signed in as {0}"
+  },
+  "auth.logInSubtitle": {
+    "English": "Log in to your PolyMod account to publish and manage your mods."
+  },
+  "auth.fieldsRequired": {
+    "English": "Enter a username and a password."
   },
   "mods.catalogue": {
     "English": "Mod catalogue"
@@ -283,12 +256,6 @@
   },
   "settings.disablePolyModDescription": {
     "English": "Keep the loader installed but start the game without it."
-  },
-  "settings.account": {
-    "English": "PolyMod account"
-  },
-  "settings.accountDescription": {
-    "English": "Sign in to publish and manage your mods."
   },
   "settings.about": {
     "English": "About"

@@ -122,7 +122,7 @@ public sealed class LibraryView : ViewBase
             Classes = { "primary" },
             VerticalAlignment = VerticalAlignment.Center,
         };
-        manage.Click += (_, _) => Nav.NavigateTo(new HomeView(Nav));
+        manage.Click += (_, _) => Nav.Reset(new HomeView(Nav));
 
         Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
         Grid.SetColumn(left, 0);
@@ -229,7 +229,7 @@ public sealed class LibraryView : ViewBase
             HorizontalAlignment = HorizontalAlignment.Center,
             Padding = new Avalonia.Thickness(18, 12),
         };
-        browse.Click += (_, _) => Nav.NavigateTo(new CatalogueView(Nav));
+        browse.Click += (_, _) => Nav.Reset(new CatalogueView(Nav));
 
         return new StackPanel
         {

@@ -1,5 +1,6 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text.Json;
 
 namespace PolyModLauncher.Net;
 
@@ -162,14 +163,31 @@ public sealed class BackendClient : IDisposable
         string message = $"{(int)response.StatusCode} {response.ReasonPhrase}";
         try
         {
-            var body = await response.Content.ReadFromJsonAsync<ApiErrorResponse>(cancellationToken: ct);
-            if (!string.IsNullOrWhiteSpace(body?.Detail))
-                message = body!.Detail!;
+            string body = await response.Content.ReadAsStringAsync(ct);
+            string? detail = ReadErrorDetail(body);
+            if (!string.IsNullOrWhiteSpace(detail))
+                message = detail;
         }
         catch
         { }
 
         throw new BackendException((int)response.StatusCode, message);
+    }
+
+    private static string? ReadErrorDetail(string body)
+    {
+        using JsonDocument document = JsonDocument.Parse(body);
+        if (!document.RootElement.TryGetProperty("detail", out JsonElement detail))
+            return null;
+
+        if (detail.ValueKind == JsonValueKind.String)
+            return detail.GetString();
+
+        if (detail.ValueKind == JsonValueKind.Array && detail.GetArrayLength() > 0
+            && detail[0].TryGetProperty("msg", out JsonElement firstMessage))
+            return firstMessage.GetString()?.Replace("Value error, ", "");
+
+        return null;
     }
 
     public void Dispose() => _http.Dispose();

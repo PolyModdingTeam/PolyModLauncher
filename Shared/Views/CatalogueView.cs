@@ -65,15 +65,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
             },
         };
 
-        Button accountButton = ViewsHelper.CreateButton(Localization.Get("account"), () => _ = OpenAccountAsync());
-        accountButton.VerticalAlignment = VerticalAlignment.Center;
-
-        Grid headerRow = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
-        Grid.SetColumn(heading, 0);
-        Grid.SetColumn(accountButton, 1);
-        headerRow.Children.Add(heading);
-        headerRow.Children.Add(accountButton);
-        page.Children.Add(headerRow);
+        page.Children.Add(heading);
         page.Children.Add(new TextBlock { Text = Localization.Get("mods.catalogueSubtitle"), Foreground = AppTheme.MutedBrush });
 
         page.Children.Add(BuildSearchRow());
@@ -319,14 +311,6 @@ public sealed class CatalogueView : ViewBase, IDisposable
             if (cached is null)
                 _resultsLabel.Text = Localization.Get("mods.catalogueFailed");
         }
-    }
-
-    private async Task OpenAccountAsync()
-    {
-        await App.EnsureSessionRestoredAsync();
-        Nav.NavigateTo(App.Session.IsLoggedIn
-            ? new AccountView(Nav)
-            : new LoginView(Nav, returnToAccount: true));
     }
 
     private async Task LoadTagsAsync()

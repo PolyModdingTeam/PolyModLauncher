@@ -47,6 +47,7 @@ public sealed class ShellWindow : Window
             SettingsView => new SettingsView(_navigator),
             CatalogueView => new CatalogueView(_navigator),
             LibraryView => new LibraryView(_navigator),
+            AccountView => new AccountView(_navigator),
             _ => new HomeView(_navigator),
         };
     }
@@ -58,9 +59,6 @@ public sealed class ShellWindow : Window
         _contentLayer?.Children.Remove(_contentHost);
         _contentLayer = new Panel();
         _contentLayer.Children.Add(_contentHost);
-
-        if (_navigator.CanGoBack)
-            _contentLayer.Children.Add(BuildBackButton());
 
         Grid root = new()
         {
@@ -76,20 +74,6 @@ public sealed class ShellWindow : Window
         root.Children.Add(navigationBar);
 
         Content = root;
-    }
-
-    private Button BuildBackButton()
-    {
-        Button backButton = new()
-        {
-            Content = Localization.Get("back"),
-            Classes = { "outline" },
-            HorizontalAlignment = HorizontalAlignment.Left,
-            VerticalAlignment = VerticalAlignment.Top,
-            Margin = new Avalonia.Thickness(16, 16, 0, 0),
-        };
-        backButton.Click += (_, _) => _navigator.GoBack();
-        return backButton;
     }
 
     private Control BuildNavigationBar()
@@ -112,6 +96,9 @@ public sealed class ShellWindow : Window
             Localization.Get("library"), MaterialIconKind.Archive,
             typeof(LibraryView), () => new LibraryView(_navigator)));
         bar.Children.Add(CreateNavigationButton(
+            Localization.Get("account"), MaterialIconKind.AccountCircle,
+            typeof(AccountView), () => new AccountView(_navigator)));
+        bar.Children.Add(CreateNavigationButton(
             Localization.Get("settings"), MaterialIconKind.Cog,
             typeof(SettingsView), () => new SettingsView(_navigator)));
 
@@ -125,7 +112,7 @@ public sealed class ShellWindow : Window
         return ViewsHelper.CreateNavButton(text, icon, isActive, () =>
         {
             if (_navigator.Current?.GetType() != viewType)
-                _navigator.NavigateTo(createView());
+                _navigator.Reset(createView());
         });
     }
 }

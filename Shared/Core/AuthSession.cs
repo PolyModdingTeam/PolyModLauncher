@@ -59,7 +59,12 @@ public sealed class AuthSession
 
             MeResponse? me = await backend.GetAsync<MeResponse>("me");
             if (me is null)
+            {
+                AccessToken = null;
+                RefreshToken = null;
+                backend.SetBearerToken(null);
                 return false;
+            }
 
             Me = me;
             return true;

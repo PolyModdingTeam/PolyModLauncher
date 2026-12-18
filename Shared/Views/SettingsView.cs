@@ -71,7 +71,6 @@ public sealed class SettingsView : ViewBase
                 header,
                 BuildAppearanceSection(),
                 BuildLauncherSection(),
-                BuildAccountSection(),
                 BuildAboutSection(),
             },
         };
@@ -126,18 +125,6 @@ public sealed class SettingsView : ViewBase
 
         return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
             gameFolder, prerelease, storeLaunch, disablePolyMod, developerMode);
-    }
-
-    private Control BuildAccountSection()
-    {
-        Button openAccount = ViewsHelper.CreateButton(Localization.Get("account"), () => _ = OpenAccountAsync());
-
-        Control row = CreateRow(
-            Localization.Get("settings.account"),
-            Localization.Get("settings.accountDescription"),
-            openAccount);
-
-        return CreateSection(MaterialIconKind.AccountCircleOutline, Localization.Get("account"), row);
     }
 
     private static Control BuildAboutSection()
@@ -415,14 +402,6 @@ public sealed class SettingsView : ViewBase
         row.Children.Add(control);
 
         return row;
-    }
-
-    private async Task OpenAccountAsync()
-    {
-        await App.EnsureSessionRestoredAsync();
-        Nav.NavigateTo(App.Session.IsLoggedIn
-            ? new AccountView(Nav)
-            : new LoginView(Nav, returnToAccount: true));
     }
 
     private async Task PickExecutableAsync()
