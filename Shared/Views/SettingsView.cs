@@ -148,7 +148,7 @@ public sealed class SettingsView : ViewBase
         Grid.SetColumn(identityText, 0);
         Grid.SetColumn(stage, 1);
         identity.Children.Add(identityText);
-        identity.Children.Add(stage);
+        // identity.Children.Add(stage);
 
         StackPanel links = new()
         {
