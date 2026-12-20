@@ -15,6 +15,9 @@ public static class LaunchGate
         else
             Arm();
 
+        if (Settings.DeveloperMode && Platforms.Current.IsInstalled(executablePath))
+            await PolyModConfig.SetDebugAsync(executablePath, true);
+
         await Platforms.Current.PlayAsync(executablePath);
     }
 

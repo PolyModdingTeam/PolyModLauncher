@@ -423,7 +423,7 @@
     "English": "Developer mode"
   },
   "settings.developerModeDescription": {
-    "English": "Install and remove only PolyMod.dll, keeping BepInEx and the interop assemblies in place."
+    "English": "Install and remove only PolyMod.dll, keeping BepInEx and the interop assemblies in place. Also turns on debug mode in PolyMod."
   },
   "home.removePlugin": {
     "English": "Remove PolyMod.dll"
@@ -460,5 +460,32 @@
   },
   "launcherUpdate.failed": {
     "English": "The update failed. You can try again later from Settings."
+  },
+  "home.installFailed": {
+    "English": "Install failed: {0}"
+  },
+  "home.uninstallFailed": {
+    "English": "Uninstall failed: {0}"
+  },
+  "install.preparing": {
+    "English": "Getting the version list..."
+  },
+  "install.connecting": {
+    "English": "Connecting to download {0}..."
+  },
+  "install.downloading": {
+    "English": "Downloading {0}: {1} of {2}"
+  },
+  "install.downloadingUnknownSize": {
+    "English": "Downloading {0}: {1}"
+  },
+  "install.extracting": {
+    "English": "Extracting {0}: {1} of {2} files"
+  },
+  "install.additionalFiles": {
+    "English": "extra files"
+  },
+  "install.stalled": {
+    "English": "The download stopped responding. Check your internet connection and try again."
   }
 }

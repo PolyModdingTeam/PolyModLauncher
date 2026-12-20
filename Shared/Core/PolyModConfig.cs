@@ -22,6 +22,29 @@ public static class PolyModConfig
         return Task.Run(() => SetModDisabled(executablePath, modId, disabled));
     }
 
+    public static Task SetDebugAsync(string? executablePath, bool enabled)
+    {
+        return Task.Run(() => SetDebug(executablePath, enabled));
+    }
+
+    private static void SetDebug(string? executablePath, bool enabled)
+    {
+        string? configPath = GetConfigPath(executablePath);
+        if (configPath is null)
+            return;
+
+        try
+        {
+            JsonObject config = ReadConfig(executablePath);
+            config["debug"] = enabled;
+            File.WriteAllText(configPath, config.ToJsonString(WriteOptions));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            Console.WriteLine($"[PolyModConfig] Couldn't set debug: {exception.Message}");
+        }
+    }
+
     private static HashSet<string> ReadDisabledMods(string? executablePath)
     {
         JsonObject config = ReadConfig(executablePath);

@@ -22,6 +22,14 @@ public sealed class HomeView : ViewBase, IDisposable
     private readonly TextBlock _appName = new() { Text = "PolyMod", FontWeight = FontWeight.Bold, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _subtitle = new() { Foreground = AppTheme.MutedBrush, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly StackPanel _statusArea = new() { Spacing = 12 };
+    private readonly ProgressBar _progressBar = new() { Minimum = 0, Maximum = 1 };
+    private readonly TextBlock _progressText = new()
+    {
+        Foreground = AppTheme.MutedBrush,
+        FontSize = 12,
+        TextAlignment = TextAlignment.Center,
+        TextWrapping = TextWrapping.Wrap,
+    };
 
     private CancellationTokenSource? _loadCancellation;
     private DispatcherTimer? _gameWatch;
@@ -31,6 +39,9 @@ public sealed class HomeView : ViewBase, IDisposable
     private IReadOnlyList<PolyModVersion>? _compatibleVersions;
     private string? _gameVersion;
     private static string? _updatingToVersion;
+    private static InstallProgress? _installStatus;
+    private static string? _installError;
+    private static event Action? InstallStatusChanged;
 
     public HomeView(Navigator navigator) : base(navigator)
     {
@@ -89,12 +100,14 @@ public sealed class HomeView : ViewBase, IDisposable
     public override void OnShown()
     {
         InstallTracker.Changed += OnInstallStateChanged;
+        InstallStatusChanged += ApplyInstallStatus;
         _ = RefreshAsync();
     }
 
     public override void OnHidden()
     {
         InstallTracker.Changed -= OnInstallStateChanged;
+        InstallStatusChanged -= ApplyInstallStatus;
         _loadCancellation?.Cancel();
     }
 
@@ -246,6 +259,9 @@ public sealed class HomeView : ViewBase, IDisposable
         bool isGameRunning = _gameWatch is not null || GameProcess.IsRunning(Settings.ExecutablePath);
         _taglineAction.Text = Localization.Get(installed ? "home.readyToPlay" : "home.installPolyMod");
 
+        if (!isBusy && _installError is not null)
+            _statusArea.Children.Add(ViewsHelper.CreateBanner(MaterialIconKind.AlertCircleOutline, _installError));
+
         if (!installed && !isBusy && compatibleVersions is { Count: 0 })
         {
             _statusArea.Children.Add(new TextBlock
@@ -268,7 +284,8 @@ public sealed class HomeView : ViewBase, IDisposable
             Settings.SelectedPolyModVersion = selectedVersion.Version;
         }
 
-        ProgressBar progress = new() { IsIndeterminate = true, IsVisible = isBusy };
+        _progressBar.IsVisible = isBusy;
+        ApplyInstallStatus();
 
         string primaryText;
         if (isBusy && _updatingToVersion is not null)
@@ -346,6 +363,7 @@ public sealed class HomeView : ViewBase, IDisposable
         uninstallButton.Click += async (_, _) =>
         {
             string path = Settings.ExecutablePath!;
+            _installError = null;
 
             await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
             {
@@ -359,6 +377,7 @@ public sealed class HomeView : ViewBase, IDisposable
                 catch (Exception exception)
                 {
                     Console.WriteLine($"[HomeView] Uninstall failed: {exception.Message}");
+                    _installError = Localization.Get("home.uninstallFailed", exception.Message);
                 }
             });
         };
@@ -382,7 +401,8 @@ public sealed class HomeView : ViewBase, IDisposable
 
         if (installed)
             _statusArea.Children.Add(uninstallButton);
-        _statusArea.Children.Add(progress);
+        _statusArea.Children.Add(_progressBar);
+        _statusArea.Children.Add(_progressText);
 
         if (installed && Settings.IsPolyModDisabled)
             _statusArea.Children.Add(new TextBlock
@@ -431,20 +451,47 @@ public sealed class HomeView : ViewBase, IDisposable
 
     private static async Task InstallSelectedVersionAsync(string path)
     {
+        _installError = null;
+        _installStatus = null;
+
+        Progress<InstallProgress> progress = new(status =>
+        {
+            if (!InstallTracker.IsRunning(InstallTracker.LoaderId))
+                return;
+
+            _installStatus = status;
+            InstallStatusChanged?.Invoke();
+        });
+
         await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
         {
             try
             {
                 if (Settings.DeveloperMode)
-                    await Platforms.Current.InstallPluginOnlyAsync(path);
+                    await Platforms.Current.InstallPluginOnlyAsync(path, progress);
                 else
-                    await Platforms.Current.InstallAsync(path);
+                    await Platforms.Current.InstallAsync(path, progress);
             }
             catch (Exception exception)
             {
                 Console.WriteLine($"[HomeView] Install failed: {exception.Message}");
+                _installError = Localization.Get("home.installFailed", exception.Message);
+            }
+            finally
+            {
+                _installStatus = null;
             }
         });
+    }
+
+    private void ApplyInstallStatus()
+    {
+        InstallProgress? status = InstallTracker.IsRunning(InstallTracker.LoaderId) ? _installStatus : null;
+
+        _progressBar.IsIndeterminate = status?.Fraction is null;
+        _progressBar.Value = status?.Fraction ?? 0;
+        _progressText.Text = status?.Message ?? "";
+        _progressText.IsVisible = status is not null;
     }
 
     private static Control CreateVersionPicker(IReadOnlyList<PolyModVersion> versions, PolyModVersion selected, bool installed, Action<PolyModVersion> onPicked)

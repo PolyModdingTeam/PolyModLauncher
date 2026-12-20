@@ -5,6 +5,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
+using PolyModLauncher.Views;
 
 namespace PolyModLauncher.Core;
 
@@ -24,6 +25,14 @@ public abstract class DesktopPlatform : IPlatform
 
     private static readonly HttpClient HttpWithoutRedirects = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
+        DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
+    };
+
+    private static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(30);
+
+    private static readonly HttpClient DownloadHttp = new()
+    {
+        Timeout = System.Threading.Timeout.InfiniteTimeSpan,
         DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
     };
 
@@ -129,7 +138,7 @@ public abstract class DesktopPlatform : IPlatform
         string installFolder = AppContext.BaseDirectory;
         string assetName = $"PolyModLauncher-{RuntimeInformation.RuntimeIdentifier}.zip";
 
-        byte[] zipBytes = await Http.GetByteArrayAsync($"{LauncherReleasesUrl}/download/{_pendingReleaseTag}/{assetName}");
+        byte[] zipBytes = await DownloadAsync($"{LauncherReleasesUrl}/download/{_pendingReleaseTag}/{assetName}", assetName, new Progress<InstallProgress>());
         using (ZipArchive zip = new(new MemoryStream(zipBytes), ZipArchiveMode.Read))
             ReplaceInstalledFiles(zip, installFolder);
 
@@ -267,36 +276,37 @@ public abstract class DesktopPlatform : IPlatform
         return closestLowerVersion;
     }
 
-    public async Task InstallAsync(string executablePath)
+    public async Task InstallAsync(string executablePath, IProgress<InstallProgress> progress)
     {
         string gameFolder = ResolveGameFolder(executablePath)
             ?? throw new InvalidOperationException("Couldn't resolve the game folder from the selected executable.");
 
+        progress.Report(new InstallProgress(Localization.Get("install.preparing"), null));
         PolyModVersion selectedVersion = await SelectVersionAsync(executablePath);
 
-        byte[] bepInExBytes = await Http.GetByteArrayAsync(selectedVersion.BepinexZip);
-        using (ZipArchive bepInExZip = new(new MemoryStream(bepInExBytes), ZipArchiveMode.Read))
-            bepInExZip.ExtractToDirectory(gameFolder, overwriteFiles: true);
+        byte[] bepInExBytes = await DownloadAsync(selectedVersion.BepinexZip, "BepInEx", progress);
+        await Task.Run(() => ExtractZip(bepInExBytes, gameFolder, "BepInEx", progress));
 
-        await WritePluginAsync(gameFolder, selectedVersion);
+        await WritePluginAsync(gameFolder, selectedVersion, progress);
 
         if (!string.IsNullOrWhiteSpace(selectedVersion.AdditionalZip))
         {
-            byte[] additionalBytes = await Http.GetByteArrayAsync(selectedVersion.AdditionalZip);
-            using ZipArchive additionalZip = new(new MemoryStream(additionalBytes), ZipArchiveMode.Read);
-            additionalZip.ExtractToDirectory(gameFolder, overwriteFiles: true);
+            string name = Localization.Get("install.additionalFiles");
+            byte[] additionalBytes = await DownloadAsync(selectedVersion.AdditionalZip, name, progress);
+            await Task.Run(() => ExtractZip(additionalBytes, gameFolder, name, progress));
         }
 
         SetLoaderEnabled(executablePath, false);
     }
 
-    public async Task InstallPluginOnlyAsync(string executablePath)
+    public async Task InstallPluginOnlyAsync(string executablePath, IProgress<InstallProgress> progress)
     {
         string gameFolder = ResolveGameFolder(executablePath)
             ?? throw new InvalidOperationException("Couldn't resolve the game folder from the selected executable.");
 
+        progress.Report(new InstallProgress(Localization.Get("install.preparing"), null));
         PolyModVersion selectedVersion = await SelectVersionAsync(executablePath);
-        await WritePluginAsync(gameFolder, selectedVersion);
+        await WritePluginAsync(gameFolder, selectedVersion, progress);
         SetLoaderEnabled(executablePath, false);
     }
 
@@ -321,13 +331,101 @@ public abstract class DesktopPlatform : IPlatform
         return selectedVersion;
     }
 
-    private static async Task WritePluginAsync(string gameFolder, PolyModVersion version)
+    private static async Task WritePluginAsync(string gameFolder, PolyModVersion version, IProgress<InstallProgress> progress)
     {
+        byte[] polyModBytes = await DownloadAsync(version.PolymodDll, "PolyMod.dll", progress);
+
         string pluginsFolder = Path.Combine(gameFolder, "BepInEx", "plugins");
         Directory.CreateDirectory(pluginsFolder);
-
-        byte[] polyModBytes = await Http.GetByteArrayAsync(version.PolymodDll);
         await File.WriteAllBytesAsync(Path.Combine(pluginsFolder, "PolyMod.dll"), polyModBytes);
+    }
+
+    private static async Task<byte[]> DownloadAsync(string url, string name, IProgress<InstallProgress> progress)
+    {
+        progress.Report(new InstallProgress(Localization.Get("install.connecting", name), null));
+
+        using HttpResponseMessage response = await GetResponseAsync(url);
+        response.EnsureSuccessStatusCode();
+
+        long? totalBytes = response.Content.Headers.ContentLength;
+        using Stream stream = await response.Content.ReadAsStreamAsync();
+        using MemoryStream result = new();
+        byte[] buffer = new byte[81920];
+
+        while (true)
+        {
+            int read = await ReadChunkAsync(stream, buffer);
+            if (read == 0)
+                break;
+
+            result.Write(buffer, 0, read);
+            progress.Report(CreateDownloadProgress(name, result.Length, totalBytes));
+        }
+
+        return result.ToArray();
+    }
+
+    private static InstallProgress CreateDownloadProgress(string name, long readBytes, long? totalBytes)
+    {
+        if (totalBytes is null || totalBytes <= 0)
+            return new InstallProgress(Localization.Get("install.downloadingUnknownSize", name, ViewsHelper.FormatFileSize(readBytes)), null);
+
+        string message = Localization.Get("install.downloading", name, ViewsHelper.FormatFileSize(readBytes), ViewsHelper.FormatFileSize(totalBytes.Value));
+        return new InstallProgress(message, (double)readBytes / totalBytes.Value);
+    }
+
+    private static async Task<HttpResponseMessage> GetResponseAsync(string url)
+    {
+        using CancellationTokenSource timeout = new(StallTimeout);
+        try
+        {
+            return await DownloadHttp.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new TimeoutException(Localization.Get("install.stalled"));
+        }
+    }
+
+    private static async Task<int> ReadChunkAsync(Stream stream, byte[] buffer)
+    {
+        using CancellationTokenSource timeout = new(StallTimeout);
+        try
+        {
+            return await stream.ReadAsync(buffer, timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            throw new TimeoutException(Localization.Get("install.stalled"));
+        }
+    }
+
+    private static void ExtractZip(byte[] zipBytes, string folder, string name, IProgress<InstallProgress> progress)
+    {
+        string fullFolder = Path.GetFullPath(folder);
+        using ZipArchive zip = new(new MemoryStream(zipBytes), ZipArchiveMode.Read);
+        int total = zip.Entries.Count;
+        int done = 0;
+
+        foreach (ZipArchiveEntry entry in zip.Entries)
+        {
+            string targetPath = Path.GetFullPath(Path.Combine(fullFolder, entry.FullName));
+            if (!targetPath.StartsWith(fullFolder + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException($"The archive contains an unsafe path: {entry.FullName}");
+
+            if (string.IsNullOrEmpty(entry.Name))
+            {
+                Directory.CreateDirectory(targetPath);
+            }
+            else
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(targetPath)!);
+                entry.ExtractToFile(targetPath, overwrite: true);
+            }
+
+            done++;
+            progress.Report(new InstallProgress(Localization.Get("install.extracting", name, done, total), (double)done / total));
+        }
     }
 
     public Task UninstallAsync(string executablePath)

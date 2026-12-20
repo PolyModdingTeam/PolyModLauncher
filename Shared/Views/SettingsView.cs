@@ -121,7 +121,12 @@ public sealed class SettingsView : ViewBase
         Control developerMode = CreateRow(
             Localization.Get("settings.developerMode"),
             Localization.Get("settings.developerModeDescription"),
-            ViewsHelper.CreateToggle(Settings.DeveloperMode, value => Settings.DeveloperMode = value));
+            ViewsHelper.CreateToggle(Settings.DeveloperMode, value =>
+            {
+                Settings.DeveloperMode = value;
+                if (Platforms.Current.IsInstalled(Settings.ExecutablePath))
+                    _ = PolyModConfig.SetDebugAsync(Settings.ExecutablePath, value);
+            }));
 
         return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
             gameFolder, prerelease, storeLaunch, disablePolyMod, developerMode);

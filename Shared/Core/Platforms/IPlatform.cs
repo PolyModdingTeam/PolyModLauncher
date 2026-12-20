@@ -10,9 +10,9 @@ public interface IPlatform
     bool IsLoaderEnabled(string? executablePath);
     void SetLoaderEnabled(string? executablePath, bool enabled);
     Task PlayAsync(string executablePath);
-    Task InstallAsync(string executablePath);
+    Task InstallAsync(string executablePath, IProgress<InstallProgress> progress);
     Task UninstallAsync(string executablePath);
-    Task InstallPluginOnlyAsync(string executablePath);
+    Task InstallPluginOnlyAsync(string executablePath, IProgress<InstallProgress> progress);
     Task UninstallPluginOnlyAsync(string executablePath);
     Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath);
     Task<string?> GetInstalledGameVersionAsync(string executablePath);

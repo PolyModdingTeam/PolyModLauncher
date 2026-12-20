@@ -36,7 +36,7 @@ public sealed class AndroidPlatform : IPlatform
         throw new NotImplementedException();
     }
 
-    public Task InstallAsync(string executablePath)
+    public Task InstallAsync(string executablePath, IProgress<InstallProgress> progress)
     {
         throw new NotImplementedException();
     }
@@ -46,7 +46,7 @@ public sealed class AndroidPlatform : IPlatform
         throw new NotImplementedException();
     }
 
-    public Task InstallPluginOnlyAsync(string executablePath)
+    public Task InstallPluginOnlyAsync(string executablePath, IProgress<InstallProgress> progress)
     {
         throw new NotImplementedException();
     }

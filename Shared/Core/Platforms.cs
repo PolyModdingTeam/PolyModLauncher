@@ -24,9 +24,9 @@ public static class Platforms
         public bool IsLoaderEnabled(string? executablePath) => false;
         public void SetLoaderEnabled(string? executablePath, bool enabled) { }
         public Task PlayAsync(string executablePath) => throw new InvalidOperationException(Message);
-        public Task InstallAsync(string executablePath) => throw new InvalidOperationException(Message);
+        public Task InstallAsync(string executablePath, IProgress<InstallProgress> progress) => throw new InvalidOperationException(Message);
         public Task UninstallAsync(string executablePath) => throw new InvalidOperationException(Message);
-        public Task InstallPluginOnlyAsync(string executablePath) => throw new InvalidOperationException(Message);
+        public Task InstallPluginOnlyAsync(string executablePath, IProgress<InstallProgress> progress) => throw new InvalidOperationException(Message);
         public Task UninstallPluginOnlyAsync(string executablePath) => throw new InvalidOperationException(Message);
         public Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath) => throw new InvalidOperationException(Message);
         public Task<string?> GetInstalledGameVersionAsync(string executablePath) => throw new InvalidOperationException(Message);
