@@ -101,7 +101,7 @@ public static class PolyModConfig
         }
     }
 
-    private static string? GetConfigPath(string? executablePath)
+    public static string? GetConfigPath(string? executablePath)
     {
         string? directory = Path.GetDirectoryName(executablePath);
         return string.IsNullOrWhiteSpace(directory) ? null : Path.Combine(directory, "PolyMod.json");

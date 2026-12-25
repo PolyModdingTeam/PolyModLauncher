@@ -423,7 +423,49 @@
     "English": "Developer mode"
   },
   "settings.developerModeDescription": {
-    "English": "Install and remove only PolyMod.dll, keeping BepInEx and the interop assemblies in place. Also turns on debug mode in PolyMod."
+    "English": "Enables developer mode for PolyMod and the PolyMod Launcher."
+  },
+  "settings.gameLogs": {
+    "English": "Game logs"
+  },
+  "settings.gameLogsDescription": {
+    "English": "Read, copy or save the BepInEx and Polytopia logs."
+  },
+  "settings.openLogs": {
+    "English": "Open logs"
+  },
+  "logs.title": {
+    "English": "Logs"
+  },
+  "logs.saveAll": {
+    "English": "Save all logs"
+  },
+  "logs.copy": {
+    "English": "Copy this log"
+  },
+  "logs.refresh": {
+    "English": "Refresh"
+  },
+  "logs.back": {
+    "English": "Back to settings"
+  },
+  "logs.empty": {
+    "English": "No logs yet. Start the game with PolyMod once, then refresh."
+  },
+  "logs.showingLast": {
+    "English": "Showing the last {0} of {1} lines. Copy or save to get everything."
+  },
+  "logs.showingAll": {
+    "English": "{0} lines"
+  },
+  "logs.copied": {
+    "English": "Copied {0}"
+  },
+  "logs.saved": {
+    "English": "Saved {0} logs to {1}"
+  },
+  "logs.failed": {
+    "English": "Couldn't get the logs: {0}"
   },
   "home.removePlugin": {
     "English": "Remove PolyMod.dll"

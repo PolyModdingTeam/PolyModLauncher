@@ -26,10 +26,12 @@ public sealed class SettingsView : ViewBase
         FontSize = 13,
         TextWrapping = TextWrapping.Wrap,
     };
+    private readonly Control _logsSection;
 
     public SettingsView(Navigator navigator) : base(navigator)
     {
         _executablePathLabel.Text = DescribeExecutablePath();
+        _logsSection = BuildLogsSection();
     }
 
     private static string DescribeExecutablePath()
@@ -71,6 +73,7 @@ public sealed class SettingsView : ViewBase
                 header,
                 BuildAppearanceSection(),
                 BuildLauncherSection(),
+                _logsSection,
                 BuildAboutSection(),
             },
         };
@@ -124,12 +127,25 @@ public sealed class SettingsView : ViewBase
             ViewsHelper.CreateToggle(Settings.DeveloperMode, value =>
             {
                 Settings.DeveloperMode = value;
+                _logsSection.IsVisible = value;
                 if (Platforms.Current.IsInstalled(Settings.ExecutablePath))
                     _ = PolyModConfig.SetDebugAsync(Settings.ExecutablePath, value);
             }));
 
         return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
             gameFolder, prerelease, storeLaunch, disablePolyMod, developerMode);
+    }
+
+    private Control BuildLogsSection()
+    {
+        Control openLogs = CreateRow(
+            Localization.Get("settings.gameLogs"),
+            Localization.Get("settings.gameLogsDescription"),
+            ViewsHelper.CreateButton(Localization.Get("settings.openLogs"), () => Nav.NavigateTo(new LogsView(Nav))));
+
+        Border section = CreateSection(MaterialIconKind.TextBoxOutline, Localization.Get("logs.title"), openLogs);
+        section.IsVisible = Settings.DeveloperMode;
+        return section;
     }
 
     private static Control BuildAboutSection()
