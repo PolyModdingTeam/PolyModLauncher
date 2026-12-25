@@ -48,28 +48,38 @@ public class App : Application
         Styles.Add(GlobalStyles.Create());
 
         AppTheme.Changed += OnThemeChanged;
-        LaunchPipeServer.PayloadDelivered += LaunchGate.Disarm;
-        LaunchPipeServer.Start();
     }
 
     public override void OnFrameworkInitializationCompleted()
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            LaunchPipeServer.PayloadDelivered += LaunchGate.Disarm;
+            LaunchPipeServer.Start();
             LaunchGate.Disarm();
 
-            var navigator = new Navigator();
-            var window = new ShellWindow(navigator);
-
-            navigator.NavigateTo(new HomeView(navigator));
-            _ = EnsureSessionRestoredAsync();
-
+            ShellWindow window = new(CreateShell());
             desktop.MainWindow = window;
             desktop.ShutdownRequested += (_, _) => LaunchGate.Disarm();
             window.Opened += (_, _) => _ = OfferLauncherUpdateAsync(window);
         }
+        else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
+        {
+            singleView.MainView = CreateShell();
+        }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static ShellView CreateShell()
+    {
+        Navigator navigator = new();
+        ShellView shell = new(navigator);
+
+        navigator.NavigateTo(new HomeView(navigator));
+        _ = EnsureSessionRestoredAsync();
+
+        return shell;
     }
 
     private static async Task OfferLauncherUpdateAsync(Window owner)

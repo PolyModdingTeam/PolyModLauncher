@@ -1,7 +1,17 @@
+using Android.Content;
+using Android.Content.PM;
+
 namespace PolyModLauncher.Core;
 
 public sealed class AndroidPlatform : IPlatform
 {
+    private const string ManifestPlatformKey = "android";
+    private const string GamePackage = "air.com.midjiwan.polytopia";
+    private const string EngineActivity = "com.unity3d.player.UnityPlayerActivity";
+    private const string EngineProcessSuffix = ":fusion";
+
+    private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+
     public string ExecutableFilterName
     {
         get { return "Package"; }
@@ -17,58 +27,144 @@ public sealed class AndroidPlatform : IPlatform
         get { return new[] { "apk" }; }
     }
 
+    public bool IsMobile
+    {
+        get { return true; }
+    }
+
+    private static Context LauncherContext
+    {
+        get { return Application.Context; }
+    }
+
+    public string? FindGame()
+    {
+        return ReadGameVersion() is null ? null : GamePackage;
+    }
+
+    public string? GetGameFolder(string? executablePath)
+    {
+        string? filesFolder = LauncherContext.GetExternalFilesDir(null)?.AbsolutePath;
+        return filesFolder is null ? null : Path.Combine(filesFolder, GamePackage);
+    }
+
+    public bool IsGameRunning(string? executablePath)
+    {
+        IList<ActivityManager.AppTask>? tasks = GetActivityManager()?.AppTasks;
+        if (tasks is null)
+            return false;
+
+        return tasks.Any(task => task.TaskInfo?.TopActivity?.ClassName == EngineActivity);
+    }
+
+    public async Task StopGameAsync(string? executablePath)
+    {
+        int? processId = FindEngineProcessId();
+        if (processId is null)
+            return;
+
+        Android.OS.Process.KillProcess(processId.Value);
+
+        DateTime deadline = DateTime.UtcNow + StopTimeout;
+        while (FindEngineProcessId() == processId && DateTime.UtcNow < deadline)
+            await Task.Delay(100);
+    }
+
+    public void OpenUrl(string url)
+    {
+        StartActivity(new Intent(Intent.ActionView, Android.Net.Uri.Parse(url)));
+    }
+
     public bool IsInstalled(string? executablePath)
     {
-        throw new NotImplementedException();
+        return PolyModPlugin.IsInstalled(GetGameFolder(executablePath));
+    }
+
+    public string? GetInstalledPolyModVersion(string? executablePath)
+    {
+        return PolyModPlugin.GetInstalledVersion(GetGameFolder(executablePath));
     }
 
     public bool IsLoaderEnabled(string? executablePath)
     {
-        return false;
+        return IsInstalled(executablePath);
     }
 
     public void SetLoaderEnabled(string? executablePath, bool enabled)
     {
     }
 
-    public Task PlayAsync(string executablePath)
+    public async Task PlayAsync(string executablePath)
     {
-        throw new NotImplementedException();
+        if (Settings.IsPolyModDisabled || !IsInstalled(executablePath))
+        {
+            StartActivity(LauncherContext.PackageManager?.GetLaunchIntentForPackage(GamePackage)
+                ?? throw new InvalidOperationException("Polytopia isn't installed."));
+            return;
+        }
+
+        await StopGameAsync(executablePath);
+
+        Intent intent = new();
+        intent.SetClassName(LauncherContext, EngineActivity);
+        StartActivity(intent);
     }
 
-    public Task InstallAsync(string executablePath, IProgress<InstallProgress> progress)
+    public async Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath)
     {
-        throw new NotImplementedException();
-    }
+        string gameVersion = ReadGameVersion()
+            ?? throw new InvalidOperationException("Couldn't read the installed Polytopia version.");
 
-    public Task UninstallAsync(string executablePath)
-    {
-        throw new NotImplementedException();
-    }
-
-    public Task InstallPluginOnlyAsync(string executablePath, IProgress<InstallProgress> progress)
-    {
-        throw new NotImplementedException();
-    }
-
-    public Task UninstallPluginOnlyAsync(string executablePath)
-    {
-        throw new NotImplementedException();
-    }
-
-    public Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath)
-    {
-        throw new NotImplementedException();
+        return await VersionManifest.GetCompatibleVersionsAsync(gameVersion, ManifestPlatformKey, Subtype, false);
     }
 
     public Task<string?> GetInstalledGameVersionAsync(string executablePath)
     {
-        throw new NotImplementedException();
+        return Task.FromResult(ReadGameVersion());
     }
 
-    public string? GetInstalledPolyModVersion(string? executablePath)
+    public async Task InstallAsync(string executablePath, IProgress<InstallProgress> progress)
     {
-        throw new NotImplementedException();
+        string gameFolder = GetRequiredGameFolder(executablePath);
+
+        progress.Report(new InstallProgress(Localization.Get("install.preparing"), null));
+        PolyModVersion selectedVersion = VersionManifest.SelectVersion(await GetCompatibleVersionsAsync(executablePath));
+
+        await PolyModPlugin.InstallAsync(gameFolder, selectedVersion, progress);
+        await PolyModPlugin.InstallAdditionalFilesAsync(gameFolder, selectedVersion, progress);
+    }
+
+    public async Task InstallPluginOnlyAsync(string executablePath, IProgress<InstallProgress> progress)
+    {
+        string gameFolder = GetRequiredGameFolder(executablePath);
+
+        progress.Report(new InstallProgress(Localization.Get("install.preparing"), null));
+        PolyModVersion selectedVersion = VersionManifest.SelectVersion(await GetCompatibleVersionsAsync(executablePath));
+        await PolyModPlugin.InstallAsync(gameFolder, selectedVersion, progress);
+    }
+
+    public async Task UninstallAsync(string executablePath)
+    {
+        await StopGameAsync(executablePath);
+
+        string gameFolder = GetRequiredGameFolder(executablePath);
+        string[] folders = { "BepInEx", "dotnet", "Data_copy" };
+
+        await Task.Run(() =>
+        {
+            foreach (string folder in folders)
+            {
+                string folderPath = Path.Combine(gameFolder, folder);
+                if (Directory.Exists(folderPath))
+                    Directory.Delete(folderPath, recursive: true);
+            }
+        });
+    }
+
+    public Task UninstallPluginOnlyAsync(string executablePath)
+    {
+        PolyModPlugin.Remove(GetRequiredGameFolder(executablePath));
+        return Task.CompletedTask;
     }
 
     public Task<string?> FindNewVersionAsync()
@@ -79,5 +175,41 @@ public sealed class AndroidPlatform : IPlatform
     public Task ApplyUpdateAndRestartAsync()
     {
         return Task.CompletedTask;
+    }
+
+    private string GetRequiredGameFolder(string executablePath)
+    {
+        return GetGameFolder(executablePath)
+            ?? throw new InvalidOperationException("The storage of the launcher isn't available.");
+    }
+
+    private static string? ReadGameVersion()
+    {
+        try
+        {
+            return LauncherContext.PackageManager?.GetPackageInfo(GamePackage, (PackageInfoFlags)0)?.VersionName;
+        }
+        catch (PackageManager.NameNotFoundException)
+        {
+            return null;
+        }
+    }
+
+    private static int? FindEngineProcessId()
+    {
+        string processName = LauncherContext.PackageName + EngineProcessSuffix;
+        IList<ActivityManager.RunningAppProcessInfo>? processes = GetActivityManager()?.RunningAppProcesses;
+        return processes?.FirstOrDefault(process => process.ProcessName == processName)?.Pid;
+    }
+
+    private static ActivityManager? GetActivityManager()
+    {
+        return LauncherContext.GetSystemService(Context.ActivityService) as ActivityManager;
+    }
+
+    private static void StartActivity(Intent intent)
+    {
+        intent.AddFlags(ActivityFlags.NewTask);
+        LauncherContext.StartActivity(intent);
     }
 }

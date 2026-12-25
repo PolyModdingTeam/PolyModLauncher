@@ -2,17 +2,34 @@
 
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0-android</TargetFramework>
+    <TargetFramework>net10.0-android</TargetFramework>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <RuntimeIdentifiers>android-arm64</RuntimeIdentifiers>
     <AssemblyName>PolyModLauncher.Android</AssemblyName>
     <RootNamespace>PolyModLauncher</RootNamespace>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <SupportedOSPlatformVersion>23</SupportedOSPlatformVersion>
+    <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+
+    <ApplicationId>dev.polymod.launcher</ApplicationId>
+    <ApplicationVersion>1</ApplicationVersion>
+    <ApplicationDisplayVersion>$(LauncherVersion)</ApplicationDisplayVersion>
+    <AndroidPackageFormat>apk</AndroidPackageFormat>
+    <AndroidEnableProfiledAot>false</AndroidEnableProfiledAot>
+    <EmbedAssembliesIntoApk>true</EmbedAssembliesIntoApk>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Shared\PolyModLauncher.Shared.csproj" />
     <PackageReference Include="Avalonia.Android" Version="11.2.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AndroidResource Include="..\Shared\Assets\icon.png" Link="Resources\drawable\icon.png" />
+    <AndroidLibrary Update="libs\fusioncore-engine.aar" Bind="false" />
+    <AndroidLibrary Update="libs\pine-core-0.3.0.aar" Bind="false" />
+    <AndroidLibrary Update="libs\xdl-2.3.0.aar" Bind="false" />
   </ItemGroup>
 
 </Project>

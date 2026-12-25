@@ -5,6 +5,13 @@ public interface IPlatform
     string ExecutableFilterName { get; }
     PlatformSubtype Subtype { get; }
     IReadOnlyList<string> ExecutableExtensions { get; }
+    bool IsMobile { get; }
+
+    string? FindGame();
+    string? GetGameFolder(string? executablePath);
+    bool IsGameRunning(string? executablePath);
+    Task StopGameAsync(string? executablePath);
+    void OpenUrl(string url);
 
     bool IsInstalled(string? executablePath);
     bool IsLoaderEnabled(string? executablePath);

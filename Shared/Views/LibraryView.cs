@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Material.Icons;
+using Material.Icons.Avalonia;
 using PolyModLauncher.Core;
 
 namespace PolyModLauncher.Views;
@@ -61,7 +62,7 @@ public sealed class LibraryView : ViewBase
             Spacing = 10,
             MaxWidth = 900,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Avalonia.Thickness(28, 32),
+            Margin = ViewsHelper.PageMargin,
             Children = { header, _restartNotice, _loaderArea, modsHeader, _modsArea },
         };
 
@@ -124,13 +125,7 @@ public sealed class LibraryView : ViewBase
         };
         manage.Click += (_, _) => Nav.Reset(new HomeView(Nav));
 
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
-        Grid.SetColumn(left, 0);
-        Grid.SetColumn(manage, 1);
-        row.Children.Add(left);
-        row.Children.Add(manage);
-
-        Border card = ViewsHelper.CreateCard(new Control[] { row });
+        Border card = ViewsHelper.CreateCard(new Control[] { ViewsHelper.CreateSplitRow(left, manage) });
         card.Padding = new Avalonia.Thickness(20);
         _loaderArea.Children.Add(card);
     }
@@ -182,7 +177,7 @@ public sealed class LibraryView : ViewBase
     {
         _restartNotice.Children.Clear();
 
-        if (!_modsChanged || !GameProcess.IsRunning(Settings.ExecutablePath))
+        if (!_modsChanged || !Platforms.Current.IsGameRunning(Settings.ExecutablePath))
             return;
 
         _restartNotice.Children.Add(ViewsHelper.CreateBanner(
@@ -194,7 +189,7 @@ public sealed class LibraryView : ViewBase
 
     private async Task RestartGameAsync()
     {
-        GameProcess.Stop(Settings.ExecutablePath);
+        await Platforms.Current.StopGameAsync(Settings.ExecutablePath);
         _modsChanged = false;
         RefreshRestartNotice();
 
@@ -373,13 +368,7 @@ public sealed class LibraryView : ViewBase
 
         actions.Children.Add(remove);
 
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
-        Grid.SetColumn(text, 0);
-        Grid.SetColumn(actions, 1);
-        row.Children.Add(text);
-        row.Children.Add(actions);
-
-        StackPanel rowContent = new() { Spacing = 10, Children = { row } };
+        StackPanel rowContent = new() { Spacing = 10, Children = { ViewsHelper.CreateSplitRow(text, actions) } };
 
         if (archive.AddedByHand)
             rowContent.Children.Add(BuildWarning(Localization.Get(
@@ -401,13 +390,15 @@ public sealed class LibraryView : ViewBase
 
     private static Control BuildWarning(string text)
     {
-        return new StackPanel
+        MaterialIcon icon = ViewsHelper.CreateIcon(MaterialIconKind.AlertOutline, 15, AppTheme.WarningBrush);
+        icon.Margin = new Avalonia.Thickness(0, 0, 8, 0);
+        DockPanel.SetDock(icon, Dock.Left);
+
+        return new DockPanel
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
             Children =
             {
-                ViewsHelper.CreateIcon(MaterialIconKind.AlertOutline, 15, AppTheme.WarningBrush),
+                icon,
                 new TextBlock
                 {
                     Text = text,

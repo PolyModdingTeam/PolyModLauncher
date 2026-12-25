@@ -134,12 +134,12 @@ public sealed class AccountView : ViewBase
             HorizontalAlignment = HorizontalAlignment.Center,
         };
 
-        Border card = ViewsHelper.CreateCard(new Control[] { body }, 400);
+        Border card = ViewsHelper.CreateCard(new Control[] { body });
         card.Padding = new Thickness(24);
 
         return new StackPanel
         {
-            HorizontalAlignment = HorizontalAlignment.Center,
+            MaxWidth = 400,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(28, 24),
             Spacing = 20,

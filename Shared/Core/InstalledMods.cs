@@ -166,7 +166,7 @@ public static class InstalledMods
 
     private static string? GetModsDirectory(string? executablePath)
     {
-        string? gameDirectory = Path.GetDirectoryName(executablePath);
+        string? gameDirectory = Platforms.Current.GetGameFolder(executablePath);
         return string.IsNullOrWhiteSpace(gameDirectory)
             ? null
             : Path.Combine(gameDirectory, "Mods");

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -38,6 +37,12 @@ public sealed class LoginForm
 
         Button registerButton = ViewsHelper.CreateButton(Localization.Get("auth.registerPrompt"), OpenRegisterPage);
         registerButton.HorizontalAlignment = HorizontalAlignment.Center;
+        registerButton.Content = new TextBlock
+        {
+            Text = Localization.Get("auth.registerPrompt"),
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        };
 
         return new StackPanel
         {
@@ -50,7 +55,7 @@ public sealed class LoginForm
     {
         try
         {
-            Process.Start(new ProcessStartInfo(RegisterUrl) { UseShellExecute = true });
+            Platforms.Current.OpenUrl(RegisterUrl);
         }
         catch (Exception exception)
         {

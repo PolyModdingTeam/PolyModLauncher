@@ -20,7 +20,7 @@ public sealed class HomeView : ViewBase, IDisposable
         HorizontalAlignment = HorizontalAlignment.Center,
     };
     private readonly TextBlock _appName = new() { Text = "PolyMod", FontWeight = FontWeight.Bold, FontSize = 18, HorizontalAlignment = HorizontalAlignment.Center };
-    private readonly TextBlock _subtitle = new() { Foreground = AppTheme.MutedBrush, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly TextBlock _subtitle = new() { Foreground = AppTheme.MutedBrush, FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
     private readonly StackPanel _statusArea = new() { Spacing = 12 };
     private readonly ProgressBar _progressBar = new() { Minimum = 0, Maximum = 1 };
     private readonly TextBlock _progressText = new()
@@ -82,12 +82,12 @@ public sealed class HomeView : ViewBase, IDisposable
             Children = { _appIcon, _appName, _subtitle, _statusArea },
         };
 
-        Border card = ViewsHelper.CreateCard(new Control[] { cardContent }, 460);
+        Border card = ViewsHelper.CreateCard(new Control[] { cardContent });
         card.Padding = new Avalonia.Thickness(24);
 
         StackPanel page = new()
         {
-            HorizontalAlignment = HorizontalAlignment.Center,
+            MaxWidth = 460,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Avalonia.Thickness(28, 24),
             Spacing = 26,
@@ -127,7 +127,7 @@ public sealed class HomeView : ViewBase, IDisposable
         _gameWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _gameWatch.Tick += (_, _) =>
         {
-            if (GameProcess.IsRunning(Settings.ExecutablePath))
+            if (Platforms.Current.IsGameRunning(Settings.ExecutablePath))
             {
                 _gameSeen = true;
                 return;
@@ -164,10 +164,14 @@ public sealed class HomeView : ViewBase, IDisposable
         _loadCancellation = new CancellationTokenSource();
         CancellationToken cancellationToken = _loadCancellation.Token;
 
-        string? executablePath = Settings.ExecutablePath;
+        string? executablePath = Platforms.Current.FindGame();
+        Settings.ExecutablePath = executablePath;
         if (string.IsNullOrWhiteSpace(executablePath))
         {
-            ShowNoFolderState();
+            if (Platforms.Current.IsMobile)
+                ShowGameNotInstalledState();
+            else
+                ShowNoFolderState();
             return;
         }
 
@@ -196,6 +200,19 @@ public sealed class HomeView : ViewBase, IDisposable
             "primary");
         selectFolder.Click += (_, _) => _ = PickExecutableAsync();
         _statusArea.Children.Add(selectFolder);
+    }
+
+    private void ShowGameNotInstalledState()
+    {
+        _subtitle.Text = Localization.Get("home.gameNotInstalled");
+        _taglineAction.Text = Localization.Get("home.installPolyMod");
+        _statusArea.Children.Clear();
+        Button checkAgain = CreateWideButton(
+            new TextBlock { Text = Localization.Get("home.checkAgain"), VerticalAlignment = VerticalAlignment.Center },
+            MaterialIconKind.Refresh,
+            "primary");
+        checkAgain.Click += (_, _) => _ = RefreshAsync();
+        _statusArea.Children.Add(checkAgain);
     }
 
     private async Task LoadCompatibleVersionsAsync(CancellationToken cancellationToken)
@@ -256,7 +273,7 @@ public sealed class HomeView : ViewBase, IDisposable
 
         bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
         bool isBusy = InstallTracker.IsRunning(InstallTracker.LoaderId);
-        bool isGameRunning = _gameWatch is not null || GameProcess.IsRunning(Settings.ExecutablePath);
+        bool isGameRunning = _gameWatch is not null || Platforms.Current.IsGameRunning(Settings.ExecutablePath);
         _taglineAction.Text = Localization.Get(installed ? "home.readyToPlay" : "home.installPolyMod");
 
         if (!isBusy && _installError is not null)
@@ -392,7 +409,7 @@ public sealed class HomeView : ViewBase, IDisposable
                 "outline");
             restartButton.Click += async (_, _) =>
             {
-                GameProcess.Stop(Settings.ExecutablePath);
+                await Platforms.Current.StopGameAsync(Settings.ExecutablePath);
                 await LaunchGate.LaunchAsync(Settings.ExecutablePath!);
                 StartGameWatch();
             };

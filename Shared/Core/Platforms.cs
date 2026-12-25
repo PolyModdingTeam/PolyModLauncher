@@ -19,6 +19,13 @@ public static class Platforms
         public string ExecutableFilterName => throw new InvalidOperationException(Message);
         public PlatformSubtype Subtype => throw new InvalidOperationException(Message);
         public IReadOnlyList<string> ExecutableExtensions => throw new InvalidOperationException(Message);
+        public bool IsMobile => false;
+
+        public string? FindGame() => null;
+        public string? GetGameFolder(string? executablePath) => null;
+        public bool IsGameRunning(string? executablePath) => false;
+        public Task StopGameAsync(string? executablePath) => Task.CompletedTask;
+        public void OpenUrl(string url) => throw new InvalidOperationException(Message);
 
         public bool IsInstalled(string? executablePath) => false;
         public bool IsLoaderEnabled(string? executablePath) => false;

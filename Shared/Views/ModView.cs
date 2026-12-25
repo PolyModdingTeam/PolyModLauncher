@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -70,7 +69,7 @@ public sealed class ModView : ViewBase
 
         Border card = ViewsHelper.CreateCard(new Control[] { content });
         card.MaxWidth = 720;
-        card.Margin = new Avalonia.Thickness(28, 32);
+        card.Margin = ViewsHelper.PageMargin;
 
         return new ScrollViewer
         {
@@ -280,7 +279,7 @@ public sealed class ModView : ViewBase
 
         try
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            Platforms.Current.OpenUrl(url);
         }
         catch (Exception exception)
         {

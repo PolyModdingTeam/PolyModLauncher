@@ -15,7 +15,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
 {
     private const int PreviewSize = 600;
 
-    private readonly TextBlock _resultsLabel = new() { Foreground = AppTheme.MutedBrush };
+    private readonly TextBlock _resultsLabel = new() { Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap };
     private readonly WrapPanel _grid = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBox _searchBox = new()
     {
@@ -50,7 +50,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
         {
             MaxWidth = 1180,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Thickness(28, 32),
+            Margin = ViewsHelper.PageMargin,
             Spacing = 16,
         };
 
@@ -66,7 +66,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
         };
 
         page.Children.Add(heading);
-        page.Children.Add(new TextBlock { Text = Localization.Get("mods.catalogueSubtitle"), Foreground = AppTheme.MutedBrush });
+        page.Children.Add(new TextBlock { Text = Localization.Get("mods.catalogueSubtitle"), Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap });
 
         page.Children.Add(BuildSearchRow());
         page.Children.Add(BuildFilterRow());
@@ -141,6 +141,14 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
         UpdateSortButtons();
 
+        if (Platforms.Current.IsMobile)
+        {
+            _searchBox.Width = double.NaN;
+            _searchBox.HorizontalAlignment = HorizontalAlignment.Stretch;
+            _searchBox.Margin = new Thickness(0);
+            return new StackPanel { Spacing = 12, Children = { _searchBox, ViewsHelper.CreateHorizontalScroller(sortRow) } };
+        }
+
         Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto"), VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(_searchBox, 0);
         Grid.SetColumn(sortRow, 1);
@@ -163,7 +171,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
             },
         };
         RebuildTagFilters();
-        return row;
+        return Platforms.Current.IsMobile ? ViewsHelper.CreateHorizontalScroller(row) : row;
     }
 
     private void RebuildTagFilters()
