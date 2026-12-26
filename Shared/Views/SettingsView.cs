@@ -294,7 +294,7 @@ public sealed class SettingsView : ViewBase
             Stretch = Stretch.Uniform,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
-        sprite.Source = Assets.LoadBitmap(asset, TeamSpriteSize * 2);
+        Assets.ShowBitmap(sprite, asset, TeamSpriteSize * 2);
         RenderOptions.SetBitmapInterpolationMode(sprite, BitmapInterpolationMode.HighQuality);
 
         StackPanel member = new()

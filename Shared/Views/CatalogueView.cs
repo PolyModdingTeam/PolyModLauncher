@@ -32,14 +32,15 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
     private CancellationTokenSource? _loadCancellation;
     private List<Mod> _currentPageMods = new();
-    private Dictionary<string, string?> _installedVersions = new(StringComparer.OrdinalIgnoreCase);
+    private static Dictionary<string, string?> _installedVersions = new(StringComparer.OrdinalIgnoreCase);
     private string? _selectedTag;
     private SortMode _sortMode = SortMode.Trending;
     private int _page = 1;
     private int _totalPages;
     private string _lastSearch = "";
     private DateTime _lastScrollTime;
-    private List<string> _allTags = new();
+    private static List<string> _allTags = new();
+    private int _renderCount;
     private readonly List<(SortMode Mode, ToggleButton Button, MaterialIcon? Icon)> _sortButtons = new();
 
     private enum SortMode { Trending, Downloads, Name, Date, Rating }
@@ -112,6 +113,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
     {
         InstallTracker.Changed -= RenderGrid;
         _loadCancellation?.Cancel();
+        _renderCount++;
     }
 
     public void Dispose()
@@ -318,11 +320,10 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
         try
         {
-            _installedVersions = await ReadInstalledVersionsAsync();
-            if (cancellationToken.IsCancellationRequested) return;
-
+            Task<Dictionary<string, string?>> readingInstalled = ReadInstalledVersionsAsync();
             ModsReponse? catalogue = await BackendApi.GetModsAsync(
                 App.Backend, search, requestedPage, sort, _selectedTag, cancellationToken);
+            _installedVersions = await readingInstalled;
             if (cancellationToken.IsCancellationRequested) return;
 
             if (catalogue is not null)
@@ -394,11 +395,44 @@ public sealed class CatalogueView : ViewBase, IDisposable
         _nextPageButton.IsEnabled = _totalPages > 0 && page < _totalPages;
     }
 
-    private void RenderGrid()
+    private async void RenderGrid()
     {
-        _grid.Children.Clear();
-        foreach (Mod mod in _currentPageMods)
-            _grid.Children.Add(CreateModCard(mod));
+        _renderCount++;
+        int thisRender = _renderCount;
+        List<Mod> mods = _currentPageMods;
+
+        while (_grid.Children.Count > mods.Count)
+            _grid.Children.RemoveAt(_grid.Children.Count - 1);
+
+        for (int index = 0; index < mods.Count; index++)
+        {
+            string cardContent = DescribeCard(mods[index]);
+            bool hasOldCard = index < _grid.Children.Count;
+            if (hasOldCard && cardContent.Equals(_grid.Children[index].Tag))
+                continue;
+
+            Border card = CreateModCard(mods[index]);
+            card.Tag = cardContent;
+
+            if (hasOldCard)
+                _grid.Children[index] = card;
+            else
+                _grid.Children.Add(card);
+
+            await ViewsHelper.LetScreenUpdateAsync();
+            if (thisRender != _renderCount)
+                return;
+        }
+    }
+
+    private static string DescribeCard(Mod mod)
+    {
+        bool isInstalled = _installedVersions.TryGetValue(mod.Id, out string? installedVersion);
+        string tags = string.Join(",", mod.Tags.Select(tag => tag.Name + tag.Color));
+
+        return string.Join("|",
+            mod.Id, mod.Name, mod.Description, mod.PreviewUrl, DescribeAuthors(mod), mod.DownloadsCount, tags,
+            mod.LatestVerifiedVersion?.Version, isInstalled, installedVersion, InstallTracker.IsRunning(mod.Id));
     }
 
     private static string DescribeAuthors(Mod mod)

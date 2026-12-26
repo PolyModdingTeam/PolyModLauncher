@@ -19,6 +19,7 @@ public sealed class LibraryView : ViewBase
     private string? _pendingRemovalPath;
     private string? _statusMessage;
     private bool _modsChanged;
+    private int _refreshCount;
 
     public LibraryView(Navigator navigator) : base(navigator)
     {
@@ -88,7 +89,8 @@ public sealed class LibraryView : ViewBase
             ? Localization.Get("library.loaderInstalled", Settings.SelectedPolyModVersion ?? "")
             : Localization.Get("library.loaderNotInstalled");
 
-        Image icon = new() { Width = 48, Height = 48, Source = Assets.LoadBitmap("logo_halfbg.png", 120) };
+        Image icon = new() { Width = 48, Height = 48 };
+        Assets.ShowBitmap(icon, "logo_halfbg.png", 120);
         RenderOptions.SetBitmapInterpolationMode(icon, BitmapInterpolationMode.HighQuality);
 
         StackPanel text = new()
@@ -132,6 +134,9 @@ public sealed class LibraryView : ViewBase
 
     private async Task RefreshModsAsync()
     {
+        _refreshCount++;
+        int thisRefresh = _refreshCount;
+
         _modsArea.Children.Clear();
         _modsArea.Children.Add(new TextBlock { Text = Localization.Get("mods.loading"), Foreground = AppTheme.MutedBrush });
 
@@ -148,6 +153,9 @@ public sealed class LibraryView : ViewBase
             installed = new List<InstalledArchive>();
             disabled = new HashSet<string>();
         }
+
+        if (thisRefresh != _refreshCount)
+            return;
 
         _installed = installed;
         RefreshRestartNotice();
@@ -170,7 +178,13 @@ public sealed class LibraryView : ViewBase
         });
 
         foreach (InstalledArchive archive in installed)
+        {
             _modsArea.Children.Add(BuildModRow(archive, disabled.Contains(archive.Id)));
+
+            await ViewsHelper.LetScreenUpdateAsync();
+            if (thisRefresh != _refreshCount)
+                return;
+        }
     }
 
     private void RefreshRestartNotice()

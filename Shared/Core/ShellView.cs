@@ -16,17 +16,22 @@ public sealed class ShellView : UserControl
         VerticalContentAlignment = VerticalAlignment.Stretch,
     };
 
-    private Panel? _contentLayer;
+    private readonly Grid _root = new() { RowDefinitions = new RowDefinitions("*, Auto") };
+    private Control? _navigationBar;
 
     public ShellView(Navigator navigator)
     {
         _navigator = navigator;
 
+        Grid.SetRow(_contentHost, 0);
+        _root.Children.Add(_contentHost);
+        Content = _root;
+
         navigator.AttachHost(_contentHost);
-        navigator.Navigated += _ => Build();
+        navigator.Navigated += _ => Refresh();
         AppTheme.Changed += OnThemeChanged;
 
-        Build();
+        Refresh();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -77,29 +82,19 @@ public sealed class ShellView : UserControl
         };
     }
 
-    private void Build()
+    private void Refresh()
     {
         Background = AppTheme.Base100Brush;
         Foreground = AppTheme.BaseContentBrush;
 
-        _contentLayer?.Children.Remove(_contentHost);
-        _contentLayer = new Panel();
-        _contentLayer.Children.Add(_contentHost);
+        if (_navigationBar is not null)
+            _root.Children.Remove(_navigationBar);
 
-        Grid root = new()
-        {
-            RowDefinitions = new RowDefinitions("*, Auto"),
-        };
+        _navigationBar = BuildNavigationBar();
+        _navigationBar.IsVisible = _navigator.Current is not IChromeless;
 
-        Control navigationBar = BuildNavigationBar();
-        navigationBar.IsVisible = _navigator.Current is not IChromeless;
-
-        Grid.SetRow(_contentLayer, 0);
-        Grid.SetRow(navigationBar, 1);
-        root.Children.Add(_contentLayer);
-        root.Children.Add(navigationBar);
-
-        Content = root;
+        Grid.SetRow(_navigationBar, 1);
+        _root.Children.Add(_navigationBar);
     }
 
     private Control BuildNavigationBar()

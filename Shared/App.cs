@@ -48,6 +48,9 @@ public class App : Application
         Styles.Add(GlobalStyles.Create());
 
         AppTheme.Changed += OnThemeChanged;
+
+        if (Platforms.Current.IsMobile)
+            TouchScrolling.Enable();
     }
 
     public override void OnFrameworkInitializationCompleted()

@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Material.Icons;
 using Material.Icons.Avalonia;
 using System.Collections.Concurrent;
@@ -29,6 +30,11 @@ public static class ViewsHelper
         {
             return Platforms.Current.IsMobile ? new Thickness(16, 20) : new Thickness(28, 32);
         }
+    }
+
+    public static async Task LetScreenUpdateAsync()
+    {
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
     }
 
     public static Control CreateSplitRow(Control left, Control right)
@@ -140,8 +146,7 @@ public static class ViewsHelper
             byte[]? bytes = await ImageRequests.GetOrAdd(url, LoadImageAsync);
             if (bytes is null) return;
 
-            using MemoryStream stream = new(bytes);
-            Bitmap bitmap = Bitmap.DecodeToWidth(stream, decodeToWidth, bitmapInterpolationMode);
+            Bitmap bitmap = await Task.Run(() => DecodeImage(bytes, decodeToWidth, bitmapInterpolationMode));
             DecodedImages[cacheKey] = bitmap;
             target.Source = bitmap;
         }
@@ -149,6 +154,12 @@ public static class ViewsHelper
         {
             Console.WriteLine($"[ViewsHelper] Failed to load image '{url}': {exception.Message}");
         }
+    }
+
+    private static Bitmap DecodeImage(byte[] bytes, int width, BitmapInterpolationMode interpolationMode)
+    {
+        using MemoryStream stream = new(bytes);
+        return Bitmap.DecodeToWidth(stream, width, interpolationMode);
     }
 
     private static async Task<byte[]?> LoadImageAsync(string url)
@@ -246,6 +257,7 @@ public static class ViewsHelper
             Background = AppTheme.BaseContentBrush,
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(initialValue ? width - thumbSize - 3 : 3, 3, 0, 0),
+            IsHitTestVisible = false,
         };
 
         Border track = new()
@@ -264,13 +276,17 @@ public static class ViewsHelper
         bool value = initialValue;
         if (isEnabled)
         {
-            track.PointerPressed += (_, _) =>
+            void Flip()
             {
                 value = !value;
                 track.Background = value ? AppTheme.PrimaryBrush : AppTheme.Base300Brush;
                 thumb.Margin = new Thickness(value ? width - thumbSize - 3 : 3, 3, 0, 0);
                 onChanged(value);
-            };
+            }
+
+            Gestures.SetIsHoldingEnabled(track, false);
+            track.Tapped += (_, _) => Flip();
+            track.DoubleTapped += (_, _) => Flip();
         }
 
         return track;

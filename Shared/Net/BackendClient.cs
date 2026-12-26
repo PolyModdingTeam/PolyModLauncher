@@ -49,7 +49,7 @@ public sealed class BackendClient : IDisposable
         using var response = await SendWithRefreshAsync(
             () => new HttpRequestMessage(HttpMethod.Get, path), ct);
         await ThrowIfFailed(response, ct);
-        return await response.Content.ReadFromJsonAsync<T>(cancellationToken: ct);
+        return await Task.Run(() => response.Content.ReadFromJsonAsync<T>(cancellationToken: ct), ct);
     }
 
     public async Task<byte[]> GetBytesAsync(string path, CancellationToken ct = default)

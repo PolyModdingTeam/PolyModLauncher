@@ -15,7 +15,8 @@ public static class ModChecksum
             if (name.EndsWith('/')) continue;
             if (name == "manifest.json") continue;
 
-            entries.Add($"{name}:{HashBytes(ReadEntry(entry))}");
+            using Stream stream = entry.Open();
+            entries.Add($"{name}:{HashStream(stream)}");
         }
         entries.Sort(StringComparer.Ordinal);
 
@@ -30,7 +31,8 @@ public static class ModChecksum
             string name = Path.GetRelativePath(folder, file).Replace('\\', '/');
             if (name == "manifest.json") continue;
 
-            entries.Add($"{name}:{HashBytes(File.ReadAllBytes(file))}");
+            using FileStream stream = File.OpenRead(file);
+            entries.Add($"{name}:{HashStream(stream)}");
         }
         entries.Sort(StringComparer.Ordinal);
 
@@ -67,17 +69,9 @@ public static class ModChecksum
         return version ?? "";
     }
 
-    private static byte[] ReadEntry(ZipArchiveEntry entry)
+    private static string HashStream(Stream stream)
     {
-        using Stream stream = entry.Open();
-        using MemoryStream memory = new();
-        stream.CopyTo(memory);
-        return memory.ToArray();
-    }
-
-    private static string HashBytes(byte[] data)
-    {
-        return Convert.ToHexString(SHA256.HashData(data));
+        return Convert.ToHexString(SHA256.HashData(stream));
     }
 
     private static string Hash(string data)

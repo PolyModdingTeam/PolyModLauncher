@@ -38,6 +38,7 @@ public sealed class HomeView : ViewBase, IDisposable
     private bool _onlyPrereleaseAvailable;
     private IReadOnlyList<PolyModVersion>? _compatibleVersions;
     private string? _gameVersion;
+    private string? _installedPolyModVersion;
     private static string? _updatingToVersion;
     private static InstallProgress? _installStatus;
     private static string? _installError;
@@ -45,7 +46,7 @@ public sealed class HomeView : ViewBase, IDisposable
 
     public HomeView(Navigator navigator) : base(navigator)
     {
-        _appIcon.Source = Assets.LoadBitmap("logo_halfbg.png", 160);
+        Assets.ShowBitmap(_appIcon, "logo_halfbg.png", 160);
         RenderOptions.SetBitmapInterpolationMode(_appIcon, BitmapInterpolationMode.HighQuality);
     }
 
@@ -150,12 +151,21 @@ public sealed class HomeView : ViewBase, IDisposable
         _gameWatch = null;
     }
 
-    private void OnInstallStateChanged()
+    private async void OnInstallStateChanged()
     {
         if (string.IsNullOrWhiteSpace(Settings.ExecutablePath))
             return;
 
+        if (!InstallTracker.IsRunning(InstallTracker.LoaderId))
+            await ReadInstalledPolyModVersionAsync();
+
         ShowReadyControls();
+    }
+
+    private async Task ReadInstalledPolyModVersionAsync()
+    {
+        string? executablePath = Settings.ExecutablePath;
+        _installedPolyModVersion = await Task.Run(() => Platforms.Current.GetInstalledPolyModVersion(executablePath));
     }
 
     private async Task RefreshAsync()
@@ -164,8 +174,13 @@ public sealed class HomeView : ViewBase, IDisposable
         _loadCancellation = new CancellationTokenSource();
         CancellationToken cancellationToken = _loadCancellation.Token;
 
-        string? executablePath = Platforms.Current.FindGame();
+        _subtitle.Text = Localization.Get("home.detecting");
+        _statusArea.Children.Clear();
+
+        string? executablePath = await Task.Run(() => Platforms.Current.FindGame());
         Settings.ExecutablePath = executablePath;
+        if (cancellationToken.IsCancellationRequested) return;
+
         if (string.IsNullOrWhiteSpace(executablePath))
         {
             if (Platforms.Current.IsMobile)
@@ -174,9 +189,6 @@ public sealed class HomeView : ViewBase, IDisposable
                 ShowNoFolderState();
             return;
         }
-
-        _subtitle.Text = Localization.Get("home.detecting");
-        _statusArea.Children.Clear();
 
         string? installedVersion = await TryGetInstalledVersionAsync(executablePath, cancellationToken);
         if (cancellationToken.IsCancellationRequested) return;
@@ -219,7 +231,9 @@ public sealed class HomeView : ViewBase, IDisposable
     {
         try
         {
-            IReadOnlyList<PolyModVersion> allVersions = await Platforms.Current.GetCompatibleVersionsAsync(Settings.ExecutablePath!);
+            string executablePath = Settings.ExecutablePath!;
+            IReadOnlyList<PolyModVersion> allVersions = await Task.Run(() => Platforms.Current.GetCompatibleVersionsAsync(executablePath));
+            await ReadInstalledPolyModVersionAsync();
             if (cancellationToken.IsCancellationRequested) return;
 
             IReadOnlyList<PolyModVersion> versions = Settings.ShowPrereleaseVersions
@@ -340,7 +354,7 @@ public sealed class HomeView : ViewBase, IDisposable
         uninstallButton.IsEnabled = !isBusy;
 
         PolyModVersion? newerVersion = installed && !isBusy && !isGameRunning && compatibleVersions is not null
-            ? FindNewerPolyModVersion(compatibleVersions)
+            ? FindNewerPolyModVersion(compatibleVersions, _installedPolyModVersion)
             : null;
         if (newerVersion is not null)
             _statusArea.Children.Add(ViewsHelper.CreateBanner(
@@ -432,9 +446,8 @@ public sealed class HomeView : ViewBase, IDisposable
             });
     }
 
-    private static PolyModVersion? FindNewerPolyModVersion(IReadOnlyList<PolyModVersion> versions)
+    private static PolyModVersion? FindNewerPolyModVersion(IReadOnlyList<PolyModVersion> versions, string? installedVersion)
     {
-        string? installedVersion = Platforms.Current.GetInstalledPolyModVersion(Settings.ExecutablePath);
         if (installedVersion is null)
             return null;
 

@@ -376,3 +376,4 @@ Directory.Build.Override.props
 !.gitignore
 test.txt
 *.pdn
+upload-apk.bat
