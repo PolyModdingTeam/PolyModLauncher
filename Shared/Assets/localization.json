@@ -413,6 +413,9 @@
   "home.restart": {
     "English": "Restart game"
   },
+  "mods.duplicateId": {
+    "English": "Several installed mods have this id, so only one of them will load. Remove the ones you don't need. This one is {0}."
+  },
   "mods.handAdded": {
     "English": "Added manually, not from the catalogue."
   },

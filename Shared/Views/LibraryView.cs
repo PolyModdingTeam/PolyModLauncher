@@ -16,7 +16,7 @@ public sealed class LibraryView : ViewBase
     private readonly StackPanel _restartNotice = new() { Spacing = 10 };
 
     private List<InstalledArchive> _installed = new();
-    private string? _pendingRemovalId;
+    private string? _pendingRemovalPath;
     private string? _statusMessage;
     private bool _modsChanged;
 
@@ -206,6 +206,11 @@ public sealed class LibraryView : ViewBase
             .ToList();
     }
 
+    private bool HasDuplicate(InstalledArchive archive)
+    {
+        return _installed.Count(other => other.Id.Equals(archive.Id, StringComparison.OrdinalIgnoreCase)) > 1;
+    }
+
     private Control BuildEmptyState()
     {
         Button browse = new()
@@ -317,8 +322,9 @@ public sealed class LibraryView : ViewBase
             await RefreshModsAsync();
         };
 
-        List<string> dependents = FindDependents(archive.Id);
-        bool isConfirming = _pendingRemovalId == archive.Id;
+        bool hasDuplicate = HasDuplicate(archive);
+        List<string> dependents = hasDuplicate ? new List<string>() : FindDependents(archive.Id);
+        bool isConfirming = _pendingRemovalPath == archive.ArchivePath;
 
         Button remove = new()
         {
@@ -329,12 +335,12 @@ public sealed class LibraryView : ViewBase
         {
             if ((dependents.Count > 0 || archive.AddedByHand) && !isConfirming)
             {
-                _pendingRemovalId = archive.Id;
+                _pendingRemovalPath = archive.ArchivePath;
                 await RefreshModsAsync();
                 return;
             }
 
-            _pendingRemovalId = null;
+            _pendingRemovalPath = null;
             try
             {
                 await InstalledMods.RemoveAsync(archive.ArchivePath);
@@ -360,7 +366,7 @@ public sealed class LibraryView : ViewBase
             };
             cancel.Click += async (_, _) =>
             {
-                _pendingRemovalId = null;
+                _pendingRemovalPath = null;
                 await RefreshModsAsync();
             };
             actions.Children.Add(cancel);
@@ -369,6 +375,9 @@ public sealed class LibraryView : ViewBase
         actions.Children.Add(remove);
 
         StackPanel rowContent = new() { Spacing = 10, Children = { ViewsHelper.CreateSplitRow(text, actions) } };
+
+        if (hasDuplicate)
+            rowContent.Children.Add(BuildWarning(Localization.Get("mods.duplicateId", Path.GetFileName(archive.ArchivePath))));
 
         if (archive.AddedByHand)
             rowContent.Children.Add(BuildWarning(Localization.Get(

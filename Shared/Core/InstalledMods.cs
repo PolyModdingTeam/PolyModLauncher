@@ -29,18 +29,25 @@ public static class InstalledMods
         string checksum = ReadChecksum(modId, archiveBytes);
 
         List<InstalledArchive> installed = await ReadAsync(executablePath);
-        InstalledArchive? existing = installed.FirstOrDefault(archive =>
-            archive.Id.Equals(modId, StringComparison.OrdinalIgnoreCase) &&
-            archive.Checksum.Equals(checksum, StringComparison.OrdinalIgnoreCase));
+        List<InstalledArchive> copies = installed
+            .Where(archive => archive.Id.Equals(modId, StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-        if (existing is not null)
-            return existing.ArchivePath;
+        if (copies.Count == 1 && copies[0].Checksum.Equals(checksum, StringComparison.OrdinalIgnoreCase))
+            return copies[0].ArchivePath;
 
-        string fileName = GetArchiveFileName(modId, checksum, installed);
-        string archivePath = Path.Combine(modsDirectory, fileName);
+        List<InstalledArchive> oldArchives = copies.Where(archive => !archive.AddedByHand).ToList();
+        string archivePath = oldArchives.Count > 0
+            ? oldArchives[0].ArchivePath
+            : Path.Combine(modsDirectory, GetArchiveFileName(modId, checksum, installed));
+
         string temporaryPath = archivePath + ".tmp";
         await File.WriteAllBytesAsync(temporaryPath, archiveBytes);
-        File.Move(temporaryPath, archivePath, overwrite: false);
+        File.Move(temporaryPath, archivePath, overwrite: true);
+
+        foreach (InstalledArchive oldArchive in oldArchives.Skip(1))
+            await RemoveAsync(oldArchive.ArchivePath);
+
         return archivePath;
     }
 

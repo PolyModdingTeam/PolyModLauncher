@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using Material.Icons;
 using Material.Icons.Avalonia;
 using PolyModLauncher.Core;
@@ -16,7 +17,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
     private const int PreviewSize = 600;
 
     private readonly TextBlock _resultsLabel = new() { Foreground = AppTheme.MutedBrush, TextWrapping = TextWrapping.Wrap };
-    private readonly WrapPanel _grid = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+    private readonly Panel _grid = CreateGrid();
     private readonly TextBox _searchBox = new()
     {
         Watermark = Localization.Get("mods.searchPlaceholder"),
@@ -37,6 +38,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
     private int _page = 1;
     private int _totalPages;
     private string _lastSearch = "";
+    private DateTime _lastScrollTime;
     private List<string> _allTags = new();
     private readonly List<(SortMode Mode, ToggleButton Button, MaterialIcon? Icon)> _sortButtons = new();
 
@@ -74,11 +76,29 @@ public sealed class CatalogueView : ViewBase, IDisposable
         page.Children.Add(_grid);
         page.Children.Add(BuildPaginationRow());
 
-        return new ScrollViewer
+        ScrollViewer scroller = new()
         {
             Content = page,
             HorizontalContentAlignment = HorizontalAlignment.Center,
         };
+
+        if (Platforms.Current.IsMobile)
+            scroller.ScrollChanged += (_, _) => _lastScrollTime = DateTime.UtcNow;
+
+        return scroller;
+    }
+
+    private static Panel CreateGrid()
+    {
+        if (Platforms.Current.IsMobile)
+            return new StackPanel { Spacing = 12 };
+
+        return new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
+    }
+
+    private bool WasJustScrolled()
+    {
+        return DateTime.UtcNow - _lastScrollTime < TimeSpan.FromMilliseconds(400);
     }
 
     public override void OnShown()
@@ -393,7 +413,15 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
     private Border CreateModCard(Mod mod)
     {
-        Image previewImage = new() { Height = 160, Width = 280, HorizontalAlignment = HorizontalAlignment.Stretch, Stretch = Stretch.UniformToFill };
+        bool isMobile = Platforms.Current.IsMobile;
+
+        Image previewImage = new()
+        {
+            Height = isMobile ? 64 : 160,
+            Width = isMobile ? 64 : 280,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Stretch = Stretch.UniformToFill,
+        };
         ViewsHelper.FetchImage(previewImage, mod.PreviewUrl, PreviewSize);
 
         StackPanel authorRow = new()
@@ -406,7 +434,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = 4,
-                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.AccountCircleOutline, 14, AppTheme.MutedBrush), new TextBlock { Text = DescribeAuthors(mod), Foreground = AppTheme.MutedBrush, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = 170 } },
+                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.AccountCircleOutline, 14, AppTheme.MutedBrush), new TextBlock { Text = DescribeAuthors(mod), Foreground = AppTheme.MutedBrush, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = isMobile ? 110 : 170 } },
                 },
                 new StackPanel
                 {
@@ -417,14 +445,14 @@ public sealed class CatalogueView : ViewBase, IDisposable
             },
         };
 
+        TextBlock name = new() { Text = mod.Name, FontWeight = FontWeight.SemiBold, FontSize = 16 };
+
         StackPanel content = new()
         {
             Spacing = 6,
             Children =
             {
-                previewImage,
-                new TextBlock { Text = mod.Name, FontWeight = FontWeight.SemiBold, FontSize = 16 },
-                authorRow,
+                isMobile ? CreateMobileCardHeader(previewImage, name, authorRow) : CreateCardHeader(previewImage, name, authorRow),
                 new TextBlock
                 {
                     Text = mod.Description ?? Localization.Get("mods.noDescription"),
@@ -456,7 +484,11 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
         Button installButton = ViewsHelper.CreateButton(
             buttonText,
-            () => _ = InstallModAsync(mod),
+            () =>
+            {
+                if (!WasJustScrolled())
+                    _ = InstallModAsync(mod);
+            },
             isInstalled && !hasUpdate ? "outline" : "primary");
         installButton.HorizontalAlignment = HorizontalAlignment.Stretch;
         installButton.HorizontalContentAlignment = HorizontalAlignment.Center;
@@ -464,15 +496,41 @@ public sealed class CatalogueView : ViewBase, IDisposable
         content.Children.Add(installButton);
         content.Children.Add(new ProgressBar { IsIndeterminate = true, IsVisible = isInstalling });
 
-        Border card = ViewsHelper.CreateCard(new Control[] { content }, 300);
-        card.Margin = new Thickness(6);
+        Border card = ViewsHelper.CreateCard(new Control[] { content }, isMobile ? double.NaN : 300);
+        card.Margin = new Thickness(isMobile ? 0 : 6);
         card.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
-        card.PointerPressed += (_, args) =>
+        card.Tapped += (_, args) =>
         {
-            if (args.Source is not Button)
+            Button? tappedButton = (args.Source as Visual)?.FindAncestorOfType<Button>(true);
+            if (tappedButton is null && !WasJustScrolled())
                 Nav.NavigateTo(new ModView(Nav, mod));
         };
         return card;
+    }
+
+    private static Control CreateCardHeader(Image previewImage, TextBlock name, Control authorRow)
+    {
+        return new StackPanel { Spacing = 6, Children = { previewImage, name, authorRow } };
+    }
+
+    private static Control CreateMobileCardHeader(Image previewImage, TextBlock name, Control authorRow)
+    {
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
+
+        StackPanel text = new()
+        {
+            Spacing = 6,
+            Margin = new Thickness(12, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Children = { name, authorRow },
+        };
+
+        Grid header = new() { ColumnDefinitions = new ColumnDefinitions("Auto, *") };
+        Grid.SetColumn(previewImage, 0);
+        Grid.SetColumn(text, 1);
+        header.Children.Add(previewImage);
+        header.Children.Add(text);
+        return header;
     }
 
     private Task InstallModAsync(Mod mod)
