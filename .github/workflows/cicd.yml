@@ -41,9 +41,46 @@ jobs:
         name: PolyModLauncher-${{ matrix.rid }}
         path: Releases/
 
+  build-android:
+    name: Build android-arm64
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+    - name: Cache NuGet packages
+      uses: actions/cache@v4
+      with:
+        path: ~/.nuget/packages
+        key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+    - name: Install Android workload
+      run: dotnet workload install android
+    - name: Load signing key
+      if: github.event_name == 'workflow_dispatch'
+      env:
+        KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      run: |
+        if [ -z "$KEYSTORE_BASE64" ]; then
+          echo "::error::The ANDROID_KEYSTORE_BASE64 secret is missing, see Releasing in the README"
+          exit 1
+        fi
+        echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/polymod.keystore"
+        echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/polymod.keystore" >> $GITHUB_ENV
+    - name: Package
+      shell: pwsh
+      env:
+        ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      run: ./scripts/pack-android.ps1 -BuildNumber ${{ github.run_number }}
+    - name: Upload artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: PolyModLauncher-android-arm64
+        path: Releases/
+
   release:
     name: Release
-    needs: build
+    needs: [build, build-android]
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:

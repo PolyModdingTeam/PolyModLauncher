@@ -58,12 +58,27 @@ dotnet run --project Desktop
 
 This publishes a self-contained build into `Releases/PolyModLauncher-win-x64.zip`. With [Inno Setup 6](https://jrsoftware.org/isinfo.php) installed it also builds `PolyModLauncher-Setup.exe`. On Linux, use `scripts/pack.sh linux-x64`.
 
+For Android, install the workload once with `dotnet workload install android`, then run:
+
+```powershell
+.\scripts\pack-android.ps1
+```
+
+This builds `Releases/PolyModLauncher-android-arm64.apk`, signed with your local debug key.
+
 ### Releasing
 
 1. Bump `LauncherVersion` in [Directory.Build.props](Directory.Build.props).
 2. Run the **CI/CD** workflow by hand from the Actions tab.
 
-The workflow publishes a GitHub release tagged `v<version>`. Installed launchers find it on their next update check.
+The workflow publishes a GitHub release tagged `v<version>`. Installed desktop launchers find it on their next update check.
+
+The Android build needs two repository secrets, and the release fails without them:
+
+- `ANDROID_KEYSTORE_BASE64`: the signing keystore, encoded as base64. The key alias must be `polymod`.
+- `ANDROID_KEYSTORE_PASSWORD`: the password of the keystore.
+
+Keep a backup of the keystore. Android only installs an update when it is signed with the same key as before.
 
 ## License
 
