@@ -3,6 +3,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Material.Icons;
+using Material.Icons.Avalonia;
 using PolyModLauncher.Core;
 
 namespace PolyModLauncher.Views;
@@ -15,9 +16,10 @@ public sealed class LibraryView : ViewBase
     private readonly StackPanel _restartNotice = new() { Spacing = 10 };
 
     private List<InstalledArchive> _installed = new();
-    private string? _pendingRemovalId;
+    private string? _pendingRemovalPath;
     private string? _statusMessage;
     private bool _modsChanged;
+    private int _refreshCount;
 
     public LibraryView(Navigator navigator) : base(navigator)
     {
@@ -61,7 +63,7 @@ public sealed class LibraryView : ViewBase
             Spacing = 10,
             MaxWidth = 900,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Avalonia.Thickness(28, 32),
+            Margin = ViewsHelper.PageMargin,
             Children = { header, _restartNotice, _loaderArea, modsHeader, _modsArea },
         };
 
@@ -87,7 +89,8 @@ public sealed class LibraryView : ViewBase
             ? Localization.Get("library.loaderInstalled", Settings.SelectedPolyModVersion ?? "")
             : Localization.Get("library.loaderNotInstalled");
 
-        Image icon = new() { Width = 48, Height = 48, Source = Assets.LoadBitmap("logo_halfbg.png", 120) };
+        Image icon = new() { Width = 48, Height = 48 };
+        Assets.ShowBitmap(icon, "logo_halfbg.png", 120);
         RenderOptions.SetBitmapInterpolationMode(icon, BitmapInterpolationMode.HighQuality);
 
         StackPanel text = new()
@@ -124,19 +127,16 @@ public sealed class LibraryView : ViewBase
         };
         manage.Click += (_, _) => Nav.Reset(new HomeView(Nav));
 
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
-        Grid.SetColumn(left, 0);
-        Grid.SetColumn(manage, 1);
-        row.Children.Add(left);
-        row.Children.Add(manage);
-
-        Border card = ViewsHelper.CreateCard(new Control[] { row });
+        Border card = ViewsHelper.CreateCard(new Control[] { ViewsHelper.CreateSplitRow(left, manage) });
         card.Padding = new Avalonia.Thickness(20);
         _loaderArea.Children.Add(card);
     }
 
     private async Task RefreshModsAsync()
     {
+        _refreshCount++;
+        int thisRefresh = _refreshCount;
+
         _modsArea.Children.Clear();
         _modsArea.Children.Add(new TextBlock { Text = Localization.Get("mods.loading"), Foreground = AppTheme.MutedBrush });
 
@@ -153,6 +153,9 @@ public sealed class LibraryView : ViewBase
             installed = new List<InstalledArchive>();
             disabled = new HashSet<string>();
         }
+
+        if (thisRefresh != _refreshCount)
+            return;
 
         _installed = installed;
         RefreshRestartNotice();
@@ -175,14 +178,20 @@ public sealed class LibraryView : ViewBase
         });
 
         foreach (InstalledArchive archive in installed)
+        {
             _modsArea.Children.Add(BuildModRow(archive, disabled.Contains(archive.Id)));
+
+            await ViewsHelper.LetScreenUpdateAsync();
+            if (thisRefresh != _refreshCount)
+                return;
+        }
     }
 
     private void RefreshRestartNotice()
     {
         _restartNotice.Children.Clear();
 
-        if (!_modsChanged || !GameProcess.IsRunning(Settings.ExecutablePath))
+        if (!_modsChanged || !Platforms.Current.IsGameRunning(Settings.ExecutablePath))
             return;
 
         _restartNotice.Children.Add(ViewsHelper.CreateBanner(
@@ -194,7 +203,7 @@ public sealed class LibraryView : ViewBase
 
     private async Task RestartGameAsync()
     {
-        GameProcess.Stop(Settings.ExecutablePath);
+        await Platforms.Current.StopGameAsync(Settings.ExecutablePath);
         _modsChanged = false;
         RefreshRestartNotice();
 
@@ -209,6 +218,11 @@ public sealed class LibraryView : ViewBase
                 && archive.Dependencies.Contains(modId, StringComparer.OrdinalIgnoreCase))
             .Select(archive => archive.Id)
             .ToList();
+    }
+
+    private bool HasDuplicate(InstalledArchive archive)
+    {
+        return _installed.Count(other => other.Id.Equals(archive.Id, StringComparison.OrdinalIgnoreCase)) > 1;
     }
 
     private Control BuildEmptyState()
@@ -322,8 +336,9 @@ public sealed class LibraryView : ViewBase
             await RefreshModsAsync();
         };
 
-        List<string> dependents = FindDependents(archive.Id);
-        bool isConfirming = _pendingRemovalId == archive.Id;
+        bool hasDuplicate = HasDuplicate(archive);
+        List<string> dependents = hasDuplicate ? new List<string>() : FindDependents(archive.Id);
+        bool isConfirming = _pendingRemovalPath == archive.ArchivePath;
 
         Button remove = new()
         {
@@ -334,12 +349,12 @@ public sealed class LibraryView : ViewBase
         {
             if ((dependents.Count > 0 || archive.AddedByHand) && !isConfirming)
             {
-                _pendingRemovalId = archive.Id;
+                _pendingRemovalPath = archive.ArchivePath;
                 await RefreshModsAsync();
                 return;
             }
 
-            _pendingRemovalId = null;
+            _pendingRemovalPath = null;
             try
             {
                 await InstalledMods.RemoveAsync(archive.ArchivePath);
@@ -365,7 +380,7 @@ public sealed class LibraryView : ViewBase
             };
             cancel.Click += async (_, _) =>
             {
-                _pendingRemovalId = null;
+                _pendingRemovalPath = null;
                 await RefreshModsAsync();
             };
             actions.Children.Add(cancel);
@@ -373,13 +388,10 @@ public sealed class LibraryView : ViewBase
 
         actions.Children.Add(remove);
 
-        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
-        Grid.SetColumn(text, 0);
-        Grid.SetColumn(actions, 1);
-        row.Children.Add(text);
-        row.Children.Add(actions);
+        StackPanel rowContent = new() { Spacing = 10, Children = { ViewsHelper.CreateSplitRow(text, actions) } };
 
-        StackPanel rowContent = new() { Spacing = 10, Children = { row } };
+        if (hasDuplicate)
+            rowContent.Children.Add(BuildWarning(Localization.Get("mods.duplicateId", Path.GetFileName(archive.ArchivePath))));
 
         if (archive.AddedByHand)
             rowContent.Children.Add(BuildWarning(Localization.Get(
@@ -401,13 +413,15 @@ public sealed class LibraryView : ViewBase
 
     private static Control BuildWarning(string text)
     {
-        return new StackPanel
+        MaterialIcon icon = ViewsHelper.CreateIcon(MaterialIconKind.AlertOutline, 15, AppTheme.WarningBrush);
+        icon.Margin = new Avalonia.Thickness(0, 0, 8, 0);
+        DockPanel.SetDock(icon, Dock.Left);
+
+        return new DockPanel
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
             Children =
             {
-                ViewsHelper.CreateIcon(MaterialIconKind.AlertOutline, 15, AppTheme.WarningBrush),
+                icon,
                 new TextBlock
                 {
                     Text = text,

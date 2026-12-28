@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -67,7 +66,7 @@ public sealed class SettingsView : ViewBase
             Spacing = 14,
             MaxWidth = 900,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Avalonia.Thickness(28, 32),
+            Margin = ViewsHelper.PageMargin,
             Children =
             {
                 header,
@@ -132,6 +131,10 @@ public sealed class SettingsView : ViewBase
                     _ = PolyModConfig.SetDebugAsync(Settings.ExecutablePath, value);
             }));
 
+        if (Platforms.Current.IsMobile)
+            return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
+                prerelease, disablePolyMod, developerMode);
+
         return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
             gameFolder, prerelease, storeLaunch, disablePolyMod, developerMode);
     }
@@ -184,6 +187,9 @@ public sealed class SettingsView : ViewBase
 
         Control team = BuildTeam();
 
+        if (Platforms.Current.IsMobile)
+            return CreateSection(MaterialIconKind.InformationOutline, Localization.Get("settings.about"), identity, links, team);
+
         TextBlock updateStatus = new()
         {
             Text = Localization.Get("settings.updateIdle"),
@@ -230,7 +236,7 @@ public sealed class SettingsView : ViewBase
         StackPanel team = new()
         {
             Spacing = 14,
-            Width = TeamMemberWidth * TeamColumns,
+            MaxWidth = TeamMemberWidth * TeamColumns,
             HorizontalAlignment = HorizontalAlignment.Center,
             Margin = new Thickness(0, 14, 0, 0),
             Children =
@@ -288,7 +294,7 @@ public sealed class SettingsView : ViewBase
             Stretch = Stretch.Uniform,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
-        sprite.Source = Assets.LoadBitmap(asset, TeamSpriteSize * 2);
+        Assets.ShowBitmap(sprite, asset, TeamSpriteSize * 2);
         RenderOptions.SetBitmapInterpolationMode(sprite, BitmapInterpolationMode.HighQuality);
 
         StackPanel member = new()
@@ -354,7 +360,7 @@ public sealed class SettingsView : ViewBase
     {
         try
         {
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+            Platforms.Current.OpenUrl(url);
         }
         catch (Exception exception)
         {

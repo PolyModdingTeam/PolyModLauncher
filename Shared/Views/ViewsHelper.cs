@@ -1,9 +1,11 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
+using Avalonia.Threading;
 using Material.Icons;
 using Material.Icons.Avalonia;
 using System.Collections.Concurrent;
@@ -21,6 +23,42 @@ public static class ViewsHelper
         "PolyModLauncher", "images");
     private static readonly ConcurrentDictionary<string, Task<byte[]?>> ImageRequests = new();
     private static readonly ConcurrentDictionary<string, Bitmap> DecodedImages = new();
+
+    public static Thickness PageMargin
+    {
+        get
+        {
+            return Platforms.Current.IsMobile ? new Thickness(16, 20) : new Thickness(28, 32);
+        }
+    }
+
+    public static async Task LetScreenUpdateAsync()
+    {
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+    }
+
+    public static Control CreateSplitRow(Control left, Control right)
+    {
+        if (Platforms.Current.IsMobile)
+            return new StackPanel { Spacing = 12, Children = { left, right } };
+
+        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
+        Grid.SetColumn(left, 0);
+        Grid.SetColumn(right, 1);
+        row.Children.Add(left);
+        row.Children.Add(right);
+        return row;
+    }
+
+    public static Control CreateHorizontalScroller(Control content)
+    {
+        return new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = content,
+        };
+    }
 
     public static Border CreateCard(IEnumerable<Control> children, double width = double.NaN)
     {
@@ -108,8 +146,7 @@ public static class ViewsHelper
             byte[]? bytes = await ImageRequests.GetOrAdd(url, LoadImageAsync);
             if (bytes is null) return;
 
-            using MemoryStream stream = new(bytes);
-            Bitmap bitmap = Bitmap.DecodeToWidth(stream, decodeToWidth, bitmapInterpolationMode);
+            Bitmap bitmap = await Task.Run(() => DecodeImage(bytes, decodeToWidth, bitmapInterpolationMode));
             DecodedImages[cacheKey] = bitmap;
             target.Source = bitmap;
         }
@@ -117,6 +154,12 @@ public static class ViewsHelper
         {
             Console.WriteLine($"[ViewsHelper] Failed to load image '{url}': {exception.Message}");
         }
+    }
+
+    private static Bitmap DecodeImage(byte[] bytes, int width, BitmapInterpolationMode interpolationMode)
+    {
+        using MemoryStream stream = new(bytes);
+        return Bitmap.DecodeToWidth(stream, width, interpolationMode);
     }
 
     private static async Task<byte[]?> LoadImageAsync(string url)
@@ -165,25 +208,37 @@ public static class ViewsHelper
 
     public static Button CreateNavButton(string text, MaterialIconKind icon, bool isActive, Action click)
     {
+        bool isMobile = Platforms.Current.IsMobile;
+        MaterialIcon buttonIcon = CreateIcon(icon, isMobile ? 22 : 16, isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush);
+        TextBlock label = new()
+        {
+            Text = text,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush,
+        };
+
         StackPanel content = new()
         {
-            Orientation = Orientation.Horizontal,
-            Spacing = 8,
-            Children =
-            {
-                CreateIcon(icon, 16, isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush),
-                new TextBlock
-                {
-                    Text = text,
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush,
-                },
-            },
+            Orientation = isMobile ? Orientation.Vertical : Orientation.Horizontal,
+            Spacing = isMobile ? 2 : 8,
+            Children = { buttonIcon, label },
         };
 
         Button button = new() { Content = content, Classes = { "navlink" }, Cursor = new Cursor(StandardCursorType.Hand) };
         if (isActive)
             button.Classes.Add("active");
+
+        if (isMobile)
+        {
+            label.FontSize = 10;
+            button.Padding = new Thickness(2, 8);
+            button.Margin = new Thickness(2, 0);
+            button.CornerRadius = new CornerRadius(14);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.HorizontalContentAlignment = HorizontalAlignment.Center;
+        }
+
         button.Click += (_, _) => click();
         return button;
     }
@@ -202,6 +257,7 @@ public static class ViewsHelper
             Background = AppTheme.BaseContentBrush,
             HorizontalAlignment = HorizontalAlignment.Left,
             Margin = new Thickness(initialValue ? width - thumbSize - 3 : 3, 3, 0, 0),
+            IsHitTestVisible = false,
         };
 
         Border track = new()
@@ -220,13 +276,17 @@ public static class ViewsHelper
         bool value = initialValue;
         if (isEnabled)
         {
-            track.PointerPressed += (_, _) =>
+            void Flip()
             {
                 value = !value;
                 track.Background = value ? AppTheme.PrimaryBrush : AppTheme.Base300Brush;
                 thumb.Margin = new Thickness(value ? width - thumbSize - 3 : 3, 3, 0, 0);
                 onChanged(value);
-            };
+            }
+
+            Gestures.SetIsHoldingEnabled(track, false);
+            track.Tapped += (_, _) => Flip();
+            track.DoubleTapped += (_, _) => Flip();
         }
 
         return track;

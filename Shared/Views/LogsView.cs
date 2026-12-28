@@ -1,6 +1,7 @@
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -14,6 +15,9 @@ namespace PolyModLauncher.Views;
 public sealed class LogsView : ViewBase
 {
     private const int MaxVisibleLines = 1000;
+    private const int LogFontSize = 12;
+
+    private static readonly FontFamily LogFont = new("Consolas, Menlo, monospace");
 
     private static readonly FilePickerFileType ZipFileType = new("Zip")
     {
@@ -30,11 +34,16 @@ public sealed class LogsView : ViewBase
     };
     private readonly SelectableTextBlock _logText = new()
     {
-        FontFamily = new FontFamily("Consolas, Menlo, monospace"),
-        FontSize = 12,
+        FontFamily = LogFont,
+        FontSize = LogFontSize,
         TextWrapping = TextWrapping.Wrap,
     };
-    private readonly ScrollViewer _logScroller = new();
+    private readonly ItemsControl _logLines = new()
+    {
+        ItemsPanel = new FuncTemplate<Panel?>(() => new VirtualizingStackPanel()),
+        ItemTemplate = new FuncDataTemplate<string>((line, _) => CreateLine(line)),
+    };
+    private readonly ScrollViewer _logScroller = new() { BringIntoViewOnFocusChange = false };
     private readonly Button _copyButton;
     private readonly Button _saveButton;
 
@@ -73,7 +82,7 @@ public sealed class LogsView : ViewBase
             Children = { title, _picker, buttons, _status },
         };
 
-        _logScroller.Content = _logText;
+        _logScroller.Content = Platforms.Current.IsMobile ? _logLines : _logText;
         Border logCard = new() { Child = _logScroller, Padding = new Thickness(12), Classes = { "card" } };
 
         Grid page = new()
@@ -93,6 +102,17 @@ public sealed class LogsView : ViewBase
     public override void OnShown()
     {
         _ = RefreshAsync();
+    }
+
+    private static TextBlock CreateLine(string? line)
+    {
+        return new TextBlock
+        {
+            Text = line,
+            FontFamily = LogFont,
+            FontSize = LogFontSize,
+            TextWrapping = TextWrapping.Wrap,
+        };
     }
 
     private static void AddButton(WrapPanel buttons, Button button)
@@ -123,13 +143,24 @@ public sealed class LogsView : ViewBase
 
         if (!hasLogs)
         {
-            _logText.Text = "";
+            ShowLines(new List<string>());
             _status.Text = Localization.Get("logs.empty");
             return;
         }
 
-        _picker.SelectedItem = _logs.FirstOrDefault(log => log.FullPath == selectedPath) ?? _logs[0];
-        await ShowSelectedLogAsync();
+        LogFile selectedLog = _logs.FirstOrDefault(log => log.FullPath == selectedPath) ?? _logs[0];
+        if (selectedLog.Equals(_picker.SelectedItem))
+            await ShowSelectedLogAsync();
+        else
+            _picker.SelectedItem = selectedLog;
+    }
+
+    private void ShowLines(List<string> lines)
+    {
+        if (Platforms.Current.IsMobile)
+            _logLines.ItemsSource = lines;
+        else
+            _logText.Text = string.Join('\n', lines);
     }
 
     private async Task ShowSelectedLogAsync()
@@ -142,7 +173,7 @@ public sealed class LogsView : ViewBase
             string text = await LogFiles.ReadAsync(log);
             string[] lines = text.TrimEnd().Split('\n');
 
-            _logText.Text = string.Join('\n', lines.TakeLast(MaxVisibleLines));
+            ShowLines(lines.TakeLast(MaxVisibleLines).Select(line => line.TrimEnd('\r')).ToList());
             _status.Text = lines.Length > MaxVisibleLines
                 ? Localization.Get("logs.showingLast", MaxVisibleLines, lines.Length)
                 : Localization.Get("logs.showingAll", lines.Length);
@@ -157,7 +188,7 @@ public sealed class LogsView : ViewBase
 
     private async Task CopyAsync()
     {
-        IClipboard? clipboard = TopLevel.GetTopLevel(_logText)?.Clipboard;
+        IClipboard? clipboard = TopLevel.GetTopLevel(_logScroller)?.Clipboard;
         if (clipboard is null || _picker.SelectedItem is not LogFile log)
             return;
 
@@ -174,7 +205,7 @@ public sealed class LogsView : ViewBase
 
     private async Task SaveAllAsync()
     {
-        IStorageProvider? storage = TopLevel.GetTopLevel(_logText)?.StorageProvider;
+        IStorageProvider? storage = TopLevel.GetTopLevel(_logScroller)?.StorageProvider;
         if (storage is null)
             return;
 
