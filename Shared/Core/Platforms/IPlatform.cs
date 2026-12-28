@@ -9,6 +9,9 @@ public interface IPlatform
 
     string? FindGame();
     string? GetGameFolder(string? executablePath);
+    string GetUserFolder(string? executablePath);
+    bool NeedsWindowsVersion(string? executablePath);
+    Task SwitchToWindowsVersionAsync(string executablePath, IProgress<InstallProgress> progress);
     bool IsGameRunning(string? executablePath);
     Task StopGameAsync(string? executablePath);
     void OpenUrl(string url);

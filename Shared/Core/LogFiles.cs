@@ -54,7 +54,7 @@ public static class LogFiles
             AddLogs(logs, "Game", gameFolder);
         }
 
-        string userFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        string userFolder = Platforms.Current.GetUserFolder(executablePath);
         AddLogs(logs, "LocalLow", Path.Combine(userFolder, "AppData", "LocalLow", "Midjiwan", "Polytopia"));
 
         return logs;

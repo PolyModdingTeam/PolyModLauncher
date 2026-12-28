@@ -12,6 +12,8 @@ public abstract class DesktopPlatform : IPlatform
     private const string LauncherReleasesUrl = "https://github.com/PolyModdingTeam/PolyModLauncher/releases";
     private const string DisabledSuffix = ".disabled";
     private const string ReplacedSuffix = ".replaced";
+    private const string ManifestPlatformKey = "win";
+    private const string LoaderFileName = "winhttp.dll";
 
     protected const string SteamLaunchUri = "steam://rungameid/874390";
 
@@ -22,22 +24,47 @@ public abstract class DesktopPlatform : IPlatform
 
     private string? _pendingReleaseTag;
 
-    protected abstract string ManifestPlatformKey { get; }
-    protected abstract string LoaderFileName { get; }
-
-    public abstract string ExecutableFilterName { get; }
     public abstract IReadOnlyList<string> ExecutableExtensions { get; }
-    public abstract PlatformSubtype Subtype { get; }
     public abstract Task PlayAsync(string executablePath);
+
+    public string ExecutableFilterName
+    {
+        get { return "Executable"; }
+    }
+
+    public PlatformSubtype Subtype
+    {
+        get { return DetectSubtype(Settings.ExecutablePath); }
+    }
 
     public bool IsMobile
     {
         get { return false; }
     }
 
-    public string? FindGame()
+    public virtual string? FindGame()
     {
         return Settings.ExecutablePath;
+    }
+
+    public virtual bool NeedsWindowsVersion(string? executablePath)
+    {
+        return false;
+    }
+
+    public virtual Task SwitchToWindowsVersionAsync(string executablePath, IProgress<InstallProgress> progress)
+    {
+        return Task.CompletedTask;
+    }
+
+    public virtual string GetUserFolder(string? executablePath)
+    {
+        return Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+    }
+
+    protected virtual Task PrepareInstallAsync(IProgress<InstallProgress> progress)
+    {
+        return Task.CompletedTask;
     }
 
     public string? GetGameFolder(string? executablePath)
@@ -249,6 +276,8 @@ public abstract class DesktopPlatform : IPlatform
         progress.Report(new InstallProgress(Localization.Get("install.preparing"), null));
         PolyModVersion selectedVersion = VersionManifest.SelectVersion(await GetCompatibleVersionsAsync(executablePath));
 
+        await PrepareInstallAsync(progress);
+
         byte[] bepInExBytes = await FileDownloader.DownloadAsync(selectedVersion.BepinexZip, "BepInEx", progress);
         await ZipExtractor.ExtractAsync(bepInExBytes, gameFolder, "BepInEx", progress);
 
@@ -311,7 +340,18 @@ public abstract class DesktopPlatform : IPlatform
         return Task.CompletedTask;
     }
 
-    protected static string? ResolveGameFolder(string? executablePath)
+    private static PlatformSubtype DetectSubtype(string? executablePath)
+    {
+        if (string.IsNullOrWhiteSpace(executablePath))
+            return PlatformSubtype.Steam;
+
+        string? gameFolder = Path.GetDirectoryName(executablePath);
+        return gameFolder is not null && File.Exists(Path.Combine(gameFolder, "EOSBootstrapper.exe"))
+            ? PlatformSubtype.Epic
+            : PlatformSubtype.Steam;
+    }
+
+    private static string? ResolveGameFolder(string? executablePath)
     {
         if (string.IsNullOrWhiteSpace(executablePath) || !File.Exists(executablePath))
             return null;

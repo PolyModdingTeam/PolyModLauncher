@@ -6,7 +6,7 @@ public static class GameProcess
 {
     public static bool IsRunning(string? executablePath)
     {
-        string name = Path.GetFileNameWithoutExtension(executablePath ?? "");
+        string name = GetProcessName(executablePath ?? "");
         if (string.IsNullOrWhiteSpace(name))
             return false;
 
@@ -23,7 +23,7 @@ public static class GameProcess
 
     public static void Stop(string? executablePath)
     {
-        string name = Path.GetFileNameWithoutExtension(executablePath ?? "");
+        string name = GetProcessName(executablePath ?? "");
         if (string.IsNullOrWhiteSpace(name))
             return;
 
@@ -39,5 +39,12 @@ public static class GameProcess
         {
             Console.WriteLine($"[GameProcess] Couldn't stop the game: {exception.Message}");
         }
+    }
+
+    private static string GetProcessName(string executablePath)
+    {
+        return OperatingSystem.IsLinux()
+            ? Path.GetFileName(executablePath)
+            : Path.GetFileNameWithoutExtension(executablePath);
     }
 }

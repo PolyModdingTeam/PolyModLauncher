@@ -14,6 +14,13 @@ public static class FileDownloader
 
     public static async Task<byte[]> DownloadAsync(string url, string name, IProgress<InstallProgress> progress)
     {
+        using MemoryStream result = new();
+        await DownloadToAsync(url, name, result, progress);
+        return result.ToArray();
+    }
+
+    public static async Task DownloadToAsync(string url, string name, Stream target, IProgress<InstallProgress> progress)
+    {
         progress.Report(new InstallProgress(Localization.Get("install.connecting", name), null));
 
         using HttpResponseMessage response = await GetResponseAsync(url);
@@ -21,8 +28,8 @@ public static class FileDownloader
 
         long? totalBytes = response.Content.Headers.ContentLength;
         using Stream stream = await response.Content.ReadAsStreamAsync();
-        using MemoryStream result = new();
         byte[] buffer = new byte[81920];
+        long readBytes = 0;
 
         while (true)
         {
@@ -30,11 +37,10 @@ public static class FileDownloader
             if (read == 0)
                 break;
 
-            result.Write(buffer, 0, read);
-            progress.Report(CreateDownloadProgress(name, result.Length, totalBytes));
+            await target.WriteAsync(buffer.AsMemory(0, read));
+            readBytes += read;
+            progress.Report(CreateDownloadProgress(name, readBytes, totalBytes));
         }
-
-        return result.ToArray();
     }
 
     private static InstallProgress CreateDownloadProgress(string name, long readBytes, long? totalBytes)

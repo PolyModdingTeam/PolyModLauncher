@@ -48,6 +48,21 @@ public sealed class AndroidPlatform : IPlatform
         return filesFolder is null ? null : Path.Combine(filesFolder, GamePackage);
     }
 
+    public string GetUserFolder(string? executablePath)
+    {
+        return System.Environment.GetFolderPath(System.Environment.SpecialFolder.UserProfile);
+    }
+
+    public bool NeedsWindowsVersion(string? executablePath)
+    {
+        return false;
+    }
+
+    public Task SwitchToWindowsVersionAsync(string executablePath, IProgress<InstallProgress> progress)
+    {
+        return Task.CompletedTask;
+    }
+
     public bool IsGameRunning(string? executablePath)
     {
         IList<ActivityManager.AppTask>? tasks = GetActivityManager()?.AppTasks;

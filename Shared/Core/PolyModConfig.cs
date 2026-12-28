@@ -24,10 +24,15 @@ public static class PolyModConfig
 
     public static Task SetDebugAsync(string? executablePath, bool enabled)
     {
-        return Task.Run(() => SetDebug(executablePath, enabled));
+        return Task.Run(() => SetFlag(executablePath, "debug", enabled));
     }
 
-    private static void SetDebug(string? executablePath, bool enabled)
+    public static Task SetSkipLaunchDataAsync(string? executablePath, bool enabled)
+    {
+        return Task.Run(() => SetFlag(executablePath, "skipLaunchData", enabled));
+    }
+
+    private static void SetFlag(string? executablePath, string name, bool enabled)
     {
         string? configPath = GetConfigPath(executablePath);
         if (configPath is null)
@@ -36,12 +41,12 @@ public static class PolyModConfig
         try
         {
             JsonObject config = ReadConfig(executablePath);
-            config["debug"] = enabled;
+            config[name] = enabled;
             File.WriteAllText(configPath, config.ToJsonString(WriteOptions));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            Console.WriteLine($"[PolyModConfig] Couldn't set debug: {exception.Message}");
+            Console.WriteLine($"[PolyModConfig] Couldn't set {name}: {exception.Message}");
         }
     }
 

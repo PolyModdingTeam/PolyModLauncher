@@ -23,6 +23,9 @@ public static class Platforms
 
         public string? FindGame() => null;
         public string? GetGameFolder(string? executablePath) => null;
+        public string GetUserFolder(string? executablePath) => throw new InvalidOperationException(Message);
+        public bool NeedsWindowsVersion(string? executablePath) => false;
+        public Task SwitchToWindowsVersionAsync(string executablePath, IProgress<InstallProgress> progress) => throw new InvalidOperationException(Message);
         public bool IsGameRunning(string? executablePath) => false;
         public Task StopGameAsync(string? executablePath) => Task.CompletedTask;
         public void OpenUrl(string url) => throw new InvalidOperationException(Message);

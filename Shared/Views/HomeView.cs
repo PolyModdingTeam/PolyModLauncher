@@ -42,6 +42,7 @@ public sealed class HomeView : ViewBase, IDisposable
     private static string? _updatingToVersion;
     private static InstallProgress? _installStatus;
     private static string? _installError;
+    private static bool _switchedToWindowsVersion;
     private static event Action? InstallStatusChanged;
 
     public HomeView(Navigator navigator) : base(navigator)
@@ -159,7 +160,10 @@ public sealed class HomeView : ViewBase, IDisposable
         if (!InstallTracker.IsRunning(InstallTracker.LoaderId))
             await ReadInstalledPolyModVersionAsync();
 
-        ShowReadyControls();
+        if (Platforms.Current.NeedsWindowsVersion(Settings.ExecutablePath))
+            ShowWindowsVersionNeededState();
+        else
+            ShowReadyControls();
     }
 
     private async Task ReadInstalledPolyModVersionAsync()
@@ -190,6 +194,12 @@ public sealed class HomeView : ViewBase, IDisposable
             return;
         }
 
+        if (Platforms.Current.NeedsWindowsVersion(executablePath))
+        {
+            ShowWindowsVersionNeededState();
+            return;
+        }
+
         string? installedVersion = await TryGetInstalledVersionAsync(executablePath, cancellationToken);
         if (cancellationToken.IsCancellationRequested) return;
 
@@ -212,6 +222,53 @@ public sealed class HomeView : ViewBase, IDisposable
             "primary");
         selectFolder.Click += (_, _) => _ = PickExecutableAsync();
         _statusArea.Children.Add(selectFolder);
+    }
+
+    private void ShowWindowsVersionNeededState()
+    {
+        bool isBusy = InstallTracker.IsRunning(InstallTracker.LoaderId);
+        _subtitle.Text = Localization.Get("home.linuxVersion");
+        _taglineAction.Text = Localization.Get("home.installPolyMod");
+        _statusArea.Children.Clear();
+
+        if (!isBusy && _installError is not null)
+            _statusArea.Children.Add(ViewsHelper.CreateBanner(MaterialIconKind.AlertCircleOutline, _installError));
+
+        _statusArea.Children.Add(new TextBlock
+        {
+            Text = Localization.Get(_switchedToWindowsVersion ? "home.waitForWindowsVersion" : "home.windowsVersionNeeded"),
+            Foreground = AppTheme.MutedBrush,
+            TextAlignment = TextAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        });
+
+        if (_switchedToWindowsVersion)
+        {
+            Button checkAgain = CreateWideButton(
+                new TextBlock { Text = Localization.Get("home.checkAgain"), VerticalAlignment = VerticalAlignment.Center },
+                MaterialIconKind.Refresh,
+                "primary");
+            checkAgain.Click += (_, _) => _ = RefreshAsync();
+            _statusArea.Children.Add(checkAgain);
+            return;
+        }
+
+        Button switchVersion = CreateWideButton(
+            new TextBlock
+            {
+                Text = Localization.Get(isBusy ? "home.installing" : "home.switchToWindowsVersion"),
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+            MaterialIconKind.Download,
+            "primary");
+        switchVersion.IsEnabled = !isBusy;
+        switchVersion.Click += (_, _) => _ = SwitchToWindowsVersionAsync(Settings.ExecutablePath!);
+
+        _progressBar.IsVisible = isBusy;
+        ApplyInstallStatus();
+        _statusArea.Children.Add(switchVersion);
+        _statusArea.Children.Add(_progressBar);
+        _statusArea.Children.Add(_progressText);
     }
 
     private void ShowGameNotInstalledState()
@@ -479,7 +536,27 @@ public sealed class HomeView : ViewBase, IDisposable
         }
     }
 
-    private static async Task InstallSelectedVersionAsync(string path)
+    private static Task InstallSelectedVersionAsync(string path)
+    {
+        return RunInstallAsync(async progress =>
+        {
+            if (Settings.DeveloperMode)
+                await Platforms.Current.InstallPluginOnlyAsync(path, progress);
+            else
+                await Platforms.Current.InstallAsync(path, progress);
+        });
+    }
+
+    private static Task SwitchToWindowsVersionAsync(string path)
+    {
+        return RunInstallAsync(async progress =>
+        {
+            await Platforms.Current.SwitchToWindowsVersionAsync(path, progress);
+            _switchedToWindowsVersion = true;
+        });
+    }
+
+    private static async Task RunInstallAsync(Func<IProgress<InstallProgress>, Task> install)
     {
         _installError = null;
         _installStatus = null;
@@ -497,10 +574,7 @@ public sealed class HomeView : ViewBase, IDisposable
         {
             try
             {
-                if (Settings.DeveloperMode)
-                    await Platforms.Current.InstallPluginOnlyAsync(path, progress);
-                else
-                    await Platforms.Current.InstallAsync(path, progress);
+                await install(progress);
             }
             catch (Exception exception)
             {
