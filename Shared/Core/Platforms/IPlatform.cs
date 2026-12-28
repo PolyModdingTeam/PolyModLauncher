@@ -6,6 +6,9 @@ public interface IPlatform
     PlatformSubtype Subtype { get; }
     IReadOnlyList<string> ExecutableExtensions { get; }
     bool IsMobile { get; }
+    bool CanPickGame { get; }
+    bool HasStoreLaunch { get; }
+    bool CanUpdateItself { get; }
 
     string? FindGame();
     string? GetGameFolder(string? executablePath);

@@ -187,10 +187,10 @@ public sealed class HomeView : ViewBase, IDisposable
 
         if (string.IsNullOrWhiteSpace(executablePath))
         {
-            if (Platforms.Current.IsMobile)
-                ShowGameNotInstalledState();
-            else
+            if (Platforms.Current.CanPickGame)
                 ShowNoFolderState();
+            else
+                ShowGameNotInstalledState();
             return;
         }
 

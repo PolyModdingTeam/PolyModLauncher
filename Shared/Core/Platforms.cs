@@ -20,6 +20,9 @@ public static class Platforms
         public PlatformSubtype Subtype => throw new InvalidOperationException(Message);
         public IReadOnlyList<string> ExecutableExtensions => throw new InvalidOperationException(Message);
         public bool IsMobile => false;
+        public bool CanPickGame => false;
+        public bool HasStoreLaunch => false;
+        public bool CanUpdateItself => false;
 
         public string? FindGame() => null;
         public string? GetGameFolder(string? executablePath) => null;

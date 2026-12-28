@@ -32,6 +32,21 @@ public sealed class AndroidPlatform : IPlatform
         get { return true; }
     }
 
+    public bool CanPickGame
+    {
+        get { return false; }
+    }
+
+    public bool HasStoreLaunch
+    {
+        get { return false; }
+    }
+
+    public bool CanUpdateItself
+    {
+        get { return false; }
+    }
+
     private static Context LauncherContext
     {
         get { return Application.Context; }

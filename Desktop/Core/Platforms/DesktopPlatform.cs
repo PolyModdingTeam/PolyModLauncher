@@ -42,6 +42,21 @@ public abstract class DesktopPlatform : IPlatform
         get { return false; }
     }
 
+    public bool CanPickGame
+    {
+        get { return true; }
+    }
+
+    public bool HasStoreLaunch
+    {
+        get { return true; }
+    }
+
+    public bool CanUpdateItself
+    {
+        get { return true; }
+    }
+
     public virtual string? FindGame()
     {
         return Settings.ExecutablePath;

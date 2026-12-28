@@ -136,7 +136,8 @@ public static class Settings
             if (!File.Exists(StorePath))
                 return Defaults();
 
-            return JsonSerializer.Deserialize<SavedSettings>(File.ReadAllText(StorePath)) ?? Defaults();
+            SavedSettings saved = JsonSerializer.Deserialize<SavedSettings>(File.ReadAllText(StorePath)) ?? Defaults();
+            return saved.IsStoreLaunchReset ? saved : saved with { UseStoreLaunch = true };
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -146,7 +147,7 @@ public static class Settings
 
     private static SavedSettings Defaults()
     {
-        return new SavedSettings(null, true, false, null, false, false, true);
+        return new SavedSettings(null, true, false, null, false, false, true, true);
     }
 
     private static void Save()
@@ -161,7 +162,8 @@ public static class Settings
                 _selectedPolyModVersion,
                 _showPrereleaseVersions,
                 _developerMode,
-                _useDarkTheme);
+                _useDarkTheme,
+                true);
             File.WriteAllText(StorePath, JsonSerializer.Serialize(saved));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -176,5 +178,6 @@ public static class Settings
         string? SelectedPolyModVersion,
         bool ShowPrereleaseVersions,
         bool DeveloperMode,
-        bool? UseDarkTheme);
+        bool? UseDarkTheme,
+        bool IsStoreLaunchReset);
 }

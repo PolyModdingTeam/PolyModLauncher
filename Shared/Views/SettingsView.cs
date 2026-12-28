@@ -131,12 +131,16 @@ public sealed class SettingsView : ViewBase
                     _ = PolyModConfig.SetDebugAsync(Settings.ExecutablePath, value);
             }));
 
-        if (Platforms.Current.IsMobile)
-            return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
-                prerelease, disablePolyMod, developerMode);
+        List<Control> rows = new();
+        if (Platforms.Current.CanPickGame)
+            rows.Add(gameFolder);
+        rows.Add(prerelease);
+        if (Platforms.Current.HasStoreLaunch)
+            rows.Add(storeLaunch);
+        rows.Add(disablePolyMod);
+        rows.Add(developerMode);
 
-        return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"),
-            gameFolder, prerelease, storeLaunch, disablePolyMod, developerMode);
+        return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"), rows.ToArray());
     }
 
     private Control BuildLogsSection()
@@ -187,7 +191,7 @@ public sealed class SettingsView : ViewBase
 
         Control team = BuildTeam();
 
-        if (Platforms.Current.IsMobile)
+        if (!Platforms.Current.CanUpdateItself)
             return CreateSection(MaterialIconKind.InformationOutline, Localization.Get("settings.about"), identity, links, team);
 
         TextBlock updateStatus = new()
