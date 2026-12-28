@@ -191,9 +191,6 @@ public sealed class SettingsView : ViewBase
 
         Control team = BuildTeam();
 
-        if (!Platforms.Current.CanUpdateItself)
-            return CreateSection(MaterialIconKind.InformationOutline, Localization.Get("settings.about"), identity, links, team);
-
         TextBlock updateStatus = new()
         {
             Text = Localization.Get("settings.updateIdle"),
@@ -216,7 +213,8 @@ public sealed class SettingsView : ViewBase
                     return;
                 }
 
-                updateStatus.Text = Localization.Get("settings.updateInstalling", newVersion);
+                updateStatus.Text = Localization.Get(
+                    Platforms.Current.CanUpdateItself ? "settings.updateInstalling" : "settings.updateDownloading", newVersion);
                 await Platforms.Current.ApplyUpdateAndRestartAsync();
             }
             catch (Exception exception)

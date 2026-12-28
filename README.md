@@ -91,7 +91,7 @@ This builds `Releases/PolyModLauncher-android-arm64.apk`, signed with your local
 1. Bump `LauncherVersion` in [Directory.Build.props](Directory.Build.props).
 2. Run the **CI/CD** workflow by hand from the Actions tab.
 
-The workflow publishes a GitHub release tagged `v<version>`. Installed desktop launchers find it on their next update check.
+The workflow publishes a GitHub release tagged `v<version>`. Installed launchers find it on their next update check.
 
 The Android build needs two repository secrets, and the release fails without them:
 

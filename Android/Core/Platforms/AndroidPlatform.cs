@@ -9,8 +9,11 @@ public sealed class AndroidPlatform : IPlatform
     private const string GamePackage = "air.com.midjiwan.polytopia";
     private const string EngineActivity = "com.unity3d.player.UnityPlayerActivity";
     private const string EngineProcessSuffix = ":fusion";
+    private const string LauncherApkName = "PolyModLauncher-android-arm64.apk";
 
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+
+    private string? _pendingReleaseTag;
 
     public string ExecutableFilterName
     {
@@ -197,13 +200,21 @@ public sealed class AndroidPlatform : IPlatform
         return Task.CompletedTask;
     }
 
-    public Task<string?> FindNewVersionAsync()
+    public async Task<string?> FindNewVersionAsync()
     {
-        return Task.FromResult<string?>(null);
+        string? releaseTag = await LauncherReleases.FindNewReleaseTagAsync();
+        if (releaseTag is null || !await LauncherReleases.HasAssetAsync(releaseTag, LauncherApkName))
+            return null;
+
+        _pendingReleaseTag = releaseTag;
+        return LauncherReleases.GetVersion(releaseTag);
     }
 
     public Task ApplyUpdateAndRestartAsync()
     {
+        if (_pendingReleaseTag is not null)
+            OpenUrl(LauncherReleases.GetAssetUrl(_pendingReleaseTag, LauncherApkName));
+
         return Task.CompletedTask;
     }
 

@@ -377,6 +377,9 @@
   "settings.updateInstalling": {
     "English": "Installing {0}, the launcher will restart."
   },
+  "settings.updateDownloading": {
+    "English": "Downloading {0} in your browser. Open the file to install it."
+  },
   "settings.updateFailed": {
     "English": "Could not check for updates."
   },

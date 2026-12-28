@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO.Compression;
-using System.Net;
 using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -9,18 +8,12 @@ namespace PolyModLauncher.Core;
 
 public abstract class DesktopPlatform : IPlatform
 {
-    private const string LauncherReleasesUrl = "https://github.com/PolyModdingTeam/PolyModLauncher/releases";
     private const string DisabledSuffix = ".disabled";
     private const string ReplacedSuffix = ".replaced";
     private const string ManifestPlatformKey = "win";
     private const string LoaderFileName = "winhttp.dll";
 
     protected const string SteamLaunchUri = "steam://rungameid/874390";
-
-    private static readonly HttpClient HttpWithoutRedirects = new(new HttpClientHandler { AllowAutoRedirect = false })
-    {
-        DefaultRequestHeaders = { { "User-Agent", "PolyModLauncher" } },
-    };
 
     private string? _pendingReleaseTag;
 
@@ -148,26 +141,12 @@ public abstract class DesktopPlatform : IPlatform
 
     public async Task<string?> FindNewVersionAsync()
     {
-        string? releaseTag;
-        try
-        {
-            releaseTag = await GetLatestReleaseTagAsync();
-        }
-        catch (HttpRequestException exception)
-        {
-            Console.WriteLine($"[DesktopPlatform] Couldn't reach {LauncherReleasesUrl}: {exception.Message}");
-            return null;
-        }
-
+        string? releaseTag = await LauncherReleases.FindNewReleaseTagAsync();
         if (releaseTag is null)
             return null;
 
-        string releaseVersion = releaseTag.TrimStart('v', 'V');
-        if (VersionComparer.Compare(releaseVersion, App.LauncherVersion) <= 0)
-            return null;
-
         _pendingReleaseTag = releaseTag;
-        return releaseVersion;
+        return LauncherReleases.GetVersion(releaseTag);
     }
 
     public async Task ApplyUpdateAndRestartAsync()
@@ -180,7 +159,7 @@ public abstract class DesktopPlatform : IPlatform
         string installFolder = AppContext.BaseDirectory;
         string assetName = $"PolyModLauncher-{RuntimeInformation.RuntimeIdentifier}.zip";
 
-        byte[] zipBytes = await FileDownloader.DownloadAsync($"{LauncherReleasesUrl}/download/{_pendingReleaseTag}/{assetName}", assetName, new Progress<InstallProgress>());
+        byte[] zipBytes = await FileDownloader.DownloadAsync(LauncherReleases.GetAssetUrl(_pendingReleaseTag, assetName), assetName, new Progress<InstallProgress>());
         using (ZipArchive zip = new(new MemoryStream(zipBytes), ZipArchiveMode.Read))
             ReplaceInstalledFiles(zip, installFolder);
 
@@ -207,19 +186,6 @@ public abstract class DesktopPlatform : IPlatform
                 Console.WriteLine($"[DesktopPlatform] Couldn't delete {path}: {exception.Message}");
             }
         }
-    }
-
-    private static async Task<string?> GetLatestReleaseTagAsync()
-    {
-        using HttpResponseMessage response = await HttpWithoutRedirects.GetAsync($"{LauncherReleasesUrl}/latest");
-        if (response.StatusCode != HttpStatusCode.Found && response.StatusCode != HttpStatusCode.MovedPermanently)
-            return null;
-
-        string? location = response.Headers.Location?.ToString();
-        if (location is null || !location.Contains("/releases/tag/", StringComparison.Ordinal))
-            return null;
-
-        return Uri.UnescapeDataString(location.Substring(location.LastIndexOf('/') + 1));
     }
 
     private static void ReplaceInstalledFiles(ZipArchive zip, string installFolder)

@@ -18,6 +18,7 @@ public sealed class ShellView : UserControl
 
     private readonly Grid _root = new() { RowDefinitions = new RowDefinitions("*, Auto") };
     private Control? _navigationBar;
+    private LauncherUpdatePopup? _updatePopup;
 
     public ShellView(Navigator navigator)
     {
@@ -32,6 +33,24 @@ public sealed class ShellView : UserControl
         AppTheme.Changed += OnThemeChanged;
 
         Refresh();
+    }
+
+    public void ShowUpdatePopup(string newVersion)
+    {
+        _updatePopup = new LauncherUpdatePopup(newVersion) { ZIndex = 1 };
+        _updatePopup.Closed += CloseUpdatePopup;
+
+        Grid.SetRowSpan(_updatePopup, 2);
+        _root.Children.Add(_updatePopup);
+    }
+
+    private void CloseUpdatePopup()
+    {
+        if (_updatePopup is null)
+            return;
+
+        _root.Children.Remove(_updatePopup);
+        _updatePopup = null;
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
@@ -58,6 +77,13 @@ public sealed class ShellView : UserControl
 
     private void OnBackRequested(object? sender, RoutedEventArgs e)
     {
+        if (_updatePopup is not null)
+        {
+            CloseUpdatePopup();
+            e.Handled = true;
+            return;
+        }
+
         if (!_navigator.CanGoBack)
             return;
 

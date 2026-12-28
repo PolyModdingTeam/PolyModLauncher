@@ -68,7 +68,9 @@ public class App : Application
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
-            singleView.MainView = CreateShell();
+            ShellView shell = CreateShell();
+            singleView.MainView = shell;
+            _ = OfferLauncherUpdateAsync(shell);
         }
 
         base.OnFrameworkInitializationCompleted();
@@ -87,21 +89,29 @@ public class App : Application
 
     private static async Task OfferLauncherUpdateAsync(Window owner)
     {
-        string? newVersion;
+        string? newVersion = await FindNewVersionAsync();
+        if (newVersion is not null)
+            await new LauncherUpdateWindow(newVersion).ShowDialog(owner);
+    }
+
+    private static async Task OfferLauncherUpdateAsync(ShellView shell)
+    {
+        string? newVersion = await FindNewVersionAsync();
+        if (newVersion is not null)
+            shell.ShowUpdatePopup(newVersion);
+    }
+
+    private static async Task<string?> FindNewVersionAsync()
+    {
         try
         {
-            newVersion = await Platforms.Current.FindNewVersionAsync();
+            return await Platforms.Current.FindNewVersionAsync();
         }
         catch (Exception exception)
         {
             Console.WriteLine($"[App] Couldn't check for launcher updates: {exception.Message}");
-            return;
+            return null;
         }
-
-        if (newVersion is null)
-            return;
-
-        await new LauncherUpdateWindow(newVersion).ShowDialog(owner);
     }
 
     public static Task EnsureSessionRestoredAsync()
