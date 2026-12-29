@@ -6,12 +6,21 @@ namespace PolyModLauncher.Core;
 public sealed class AndroidPlatform : IPlatform
 {
     private const string ManifestPlatformKey = "android";
-    private const string GamePackage = "air.com.midjiwan.polytopia";
+    private const string GooglePlayPackage = "air.com.midjiwan.polytopia";
+    private const string EpicPackage = "com.midjiwan.polytopia.epic";
     private const string EngineActivity = "com.unity3d.player.UnityPlayerActivity";
     private const string EngineProcessSuffix = ":fusion";
+    private const string EnginePreferences = "fusion";
+    private const string TargetGameKey = "target_game";
     private const string LauncherApkName = "PolyModLauncher-android-arm64.apk";
 
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(5);
+
+    private static readonly InstalledGame[] KnownGames =
+    {
+        new(GooglePlayPackage, "Google Play"),
+        new(EpicPackage, "Epic Games"),
+    };
 
     private string? _pendingReleaseTag;
 
@@ -22,7 +31,7 @@ public sealed class AndroidPlatform : IPlatform
 
     public PlatformSubtype Subtype
     {
-        get { return PlatformSubtype.None; }
+        get { return GetSubtype(Settings.ExecutablePath); }
     }
 
     public IReadOnlyList<string> ExecutableExtensions
@@ -55,15 +64,28 @@ public sealed class AndroidPlatform : IPlatform
         get { return Application.Context; }
     }
 
+    public IReadOnlyList<InstalledGame> FindGames()
+    {
+        return KnownGames.Where(game => ReadGameVersion(game.ExecutablePath) is not null).ToList();
+    }
+
     public string? FindGame()
     {
-        return ReadGameVersion() is null ? null : GamePackage;
+        IReadOnlyList<InstalledGame> games = FindGames();
+        if (games.Count == 0)
+            return null;
+
+        bool isSelectedInstalled = games.Any(game => game.ExecutablePath == Settings.ExecutablePath);
+        return isSelectedInstalled ? Settings.ExecutablePath : games[0].ExecutablePath;
     }
 
     public string? GetGameFolder(string? executablePath)
     {
         string? filesFolder = LauncherContext.GetExternalFilesDir(null)?.AbsolutePath;
-        return filesFolder is null ? null : Path.Combine(filesFolder, GamePackage);
+        if (filesFolder is null || string.IsNullOrWhiteSpace(executablePath))
+            return null;
+
+        return Path.Combine(filesFolder, executablePath);
     }
 
     public string GetUserFolder(string? executablePath)
@@ -131,12 +153,13 @@ public sealed class AndroidPlatform : IPlatform
     {
         if (Settings.IsPolyModDisabled || !IsInstalled(executablePath))
         {
-            StartActivity(LauncherContext.PackageManager?.GetLaunchIntentForPackage(GamePackage)
+            StartActivity(LauncherContext.PackageManager?.GetLaunchIntentForPackage(executablePath)
                 ?? throw new InvalidOperationException("Polytopia isn't installed."));
             return;
         }
 
         await StopGameAsync(executablePath);
+        SaveTargetGame(executablePath);
 
         Intent intent = new();
         intent.SetClassName(LauncherContext, EngineActivity);
@@ -145,15 +168,16 @@ public sealed class AndroidPlatform : IPlatform
 
     public async Task<IReadOnlyList<PolyModVersion>> GetCompatibleVersionsAsync(string executablePath)
     {
-        string gameVersion = ReadGameVersion()
+        string gameVersion = ReadGameVersion(executablePath)
             ?? throw new InvalidOperationException("Couldn't read the installed Polytopia version.");
 
-        return await VersionManifest.GetCompatibleVersionsAsync(gameVersion, ManifestPlatformKey, Subtype, false);
+        return await VersionManifest.GetCompatibleVersionsAsync(
+            gameVersion, ManifestPlatformKey, GetSubtype(executablePath), false);
     }
 
     public Task<string?> GetInstalledGameVersionAsync(string executablePath)
     {
-        return Task.FromResult(ReadGameVersion());
+        return Task.FromResult(ReadGameVersion(executablePath));
     }
 
     public async Task InstallAsync(string executablePath, IProgress<InstallProgress> progress)
@@ -224,11 +248,24 @@ public sealed class AndroidPlatform : IPlatform
             ?? throw new InvalidOperationException("The storage of the launcher isn't available.");
     }
 
-    private static string? ReadGameVersion()
+    private static PlatformSubtype GetSubtype(string? packageName)
+    {
+        return packageName == EpicPackage ? PlatformSubtype.Epic : PlatformSubtype.None;
+    }
+
+    private static void SaveTargetGame(string packageName)
+    {
+        LauncherContext.GetSharedPreferences(EnginePreferences, FileCreationMode.Private)?
+            .Edit()?
+            .PutString(TargetGameKey, packageName)?
+            .Commit();
+    }
+
+    private static string? ReadGameVersion(string packageName)
     {
         try
         {
-            return LauncherContext.PackageManager?.GetPackageInfo(GamePackage, (PackageInfoFlags)0)?.VersionName;
+            return LauncherContext.PackageManager?.GetPackageInfo(packageName, (PackageInfoFlags)0)?.VersionName;
         }
         catch (PackageManager.NameNotFoundException)
         {

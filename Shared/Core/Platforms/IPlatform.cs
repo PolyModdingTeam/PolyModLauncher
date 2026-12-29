@@ -10,6 +10,7 @@ public interface IPlatform
     bool HasStoreLaunch { get; }
     bool CanUpdateItself { get; }
 
+    IReadOnlyList<InstalledGame> FindGames();
     string? FindGame();
     string? GetGameFolder(string? executablePath);
     string GetUserFolder(string? executablePath);

@@ -6,6 +6,7 @@
 
   <queries>
     <package android:name="air.com.midjiwan.polytopia" />
+    <package android:name="com.midjiwan.polytopia.epic" />
   </queries>
 
   <application

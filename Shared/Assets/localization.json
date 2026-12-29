@@ -245,6 +245,12 @@
   "settings.change": {
     "English": "Change"
   },
+  "settings.game": {
+    "English": "Game version"
+  },
+  "settings.gameDescription": {
+    "English": "Choose which installed Polytopia to use with PolyMod."
+  },
   "settings.showPrerelease": {
     "English": "Show pre-release versions"
   },
@@ -564,7 +570,7 @@
     "English": "Install Proton"
   },
   "home.gameNotInstalled": {
-    "English": "Polytopia isn't installed. Install it from Google Play, then check again."
+    "English": "Polytopia isn't installed. Install it from Google Play or the Epic Games Store, then check again."
   },
   "home.checkAgain": {
     "English": "Check again"

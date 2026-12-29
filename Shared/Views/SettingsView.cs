@@ -134,6 +134,11 @@ public sealed class SettingsView : ViewBase
         List<Control> rows = new();
         if (Platforms.Current.CanPickGame)
             rows.Add(gameFolder);
+
+        IReadOnlyList<InstalledGame> games = Platforms.Current.FindGames();
+        if (games.Count > 1)
+            rows.Add(CreateRow(Localization.Get("settings.game"), Localization.Get("settings.gameDescription"), CreateGamePicker(games)));
+
         rows.Add(prerelease);
         if (Platforms.Current.HasStoreLaunch)
             rows.Add(storeLaunch);
@@ -141,6 +146,21 @@ public sealed class SettingsView : ViewBase
         rows.Add(developerMode);
 
         return CreateSection(MaterialIconKind.Rocket, Localization.Get("settings.launcher"), rows.ToArray());
+    }
+
+    private static ComboBox CreateGamePicker(IReadOnlyList<InstalledGame> games)
+    {
+        ComboBox picker = new()
+        {
+            ItemsSource = games,
+            SelectedItem = games.FirstOrDefault(game => game.ExecutablePath == Settings.ExecutablePath),
+        };
+        picker.SelectionChanged += (_, _) =>
+        {
+            if (picker.SelectedItem is InstalledGame game)
+                Settings.ExecutablePath = game.ExecutablePath;
+        };
+        return picker;
     }
 
     private Control BuildLogsSection()

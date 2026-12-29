@@ -50,6 +50,11 @@ public abstract class DesktopPlatform : IPlatform
         get { return true; }
     }
 
+    public IReadOnlyList<InstalledGame> FindGames()
+    {
+        return Array.Empty<InstalledGame>();
+    }
+
     public virtual string? FindGame()
     {
         return Settings.ExecutablePath;

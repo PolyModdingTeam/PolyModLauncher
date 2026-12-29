@@ -24,6 +24,7 @@ public static class Platforms
         public bool HasStoreLaunch => false;
         public bool CanUpdateItself => false;
 
+        public IReadOnlyList<InstalledGame> FindGames() => Array.Empty<InstalledGame>();
         public string? FindGame() => null;
         public string? GetGameFolder(string? executablePath) => null;
         public string GetUserFolder(string? executablePath) => throw new InvalidOperationException(Message);
