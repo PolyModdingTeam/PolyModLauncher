@@ -12,6 +12,13 @@ internal static class Program
 
         try
         {
+            string? modPath = args.FirstOrDefault(File.Exists);
+            if (IsHandledByRunningLauncher(modPath))
+                return;
+
+            if (modPath is not null)
+                OpenedModFiles.Add(File.ReadAllBytes(modPath));
+
             DesktopPlatform.DeleteReplacedFiles();
             DesktopPlatformConfiguration.Configure();
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
@@ -21,6 +28,15 @@ internal static class Program
             LogCrash(exception);
             throw;
         }
+    }
+
+    private static bool IsHandledByRunningLauncher(string? modPath)
+    {
+        if (modPath is not null && ModFilePipe.TrySend(modPath))
+            return true;
+
+        bool isFirstLauncher = ModFilePipe.TryListen();
+        return !isFirstLauncher && modPath is not null && ModFilePipe.TrySend(modPath);
     }
 
     public static string CrashLogPath

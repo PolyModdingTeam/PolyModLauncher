@@ -20,8 +20,41 @@ public sealed class ModAuthor
     public string Name { get; set; } = "";
 }
 
+public sealed class ModDependency
+{
+    [JsonPropertyName("id")]
+    public string Id { get; set; } = "";
+
+    [JsonPropertyName("min")]
+    public string? Min { get; set; }
+
+    [JsonPropertyName("max")]
+    public string? Max { get; set; }
+
+    [JsonPropertyName("required")]
+    public bool Required { get; set; } = true;
+
+    [JsonPropertyName("mod")]
+    public ModDependencyPreview? Preview { get; set; }
+}
+
+public sealed class ModDependencyPreview
+{
+    [JsonPropertyName("name")]
+    public string Name { get; set; } = "";
+
+    [JsonPropertyName("preview_url")]
+    public string? PreviewUrl { get; set; }
+}
+
 public sealed class ModReview
 {
+    [JsonPropertyName("user_id")]
+    public string UserId { get; set; } = "";
+
+    [JsonPropertyName("user_icon")]
+    public string? UserIcon { get; set; }
+
     [JsonPropertyName("rating")]
     public int Rating { get; set; }
 
@@ -33,6 +66,12 @@ public sealed class ModFileVersion
 {
     [JsonPropertyName("version")]
     public string Version { get; set; } = "";
+
+    [JsonPropertyName("changelog")]
+    public string? Changelog { get; set; }
+
+    [JsonPropertyName("dependencies")]
+    public List<ModDependency> Dependencies { get; set; } = new();
 
     [JsonPropertyName("is_verified")]
     public bool IsVerified { get; set; }

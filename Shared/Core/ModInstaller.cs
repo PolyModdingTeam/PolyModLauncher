@@ -22,6 +22,31 @@ public static class ModInstaller
         return result;
     }
 
+    public static async Task<ModInstallResult> DownloadAndInstallAsync(string? executablePath, string modId, string version)
+    {
+        byte[] archiveBytes = await BackendApi.DownloadModAsync(App.Backend, modId, version);
+        return await InstallAsync(executablePath, modId, archiveBytes);
+    }
+
+    public static string? DescribeDependencies(string modName, ModInstallResult result)
+    {
+        if (result.Missing.Count > 0)
+            return Localization.Get("mods.dependenciesMissing", modName, string.Join(", ", result.Missing));
+
+        if (result.Installed.Count > 1)
+            return Localization.Get("mods.installedWithDependencies", modName, result.Installed.Count - 1);
+
+        return null;
+    }
+
+    private static async Task<byte[]> DownloadDependencyAsync(string modId)
+    {
+        Mod? mod = await BackendApi.GetModAsync(App.Backend, modId);
+        string? gameVersion = await ModCompatibility.ReadGameVersionAsync();
+        ModFileVersion? version = mod is null ? null : ModCompatibility.FindBestVersion(mod, gameVersion);
+        return await BackendApi.DownloadModAsync(App.Backend, modId, version?.Version);
+    }
+
     private static async Task InstallWithDependenciesAsync(
         string? executablePath, string modId, byte[] archiveBytes, HashSet<string> visited, ModInstallResult result)
     {
@@ -44,7 +69,7 @@ public static class ModInstaller
 
             try
             {
-                byte[] dependencyBytes = await BackendApi.DownloadModAsync(App.Backend, dependencyId);
+                byte[] dependencyBytes = await DownloadDependencyAsync(dependencyId);
                 await InstallWithDependenciesAsync(executablePath, dependencyId, dependencyBytes, visited, result);
             }
             catch (Exception exception)

@@ -15,4 +15,14 @@ public sealed class ShellWindow : Window
         MinHeight = 400;
         Content = shell;
     }
+
+    public void BringToFront()
+    {
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+
+        Topmost = true;
+        Topmost = false;
+        Activate();
+    }
 }

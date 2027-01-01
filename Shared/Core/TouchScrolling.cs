@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Input;
+using Avalonia.Input.GestureRecognizers;
 using Avalonia.Interactivity;
 using Avalonia.Rendering.Composition;
 
@@ -13,9 +14,14 @@ public static class TouchScrolling
     private const double SpeedLeftAfterOneSecond = 0.15;
     private const double SlowestSpeed = 5;
     private const double LongestFrame = 0.05;
+    private const double VisibleSpeed = 50;
+    private const int TapMovement = 8;
 
     private static int _currentGlideId;
     private static int _lastGestureId;
+    private static double _glideSpeed;
+
+    public static bool LastPressStoppedGlide { get; private set; }
 
     public static void Enable()
     {
@@ -23,7 +29,21 @@ public static class TouchScrolling
 
         Gestures.ScrollGestureInertiaStartingEvent.AddClassHandler<ScrollViewer>(OnGlideStarting);
         Gestures.ScrollGestureEvent.AddClassHandler<ScrollContentPresenter>(StopAvaloniaGlide);
-        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, _) => _currentGlideId++, RoutingStrategies.Tunnel);
+        InputElement.PointerPressedEvent.AddClassHandler<TopLevel>((_, _) => StopGlide(), RoutingStrategies.Tunnel);
+        Control.LoadedEvent.AddClassHandler<ScrollContentPresenter>((presenter, _) => AllowTapMovement(presenter));
+    }
+
+    private static void AllowTapMovement(ScrollContentPresenter presenter)
+    {
+        foreach (ScrollGestureRecognizer recognizer in presenter.GestureRecognizers.OfType<ScrollGestureRecognizer>())
+            recognizer.ScrollStartDistance = TapMovement;
+    }
+
+    private static void StopGlide()
+    {
+        LastPressStoppedGlide = _glideSpeed > VisibleSpeed;
+        _glideSpeed = 0;
+        _currentGlideId++;
     }
 
     private static void OnGlideStarting(ScrollViewer scroller, ScrollGestureInertiaStartingEventArgs args)
@@ -54,6 +74,7 @@ public static class TouchScrolling
 
         while (speed.Length > SlowestSpeed)
         {
+            _glideSpeed = speed.Length;
             await compositor.RequestCommitAsync();
             if (glideId != _currentGlideId)
                 return;
@@ -66,7 +87,9 @@ public static class TouchScrolling
             speed *= Math.Pow(SpeedLeftAfterOneSecond, seconds);
 
             if (scroller.Offset == oldOffset)
-                return;
+                break;
         }
+
+        _glideSpeed = 0;
     }
 }

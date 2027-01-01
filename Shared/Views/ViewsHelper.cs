@@ -110,6 +110,21 @@ public static class ViewsHelper
         return button;
     }
 
+    public static void OpenUrl(string? url)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+            return;
+
+        try
+        {
+            Platforms.Current.OpenUrl(url);
+        }
+        catch (Exception exception)
+        {
+            Console.WriteLine($"[ViewsHelper] Couldn't open '{url}': {exception.Message}");
+        }
+    }
+
     public static Border CreateTag(string text, string? color = null)
     {
         return new Border

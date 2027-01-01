@@ -271,7 +271,8 @@ public sealed class SettingsView : ViewBase
                 CreateTeamHeading(Localization.Get("settings.teamModders")),
                 BuildTeamRow(
                     CreateTeamMember("head_fapingvin.png", "Fapingvin", null),
-                    CreateTeamMember("head_bananique.png", "Bananique", null)),
+                    CreateTeamMember("head_bananique.png", "Bananique", null),
+                    CreateTeamMember("head_sol.png", "Sol", null)),
                 CreateTeamHeading(Localization.Get("settings.teamHelpers")),
                 BuildTeamRow(
                     CreateTeamMember("head_highflyer.png", "highflyer", null),

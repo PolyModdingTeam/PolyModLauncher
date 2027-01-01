@@ -18,6 +18,7 @@ public sealed class LibraryView : ViewBase
     private List<InstalledArchive> _installed = new();
     private string? _pendingRemovalPath;
     private string? _statusMessage;
+    private string? _addedMessage;
     private bool _modsChanged;
     private int _refreshCount;
 
@@ -77,7 +78,43 @@ public sealed class LibraryView : ViewBase
     public override void OnShown()
     {
         ShowLoaderRow();
-        _ = RefreshModsAsync();
+        _ = ShowModsAsync();
+    }
+
+    private async Task ShowModsAsync()
+    {
+        await RefreshModsAsync();
+
+        while (OpenedModFiles.TakeNext() is byte[] archiveBytes)
+        {
+            await AddOpenedModAsync(archiveBytes);
+            await RefreshModsAsync();
+        }
+    }
+
+    private async Task AddOpenedModAsync(byte[] archiveBytes)
+    {
+        string? modId = InstalledMods.ReadId(archiveBytes);
+        if (string.IsNullOrWhiteSpace(modId))
+        {
+            _statusMessage = Localization.Get("library.notAMod");
+            return;
+        }
+
+        try
+        {
+            Settings.ExecutablePath ??= await Task.Run(() => Platforms.Current.FindGame());
+            ModInstallResult result = await ModInstaller.InstallAsync(Settings.ExecutablePath, modId, archiveBytes);
+
+            _modsChanged = true;
+            _statusMessage = null;
+            _addedMessage = ModInstaller.DescribeDependencies(modId, result) ?? Localization.Get("library.modAdded", modId);
+        }
+        catch (Exception exception)
+        {
+            _statusMessage = Localization.Get("mods.installFailed", modId, exception.Message);
+            Console.WriteLine($"[LibraryView] {_statusMessage}");
+        }
     }
 
     private void ShowLoaderRow()
@@ -163,6 +200,12 @@ public sealed class LibraryView : ViewBase
 
         if (_statusMessage is not null)
             _modsArea.Children.Add(BuildWarning(_statusMessage));
+
+        if (_addedMessage is not null)
+        {
+            _modsArea.Children.Add(BuildMessage(MaterialIconKind.CheckCircleOutline, AppTheme.SuccessBrush, _addedMessage));
+            _addedMessage = null;
+        }
 
         if (installed.Count == 0)
         {
@@ -413,7 +456,12 @@ public sealed class LibraryView : ViewBase
 
     private static Control BuildWarning(string text)
     {
-        MaterialIcon icon = ViewsHelper.CreateIcon(MaterialIconKind.AlertOutline, 15, AppTheme.WarningBrush);
+        return BuildMessage(MaterialIconKind.AlertOutline, AppTheme.WarningBrush, text);
+    }
+
+    private static Control BuildMessage(MaterialIconKind iconKind, IBrush brush, string text)
+    {
+        MaterialIcon icon = ViewsHelper.CreateIcon(iconKind, 15, brush);
         icon.Margin = new Avalonia.Thickness(0, 0, 8, 0);
         DockPanel.SetDock(icon, Dock.Left);
 
@@ -425,7 +473,7 @@ public sealed class LibraryView : ViewBase
                 new TextBlock
                 {
                     Text = text,
-                    Foreground = AppTheme.WarningBrush,
+                    Foreground = brush,
                     FontSize = 12,
                     TextWrapping = TextWrapping.Wrap,
                     VerticalAlignment = VerticalAlignment.Center,

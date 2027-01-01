@@ -51,6 +51,21 @@ public static class InstalledMods
         return archivePath;
     }
 
+    public static string? ReadId(byte[] archiveBytes)
+    {
+        try
+        {
+            using MemoryStream stream = new(archiveBytes);
+            using ZipArchive archive = new(stream, ZipArchiveMode.Read);
+            return ReadManifest(archive).Id;
+        }
+        catch (Exception exception) when (exception is InvalidDataException or JsonException)
+        {
+            Console.WriteLine($"[InstalledMods] Couldn't read the mod: {exception.Message}");
+            return null;
+        }
+    }
+
     public static Task RemoveAsync(string archivePath)
     {
         return Task.Run(() =>

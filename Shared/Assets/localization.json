@@ -137,6 +137,15 @@
   "mods.install": {
     "English": "Install"
   },
+  "mods.installVersion": {
+    "English": "Install v{0}"
+  },
+  "mods.installAnyway": {
+    "English": "Install anyway"
+  },
+  "mods.notCompatible": {
+    "English": "No compatible version"
+  },
   "mods.remove": {
     "English": "Remove"
   },
@@ -158,9 +167,6 @@
   "mods.noDescription": {
     "English": "No description provided."
   },
-  "mods.installing": {
-    "English": "Installing {0}..."
-  },
   "mods.installFailed": {
     "English": "Failed to install {0}: {1}"
   },
@@ -173,8 +179,14 @@
   "mods.sortName": {
     "English": "Name"
   },
-  "mods.backToCatalogue": {
-    "English": "Back to catalogue"
+  "mods.back": {
+    "English": "Back"
+  },
+  "library.modAdded": {
+    "English": "{0} was added to your mods."
+  },
+  "library.notAMod": {
+    "English": "This file couldn't be opened as a mod."
   },
   "home.versionListFailed": {
     "English": "Failed to fetch PolyMod versions."
@@ -329,20 +341,62 @@
   "home.uninstalling": {
     "English": "Uninstalling..."
   },
-  "mods.byAuthors": {
-    "English": "by {0}"
+  "mods.ratingLabel": {
+    "English": "Rating"
   },
-  "mods.rating": {
-    "English": "{0} from {1} reviews"
+  "mods.noRatings": {
+    "English": "No ratings"
   },
-  "mods.updatedAt": {
-    "English": "Updated {0}"
+  "mods.updatedLabel": {
+    "English": "Updated"
   },
-  "mods.createdAt": {
-    "English": "Added {0}"
+  "mods.releaseDate": {
+    "English": "Release date"
   },
-  "mods.versions": {
-    "English": "Recent versions"
+  "mods.owner": {
+    "English": "Owner"
+  },
+  "mods.releases": {
+    "English": "Release details"
+  },
+  "mods.version": {
+    "English": "Version {0}"
+  },
+  "mods.latest": {
+    "English": "Latest"
+  },
+  "mods.changelog": {
+    "English": "Changelog"
+  },
+  "mods.dependencies": {
+    "English": "Dependencies"
+  },
+  "mods.noReleaseDetails": {
+    "English": "No changelog or dependencies were provided for this release."
+  },
+  "mods.needsGameVersion": {
+    "English": "Needs Polytopia {0}"
+  },
+  "mods.versionOrLater": {
+    "English": "{0} or later"
+  },
+  "mods.versionOrEarlier": {
+    "English": "{0} or earlier"
+  },
+  "mods.anyVersion": {
+    "English": "Any version"
+  },
+  "mods.required": {
+    "English": "Required"
+  },
+  "mods.optional": {
+    "English": "Optional"
+  },
+  "mods.reviews": {
+    "English": "Reviews"
+  },
+  "mods.noReviews": {
+    "English": "No reviews yet."
   },
   "mods.removeAnyway": {
     "English": "Remove anyway"
@@ -356,8 +410,8 @@
   "mods.dependencyBreakWarning": {
     "English": "Removing this will break {0}. Remove anyway?"
   },
-  "mods.update": {
-    "English": "Update"
+  "mods.updateTo": {
+    "English": "Update to v{0}"
   },
   "mods.checksum": {
     "English": "checksum {0}"
@@ -402,7 +456,7 @@
     "English": "Multiplayer Developer"
   },
   "settings.teamModders": {
-    "English": "Prominent modders, Community admins"
+    "English": "Prominent modders, Community moderation"
   },
   "settings.teamHelpers": {
     "English": "Help over the years"

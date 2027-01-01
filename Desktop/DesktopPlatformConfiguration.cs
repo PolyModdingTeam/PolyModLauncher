@@ -9,6 +9,7 @@ public static class DesktopPlatformConfiguration
         if (OperatingSystem.IsWindows())
         {
             Platforms.Configure(new WindowsPlatform());
+            ModFileType.Register();
             return;
         }
 

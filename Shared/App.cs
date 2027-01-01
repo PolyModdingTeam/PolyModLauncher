@@ -4,6 +4,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Themes.Fluent;
+using Avalonia.Threading;
 using Material.Icons.Avalonia;
 using System.Reflection;
 using PolyModLauncher.Core;
@@ -65,6 +66,7 @@ public class App : Application
             desktop.MainWindow = window;
             desktop.ShutdownRequested += (_, _) => LaunchGate.Disarm();
             window.Opened += (_, _) => _ = OfferLauncherUpdateAsync(window);
+            OpenedModFiles.Received += () => Dispatcher.UIThread.Post(window.BringToFront);
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
@@ -81,10 +83,23 @@ public class App : Application
         Navigator navigator = new();
         ShellView shell = new(navigator);
 
-        navigator.NavigateTo(new HomeView(navigator));
+        if (OpenedModFiles.HasWaiting)
+            navigator.NavigateTo(new LibraryView(navigator));
+        else
+            navigator.NavigateTo(new HomeView(navigator));
+
+        OpenedModFiles.Received += () => Dispatcher.UIThread.Post(() => ShowOpenedMods(navigator));
         _ = EnsureSessionRestoredAsync();
 
         return shell;
+    }
+
+    private static void ShowOpenedMods(Navigator navigator)
+    {
+        if (navigator.Current is LibraryView library)
+            library.OnShown();
+        else
+            navigator.Reset(new LibraryView(navigator));
     }
 
     private static async Task OfferLauncherUpdateAsync(Window owner)
