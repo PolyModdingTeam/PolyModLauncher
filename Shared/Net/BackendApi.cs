@@ -37,7 +37,7 @@ public static class BackendApi
         backend.PostAsync<RefreshTokenRequest, TokenResponse>(
             "refresh", new RefreshTokenRequest { RefreshToken = refreshToken }, ct);
 
-    public static Task<ModsReponse?> GetModsAsync(
+    public static Task<ModsResponse?> GetModsAsync(
         BackendClient backend, string? search = null, int page = 1,
         string? sort = null, string? tag = null, CancellationToken ct = default)
     {
@@ -48,7 +48,7 @@ public static class BackendApi
             path += $"&sort={Uri.EscapeDataString(sort)}";
         if (!string.IsNullOrWhiteSpace(tag))
             path += $"&tags={Uri.EscapeDataString(tag)}";
-        return backend.GetAsync<ModsReponse>(path, ct);
+        return backend.GetAsync<ModsResponse>(path, ct);
     }
 
     public static Task<MeResponse?> GetAccountAsync(

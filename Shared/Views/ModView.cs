@@ -8,14 +8,19 @@ using Avalonia.Media;
 using Avalonia.VisualTree;
 using Material.Icons;
 using PolyModLauncher.Core;
+using PolyModLauncher.Game;
+using PolyModLauncher.Installation;
+using PolyModLauncher.Mods;
 using PolyModLauncher.Net;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.UI;
+using PolyModLauncher.Views.Components;
 
 namespace PolyModLauncher.Views;
 
 public sealed class ModView : ViewBase
 {
     private const int PreviewSize = 800;
-    private const int AvatarSize = 80;
 
     private readonly StackPanel _page = new() { Spacing = 28 };
     private readonly StackPanel _installArea = new() { Spacing = 8 };
@@ -37,7 +42,7 @@ public sealed class ModView : ViewBase
     public override Control Build()
     {
         _page.MaxWidth = 1000;
-        _page.Margin = ViewsHelper.PageMargin;
+        _page.Margin = UiElements.PageMargin;
         ShowMod();
 
         return new ScrollViewer
@@ -60,7 +65,7 @@ public sealed class ModView : ViewBase
 
     private async Task LoadAsync()
     {
-        _gameVersion = await ModCompatibility.ReadGameVersionAsync();
+        _gameVersion = await GameVersion.ReadAsync();
         await ReadInstalledStateAsync();
         OpenFirstVersion();
         ShowInstallState();
@@ -81,9 +86,9 @@ public sealed class ModView : ViewBase
     {
         try
         {
-            List<InstalledArchive> installed = await InstalledMods.ReadAsync(Settings.ExecutablePath);
-            InstalledArchive? match = installed.FirstOrDefault(archive =>
-                archive.Id.Equals(_mod.Id, StringComparison.OrdinalIgnoreCase));
+            List<InstalledMod> installed = await InstalledMods.ReadAsync(Settings.ExecutablePath);
+            InstalledMod? match = installed.FirstOrDefault(installedMod =>
+                installedMod.Id.Equals(_mod.Id, StringComparison.OrdinalIgnoreCase));
             _installedVersion = match?.Version;
             _isInstalled = match is not null;
         }
@@ -107,7 +112,7 @@ public sealed class ModView : ViewBase
         _page.Children.Add(BuildHeader());
         _page.Children.Add(BuildSection(MaterialIconKind.History, Localization.Get("mods.releases"), _releases));
         _page.Children.Add(BuildDetailCards());
-        _page.Children.Add(BuildSection(MaterialIconKind.CommentTextOutline, Localization.Get("mods.reviews"), BuildReviews()));
+        _page.Children.Add(BuildSection(MaterialIconKind.CommentTextOutline, Localization.Get("mods.reviews"), ModReviews.Create(_mod)));
         ShowInstallState();
     }
 
@@ -119,7 +124,7 @@ public sealed class ModView : ViewBase
         _installArea.Children.Add(new ProgressBar { IsIndeterminate = true, IsVisible = InstallTracker.IsRunning(_mod.Id) });
 
         if (_installMessage is not null)
-            _installArea.Children.Add(CreateMutedText(_installMessage));
+            _installArea.Children.Add(UiElements.CreateMutedText(_installMessage));
 
         _releases.Children.Clear();
         foreach (ModFileVersion version in _mod.Versions.Where(version => version.IsVerified))
@@ -149,15 +154,15 @@ public sealed class ModView : ViewBase
 
     private Button BuildBackButton()
     {
-        Button button = ViewsHelper.CreateButton("", Nav.GoBack);
-        button.Content = CreateIconText(MaterialIconKind.ArrowLeft, Localization.Get("mods.back"), AppTheme.BaseContentBrush);
+        Button button = UiElements.CreateButton("", Nav.GoBack);
+        button.Content = UiElements.CreateIconText(MaterialIconKind.ArrowLeft, Localization.Get("mods.back"), AppTheme.BaseContentBrush);
         return button;
     }
 
     private Control BuildHeader()
     {
-        Image picture = new() { Stretch = Stretch.UniformToFill, Height = Platforms.Current.IsMobile ? 200 : 230 };
-        ViewsHelper.FetchImage(picture, _mod.PreviewUrl, PreviewSize);
+        Image picture = new() { Stretch = Stretch.UniformToFill, Height = Platform.Current.IsMobile ? 200 : 230 };
+        RemoteImages.Show(picture, _mod.PreviewUrl, PreviewSize);
 
         Border preview = new()
         {
@@ -182,7 +187,7 @@ public sealed class ModView : ViewBase
                 MarkdownText.Create(string.IsNullOrWhiteSpace(_mod.Description)
                     ? Localization.Get("mods.noDescription")
                     : _mod.Description),
-                CreateIconText(MaterialIconKind.AccountGroup, authors, AppTheme.MutedBrush),
+                UiElements.CreateIconText(MaterialIconKind.AccountGroup, authors, AppTheme.MutedBrush),
                 BuildTags(),
                 DetachFromParent(_installArea),
             },
@@ -192,7 +197,7 @@ public sealed class ModView : ViewBase
         if (links is not null)
             information.Children.Add(links);
 
-        if (Platforms.Current.IsMobile)
+        if (Platform.Current.IsMobile)
             return new StackPanel { Spacing = 16, Children = { preview, information } };
 
         Grid header = new() { ColumnDefinitions = new ColumnDefinitions("2*, 28, 3*") };
@@ -213,7 +218,7 @@ public sealed class ModView : ViewBase
         badges.Children.Add(CreateBadge(MaterialIconKind.Download, Localization.Get("mods.downloads", _mod.DownloadsCount)));
 
         if (latest?.FileSize is not null)
-            badges.Children.Add(CreateBadge(MaterialIconKind.FileOutline, ViewsHelper.FormatFileSize(latest.FileSize.Value)));
+            badges.Children.Add(CreateBadge(MaterialIconKind.FileOutline, FileSize.Format(latest.FileSize.Value)));
 
         return badges;
     }
@@ -227,7 +232,7 @@ public sealed class ModView : ViewBase
             CornerRadius = new CornerRadius(20),
             Padding = new Thickness(10, 4),
             Margin = new Thickness(0, 0, 8, 6),
-            Child = CreateIconText(icon, text, AppTheme.BaseContentBrush),
+            Child = UiElements.CreateIconText(icon, text, AppTheme.BaseContentBrush),
         };
     }
 
@@ -236,7 +241,7 @@ public sealed class ModView : ViewBase
         WrapPanel tags = new();
         foreach (ModTag tag in _mod.Tags)
         {
-            Border label = ViewsHelper.CreateTag(tag.Name, tag.Color);
+            Border label = UiElements.CreateTag(tag.Name, tag.Color);
             label.Margin = new Thickness(0, 0, 6, 6);
             tags.Children.Add(label);
         }
@@ -249,12 +254,12 @@ public sealed class ModView : ViewBase
         StackPanel links = new() { Orientation = Orientation.Horizontal, Spacing = 8 };
 
         if (!string.IsNullOrWhiteSpace(_mod.SourceCodeUrl))
-            links.Children.Add(ViewsHelper.CreateButton(
-                Localization.Get("settings.source"), () => ViewsHelper.OpenUrl(_mod.SourceCodeUrl)));
+            links.Children.Add(UiElements.CreateButton(
+                Localization.Get("settings.source"), () => WebLinks.Open(_mod.SourceCodeUrl)));
 
         if (!string.IsNullOrWhiteSpace(_mod.DiscordLink))
-            links.Children.Add(ViewsHelper.CreateButton(
-                Localization.Get("settings.discord"), () => ViewsHelper.OpenUrl(_mod.DiscordLink)));
+            links.Children.Add(UiElements.CreateButton(
+                Localization.Get("settings.discord"), () => WebLinks.Open(_mod.DiscordLink)));
 
         return links.Children.Count == 0 ? null : links;
     }
@@ -278,27 +283,27 @@ public sealed class ModView : ViewBase
             },
         };
         if (version == _mod.LatestVerifiedVersion)
-            title.Children.Add(CreateLabel(Localization.Get("mods.latest"), AppTheme.SuccessBrush));
+            title.Children.Add(UiElements.CreateLabel(Localization.Get("mods.latest"), AppTheme.SuccessBrush));
         if (_isInstalled && InstallButton.IsSameVersion(_installedVersion, version))
-            title.Children.Add(CreateLabel(Localization.Get("mods.installedLabel"), AppTheme.PrimaryBrush));
+            title.Children.Add(UiElements.CreateLabel(Localization.Get("mods.installedLabel"), AppTheme.PrimaryBrush));
 
         StackPanel summary = new()
         {
             Spacing = 4,
             VerticalAlignment = VerticalAlignment.Center,
-            Children = { title, CreateMutedText(DescribeRelease(version)) },
+            Children = { title, UiElements.CreateMutedText(DescribeRelease(version)) },
         };
         if (!isCompatible)
             summary.Children.Add(new TextBlock
             {
-                Text = Localization.Get("mods.needsGameVersion", DescribeGameRange(version)),
+                Text = Localization.Get("mods.needsGameVersion", ModReleaseDetails.DescribeGameRange(version)),
                 Foreground = AppTheme.WarningBrush,
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
             });
 
         Button install = BuildReleaseInstallButton(version, isCompatible);
-        Control arrow = ViewsHelper.CreateIcon(
+        Control arrow = UiElements.CreateIcon(
             isOpen ? MaterialIconKind.ChevronUp : MaterialIconKind.ChevronDown, 22, AppTheme.MutedBrush);
 
         Grid header = new()
@@ -321,9 +326,9 @@ public sealed class ModView : ViewBase
 
         StackPanel content = new() { Spacing = 14, Children = { header } };
         if (_installMessage is not null && _requestedVersion == version.Version)
-            content.Children.Add(CreateMutedText(_installMessage));
+            content.Children.Add(UiElements.CreateMutedText(_installMessage));
         if (isOpen)
-            content.Children.Add(BuildReleaseDetails(version));
+            content.Children.Add(ModReleaseDetails.Create(version, modId => _ = OpenModAsync(modId)));
 
         return new Border { Classes = { "card" }, Padding = new Thickness(16, 12), Child = content };
     }
@@ -332,7 +337,7 @@ public sealed class ModView : ViewBase
     {
         bool isThisInstalled = _isInstalled && InstallButton.IsSameVersion(_installedVersion, version);
 
-        Button button = ViewsHelper.CreateButton(
+        Button button = UiElements.CreateButton(
             Localization.Get(isCompatible || isThisInstalled ? "mods.install" : "mods.installAnyway"),
             () => _ = InstallAsync(version));
         button.VerticalAlignment = VerticalAlignment.Center;
@@ -356,101 +361,9 @@ public sealed class ModView : ViewBase
         if (version.CreatedAt.HasValue)
             details.Add(FormatDate(version.CreatedAt));
         if (version.FileSize.HasValue)
-            details.Add(ViewsHelper.FormatFileSize(version.FileSize.Value));
+            details.Add(FileSize.Format(version.FileSize.Value));
 
         return string.Join(" · ", details);
-    }
-
-    private static string DescribeGameRange(ModFileVersion version)
-    {
-        ModDependency? game = version.Dependencies.FirstOrDefault(dependency => dependency.Id == ModCompatibility.GameId);
-        return game is null ? "" : DescribeRange(game);
-    }
-
-    private static string DescribeRange(ModDependency dependency)
-    {
-        if (dependency.Min is not null && dependency.Max is not null)
-            return dependency.Min == dependency.Max ? dependency.Min : $"{dependency.Min} - {dependency.Max}";
-        if (dependency.Min is not null)
-            return Localization.Get("mods.versionOrLater", dependency.Min);
-        if (dependency.Max is not null)
-            return Localization.Get("mods.versionOrEarlier", dependency.Max);
-
-        return Localization.Get("mods.anyVersion");
-    }
-
-    private StackPanel BuildReleaseDetails(ModFileVersion version)
-    {
-        StackPanel details = new() { Spacing = 10 };
-        details.Children.Add(new Border { Height = 1, Background = AppTheme.BorderBrush });
-
-        if (!string.IsNullOrWhiteSpace(version.Changelog))
-        {
-            details.Children.Add(CreateHeading(MaterialIconKind.FormatListBulleted, Localization.Get("mods.changelog"), 15));
-            details.Children.Add(MarkdownText.Create(version.Changelog));
-        }
-
-        if (version.Dependencies.Count > 0)
-        {
-            details.Children.Add(CreateHeading(MaterialIconKind.CubeUnfolded, Localization.Get("mods.dependencies"), 15));
-            foreach (ModDependency dependency in version.Dependencies)
-                details.Children.Add(BuildDependency(dependency));
-        }
-
-        if (details.Children.Count == 1)
-            details.Children.Add(CreateMutedText(Localization.Get("mods.noReleaseDetails")));
-
-        return details;
-    }
-
-    private Border BuildDependency(ModDependency dependency)
-    {
-        bool isGame = dependency.Id == ModCompatibility.GameId;
-        bool canOpen = dependency.Preview is not null;
-
-        Control icon = ViewsHelper.CreateIcon(
-            isGame ? MaterialIconKind.GamepadVariant : MaterialIconKind.Puzzle, 24, AppTheme.PrimaryBrush);
-        if (dependency.Preview?.PreviewUrl is not null)
-            icon = CreatePicture(dependency.Preview.PreviewUrl, 8);
-
-        StackPanel text = new()
-        {
-            VerticalAlignment = VerticalAlignment.Center,
-            Children =
-            {
-                new TextBlock
-                {
-                    Text = isGame ? "Polytopia" : dependency.Preview?.Name ?? dependency.Id,
-                    FontWeight = FontWeight.SemiBold,
-                    TextWrapping = TextWrapping.Wrap,
-                },
-                CreateMutedText(DescribeRange(dependency)),
-            },
-        };
-
-        Border label = CreateLabel(
-            Localization.Get(dependency.Required ? "mods.required" : "mods.optional"),
-            dependency.Required ? AppTheme.PrimaryBrush : AppTheme.MutedBrush);
-
-        Grid content = new() { ColumnDefinitions = new ColumnDefinitions("32, 12, *, 12, Auto") };
-        Grid.SetColumn(text, 2);
-        Grid.SetColumn(label, 4);
-        content.Children.Add(icon);
-        content.Children.Add(text);
-        content.Children.Add(label);
-
-        Border card = new() { Classes = { "row" }, Padding = new Thickness(12, 8), Child = content };
-        if (canOpen)
-        {
-            card.Cursor = new Cursor(StandardCursorType.Hand);
-            card.Tapped += (_, _) =>
-            {
-                if (!TouchScrolling.LastPressStoppedGlide)
-                    _ = OpenModAsync(dependency.Id);
-            };
-        }
-
-        return card;
     }
 
     private async Task OpenModAsync(string modId)
@@ -475,7 +388,7 @@ public sealed class ModView : ViewBase
 
         return new UniformGrid
         {
-            Columns = Platforms.Current.IsMobile ? 2 : 4,
+            Columns = Platform.Current.IsMobile ? 2 : 4,
             Margin = new Thickness(-5, 0),
             Children =
             {
@@ -493,136 +406,19 @@ public sealed class ModView : ViewBase
         {
             Orientation = Orientation.Horizontal,
             Spacing = 6,
-            Children = { ViewsHelper.CreateIcon(icon, 16, iconBrush), CreateMutedText(label) },
+            Children = { UiElements.CreateIcon(icon, 16, iconBrush), UiElements.CreateMutedText(label) },
         };
 
-        Border card = ViewsHelper.CreateCard(
+        Border card = UiElements.CreateCard(
             heading,
             new TextBlock { Text = value, FontSize = 17, FontWeight = FontWeight.Bold, TextWrapping = TextWrapping.Wrap });
         card.Margin = new Thickness(5);
         return card;
     }
 
-    private StackPanel BuildReviews()
-    {
-        StackPanel reviews = new() { Spacing = 10 };
-
-        if (_mod.Reviews.Count == 0)
-            reviews.Children.Add(CreateMutedText(Localization.Get("mods.noReviews")));
-
-        foreach (ModReview review in _mod.Reviews)
-            reviews.Children.Add(BuildReview(review));
-
-        return reviews;
-    }
-
-    private static Border BuildReview(ModReview review)
-    {
-        TextBlock name = new()
-        {
-            Text = review.UserId,
-            FontWeight = FontWeight.SemiBold,
-            TextTrimming = TextTrimming.CharacterEllipsis,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
-
-        StackPanel stars = new() { Orientation = Orientation.Horizontal };
-        for (int star = 1; star <= 5; star++)
-            stars.Children.Add(ViewsHelper.CreateIcon(
-                star <= review.Rating ? MaterialIconKind.Star : MaterialIconKind.StarOutline, 16, AppTheme.WarningBrush));
-
-        Control avatar = review.UserIcon is null
-            ? ViewsHelper.CreateIcon(MaterialIconKind.AccountCircle, 32, AppTheme.MutedBrush)
-            : CreatePicture(review.UserIcon, 16);
-
-        Grid header = new() { ColumnDefinitions = new ColumnDefinitions("Auto, 10, *, 10, Auto") };
-        Grid.SetColumn(name, 2);
-        Grid.SetColumn(stars, 4);
-        header.Children.Add(avatar);
-        header.Children.Add(name);
-        header.Children.Add(stars);
-
-        Border card = ViewsHelper.CreateCard(header);
-        if (!string.IsNullOrWhiteSpace(review.Comment))
-            ((StackPanel)card.Child!).Children.Add(MarkdownText.Create(review.Comment));
-
-        return card;
-    }
-
     private static StackPanel BuildSection(MaterialIconKind icon, string title, Control content)
     {
-        return new StackPanel { Spacing = 14, Children = { CreateHeading(icon, title, 20), DetachFromParent(content) } };
-    }
-
-    private static StackPanel CreateHeading(MaterialIconKind icon, string text, double size)
-    {
-        return new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 10,
-            Children =
-            {
-                ViewsHelper.CreateIcon(icon, size + 2, AppTheme.PrimaryBrush),
-                new TextBlock { Text = text, FontSize = size, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center },
-            },
-        };
-    }
-
-    private static DockPanel CreateIconText(MaterialIconKind icon, string text, IBrush brush)
-    {
-        Control glyph = ViewsHelper.CreateIcon(icon, 15, brush);
-        glyph.Margin = new Thickness(0, 0, 6, 0);
-        DockPanel.SetDock(glyph, Dock.Left);
-
-        return new DockPanel
-        {
-            Children =
-            {
-                glyph,
-                new TextBlock { Text = text, Foreground = brush, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center },
-            },
-        };
-    }
-
-    private static Border CreateLabel(string text, IBrush brush)
-    {
-        return new Border
-        {
-            BorderBrush = brush,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(20),
-            Padding = new Thickness(8, 1),
-            Margin = new Thickness(0, 0, 6, 0),
-            VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = text, FontSize = 11, Foreground = brush },
-        };
-    }
-
-    private static Border CreatePicture(string url, double cornerRadius)
-    {
-        Image picture = new() { Stretch = Stretch.UniformToFill };
-        ViewsHelper.FetchImage(picture, url, AvatarSize);
-
-        return new Border
-        {
-            Width = 32,
-            Height = 32,
-            CornerRadius = new CornerRadius(cornerRadius),
-            ClipToBounds = true,
-            Child = picture,
-        };
-    }
-
-    private static TextBlock CreateMutedText(string text)
-    {
-        return new TextBlock
-        {
-            Text = text,
-            Foreground = AppTheme.MutedBrush,
-            FontSize = 12,
-            TextWrapping = TextWrapping.Wrap,
-            VerticalAlignment = VerticalAlignment.Center,
-        };
+        return new StackPanel { Spacing = 14, Children = { UiElements.CreateHeading(icon, title, 20), DetachFromParent(content) } };
     }
 
     private static Control DetachFromParent(Control control)

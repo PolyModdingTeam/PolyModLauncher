@@ -1,0 +1,315 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Threading;
+using Material.Icons;
+using Material.Icons.Avalonia;
+using PolyModLauncher.Net;
+using PolyModLauncher.Platforms;
+
+namespace PolyModLauncher.UI;
+
+public static class UiElements
+{
+    private const int PictureSize = 80;
+
+    public static Thickness PageMargin
+    {
+        get
+        {
+            return Platform.Current.IsMobile ? new Thickness(16, 20) : new Thickness(28, 32);
+        }
+    }
+
+    public static async Task LetScreenUpdateAsync()
+    {
+        await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+    }
+
+    public static Control CreateSplitRow(Control left, Control right)
+    {
+        if (Platform.Current.IsMobile)
+            return new StackPanel { Spacing = 12, Children = { left, right } };
+
+        Grid row = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
+        Grid.SetColumn(left, 0);
+        Grid.SetColumn(right, 1);
+        row.Children.Add(left);
+        row.Children.Add(right);
+        return row;
+    }
+
+    public static Control CreateHorizontalScroller(Control content)
+    {
+        return new ScrollViewer
+        {
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Content = content,
+        };
+    }
+
+    public static Border CreateCard(IEnumerable<Control> children, double width = double.NaN)
+    {
+        StackPanel content = new()
+        {
+            Spacing = 10,
+        };
+
+        foreach (Control child in children)
+            content.Children.Add(child);
+
+        Border card = new()
+        {
+            Padding = new Thickness(16),
+            Child = content,
+        };
+        card.Classes.Add("card");
+
+        if (!double.IsNaN(width))
+            card.Width = width;
+
+        return card;
+    }
+
+    public static Border CreateCard(params Control[] children)
+    {
+        return CreateCard((IEnumerable<Control>)children);
+    }
+
+    public static Button CreateButton(string text, Action click, string styleClass = "outline")
+    {
+        Button button = new() { Content = text, Classes = { styleClass } };
+        button.Click += (_, _) => click();
+        return button;
+    }
+
+    public static Border CreateTag(string text, string? color = null)
+    {
+        return new Border
+        {
+            Background = color is null ? AppTheme.TagBrush : new SolidColorBrush(Color.Parse(color)),
+            CornerRadius = new CornerRadius(20),
+            Padding = new Thickness(8, 3),
+            Child = new TextBlock { Text = text, FontSize = 11, Foreground = AppTheme.BaseContentBrush },
+        };
+    }
+
+    public static StackPanel CreateTagRow(IEnumerable<ModTag> tags)
+    {
+        StackPanel row = new() { Orientation = Orientation.Horizontal, Spacing = 6 };
+        foreach (ModTag tag in tags)
+            row.Children.Add(CreateTag(tag.Name, tag.Color));
+        return row;
+    }
+
+    public static MaterialIcon CreateIcon(MaterialIconKind kind, double size = 16, IBrush? brush = null)
+    {
+        return new MaterialIcon
+        {
+            Kind = kind,
+            Width = size,
+            Height = size,
+            Foreground = brush ?? AppTheme.BaseContentBrush,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+    }
+
+    public static Button CreateNavButton(string text, MaterialIconKind icon, bool isActive, Action click)
+    {
+        bool isMobile = Platform.Current.IsMobile;
+        MaterialIcon buttonIcon = CreateIcon(icon, isMobile ? 22 : 16, isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush);
+        TextBlock label = new()
+        {
+            Text = text,
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Foreground = isActive ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush,
+        };
+
+        StackPanel content = new()
+        {
+            Orientation = isMobile ? Orientation.Vertical : Orientation.Horizontal,
+            Spacing = isMobile ? 2 : 8,
+            Children = { buttonIcon, label },
+        };
+
+        Button button = new() { Content = content, Classes = { "navlink" }, Cursor = new Cursor(StandardCursorType.Hand) };
+        if (isActive)
+            button.Classes.Add("active");
+
+        if (isMobile)
+        {
+            label.FontSize = 10;
+            button.Padding = new Thickness(2, 8);
+            button.Margin = new Thickness(2, 0);
+            button.CornerRadius = new CornerRadius(14);
+            button.HorizontalAlignment = HorizontalAlignment.Stretch;
+            button.HorizontalContentAlignment = HorizontalAlignment.Center;
+        }
+
+        button.Click += (_, _) => click();
+        return button;
+    }
+
+    public static Border CreateToggle(bool initialValue, Action<bool> onChanged, bool isEnabled = true)
+    {
+        const double width = 42, height = 24, thumbSize = 18;
+
+        Border thumb = new()
+        {
+            Width = thumbSize,
+            Height = thumbSize,
+            CornerRadius = new CornerRadius(thumbSize / 2),
+            Background = AppTheme.BaseContentBrush,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Margin = new Thickness(initialValue ? width - thumbSize - 3 : 3, 3, 0, 0),
+            IsHitTestVisible = false,
+        };
+
+        Border track = new()
+        {
+            Width = width,
+            Height = height,
+            CornerRadius = new CornerRadius(height / 2),
+            Background = initialValue ? AppTheme.PrimaryBrush : AppTheme.Base300Brush,
+            BorderBrush = AppTheme.BorderBrush,
+            BorderThickness = new Thickness(isEnabled ? 0 : 1),
+            Opacity = isEnabled ? 1 : 0.5,
+            Child = thumb,
+            Cursor = isEnabled ? new Cursor(StandardCursorType.Hand) : Cursor.Default,
+        };
+
+        bool value = initialValue;
+        if (isEnabled)
+        {
+            void Flip()
+            {
+                value = !value;
+                track.Background = value ? AppTheme.PrimaryBrush : AppTheme.Base300Brush;
+                thumb.Margin = new Thickness(value ? width - thumbSize - 3 : 3, 3, 0, 0);
+                onChanged(value);
+            }
+
+            Gestures.SetIsHoldingEnabled(track, false);
+            track.Tapped += (_, _) => Flip();
+            track.DoubleTapped += (_, _) => Flip();
+        }
+
+        return track;
+    }
+
+    public static Border CreateBanner(MaterialIconKind icon, string text, string? actionText = null, Action? action = null)
+    {
+        MaterialIcon bannerIcon = CreateIcon(icon, 18, AppTheme.WarningContentBrush);
+        bannerIcon.Margin = new Thickness(0, 0, 10, 0);
+        DockPanel.SetDock(bannerIcon, Dock.Left);
+
+        DockPanel left = new()
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Children =
+            {
+                bannerIcon,
+                new TextBlock { Text = text, Foreground = AppTheme.WarningContentBrush, FontWeight = FontWeight.Medium, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap },
+            },
+        };
+
+        Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto") };
+        Grid.SetColumn(left, 0);
+        grid.Children.Add(left);
+
+        if (actionText is not null && action is not null)
+        {
+            Button actionButton = new()
+            {
+                Content = actionText,
+                Background = AppTheme.WarningContentBrush,
+                Foreground = AppTheme.WarningBrush,
+                BorderThickness = new Thickness(0),
+                FontWeight = FontWeight.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(10, 0, 0, 0),
+            };
+            actionButton.Click += (_, _) => action();
+            Grid.SetColumn(actionButton, 1);
+            grid.Children.Add(actionButton);
+        }
+
+        return new Border { Classes = { "banner-warning" }, Child = grid };
+    }
+
+    public static StackPanel CreateHeading(MaterialIconKind icon, string text, double size)
+    {
+        return new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10,
+            Children =
+            {
+                CreateIcon(icon, size + 2, AppTheme.PrimaryBrush),
+                new TextBlock { Text = text, FontSize = size, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center },
+            },
+        };
+    }
+
+    public static DockPanel CreateIconText(MaterialIconKind icon, string text, IBrush brush)
+    {
+        Control glyph = CreateIcon(icon, 15, brush);
+        glyph.Margin = new Thickness(0, 0, 6, 0);
+        DockPanel.SetDock(glyph, Dock.Left);
+
+        return new DockPanel
+        {
+            Children =
+            {
+                glyph,
+                new TextBlock { Text = text, Foreground = brush, FontSize = 13, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center },
+            },
+        };
+    }
+
+    public static Border CreateLabel(string text, IBrush brush)
+    {
+        return new Border
+        {
+            BorderBrush = brush,
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(20),
+            Padding = new Thickness(8, 1),
+            Margin = new Thickness(0, 0, 6, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock { Text = text, FontSize = 11, Foreground = brush },
+        };
+    }
+
+    public static Border CreatePicture(string url, double cornerRadius)
+    {
+        Image picture = new() { Stretch = Stretch.UniformToFill };
+        RemoteImages.Show(picture, url, PictureSize);
+
+        return new Border
+        {
+            Width = 32,
+            Height = 32,
+            CornerRadius = new CornerRadius(cornerRadius),
+            ClipToBounds = true,
+            Child = picture,
+        };
+    }
+
+    public static TextBlock CreateMutedText(string text)
+    {
+        return new TextBlock
+        {
+            Text = text,
+            Foreground = AppTheme.MutedBrush,
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+    }
+}

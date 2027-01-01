@@ -4,16 +4,6 @@ using System.Text.Json;
 
 namespace PolyModLauncher.Net;
 
-public sealed class BackendException : Exception
-{
-    public int StatusCode { get; }
-
-    public BackendException(int statusCode, string message) : base(message)
-    {
-        StatusCode = statusCode;
-    }
-}
-
 public sealed class BackendClient : IDisposable
 {
     private readonly HttpClient _http;

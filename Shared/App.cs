@@ -8,7 +8,12 @@ using Avalonia.Threading;
 using Material.Icons.Avalonia;
 using System.Reflection;
 using PolyModLauncher.Core;
+using PolyModLauncher.Game;
+using PolyModLauncher.Mods;
 using PolyModLauncher.Net;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.UI;
+using PolyModLauncher.Updates;
 using PolyModLauncher.Views;
 
 namespace PolyModLauncher;
@@ -30,7 +35,6 @@ public class App : Application
     });
 
     public static AuthSession Session { get; } = new();
-    public static LaunchPipeServer LaunchPipeServer { get; } = new();
 
     private static Task? _restoreTask;
 
@@ -50,7 +54,7 @@ public class App : Application
 
         AppTheme.Changed += OnThemeChanged;
 
-        if (Platforms.Current.IsMobile)
+        if (Platform.Current.IsMobile)
             TouchScrolling.Enable();
     }
 
@@ -58,30 +62,28 @@ public class App : Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            LaunchPipeServer.PayloadDelivered += LaunchGate.Disarm;
-            LaunchPipeServer.Start();
-            LaunchGate.Disarm();
+            GameLauncher.ListenForGame();
 
-            ShellWindow window = new(CreateShell());
+            MainWindow window = new(CreateMainView());
             desktop.MainWindow = window;
-            desktop.ShutdownRequested += (_, _) => LaunchGate.Disarm();
+            desktop.ShutdownRequested += (_, _) => GameLauncher.DisableLoader();
             window.Opened += (_, _) => _ = OfferLauncherUpdateAsync(window);
             OpenedModFiles.Received += () => Dispatcher.UIThread.Post(window.BringToFront);
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime singleView)
         {
-            ShellView shell = CreateShell();
-            singleView.MainView = shell;
-            _ = OfferLauncherUpdateAsync(shell);
+            MainView mainView = CreateMainView();
+            singleView.MainView = mainView;
+            _ = OfferLauncherUpdateAsync(mainView);
         }
 
         base.OnFrameworkInitializationCompleted();
     }
 
-    private static ShellView CreateShell()
+    private static MainView CreateMainView()
     {
         Navigator navigator = new();
-        ShellView shell = new(navigator);
+        MainView mainView = new(navigator);
 
         if (OpenedModFiles.HasWaiting)
             navigator.NavigateTo(new LibraryView(navigator));
@@ -91,7 +93,7 @@ public class App : Application
         OpenedModFiles.Received += () => Dispatcher.UIThread.Post(() => ShowOpenedMods(navigator));
         _ = EnsureSessionRestoredAsync();
 
-        return shell;
+        return mainView;
     }
 
     private static void ShowOpenedMods(Navigator navigator)
@@ -109,18 +111,18 @@ public class App : Application
             await new LauncherUpdateWindow(newVersion).ShowDialog(owner);
     }
 
-    private static async Task OfferLauncherUpdateAsync(ShellView shell)
+    private static async Task OfferLauncherUpdateAsync(MainView mainView)
     {
         string? newVersion = await FindNewVersionAsync();
         if (newVersion is not null)
-            shell.ShowUpdatePopup(newVersion);
+            mainView.ShowUpdatePopup(newVersion);
     }
 
     private static async Task<string?> FindNewVersionAsync()
     {
         try
         {
-            return await Platforms.Current.FindNewVersionAsync();
+            return await Platform.Current.FindLauncherUpdateAsync();
         }
         catch (Exception exception)
         {

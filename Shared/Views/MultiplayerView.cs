@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using PolyModLauncher.Core;
+using PolyModLauncher.UI;
 
 namespace PolyModLauncher.Views;
 
@@ -21,6 +22,6 @@ public sealed class MultiplayerView : ViewBase
             Children = { title },
         };
 
-        return new ScrollViewer { Content = ViewsHelper.CreateCard(new Control[] { content }, 620) };
+        return new ScrollViewer { Content = UiElements.CreateCard(new Control[] { content }, 620) };
     }
 }

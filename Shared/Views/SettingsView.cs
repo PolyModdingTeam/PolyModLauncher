@@ -1,19 +1,18 @@
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 using Material.Icons;
 using PolyModLauncher.Core;
+using PolyModLauncher.Game;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.PolyMod;
+using PolyModLauncher.UI;
+using PolyModLauncher.Views.Components;
 
 namespace PolyModLauncher.Views;
 
 public sealed class SettingsView : ViewBase
 {
-    private const int TeamSpriteSize = 96;
-    private const int TeamMemberWidth = 180;
-    private const int TeamColumns = 3;
     private const string WebsiteUrl = "https://polymod.dev";
     private const string SourceUrl = "";
     private const string DiscordUrl = "";
@@ -53,7 +52,7 @@ public sealed class SettingsView : ViewBase
                     Spacing = 10,
                     Children =
                     {
-                        ViewsHelper.CreateIcon(MaterialIconKind.Cog, 28, AppTheme.PrimaryBrush),
+                        UiElements.CreateIcon(MaterialIconKind.Cog, 28, AppTheme.PrimaryBrush),
                         new TextBlock { Text = Localization.Get("settings"), Classes = { "page-title" } },
                     },
                 },
@@ -66,7 +65,7 @@ public sealed class SettingsView : ViewBase
             Spacing = 14,
             MaxWidth = 900,
             HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = ViewsHelper.PageMargin,
+            Margin = UiElements.PageMargin,
             Children =
             {
                 header,
@@ -85,7 +84,7 @@ public sealed class SettingsView : ViewBase
         Control darkTheme = CreateRow(
             Localization.Get("settings.darkTheme"),
             Localization.Get("settings.darkThemeDescription"),
-            ViewsHelper.CreateToggle(AppTheme.IsDark, value =>
+            UiElements.CreateToggle(AppTheme.IsDark, value =>
             {
                 Settings.UseDarkTheme = value;
                 AppTheme.SetDark(value);
@@ -99,48 +98,48 @@ public sealed class SettingsView : ViewBase
         Control gameFolder = CreateRow(
             Localization.Get("settings.gameExecutable"),
             _executablePathLabel,
-            ViewsHelper.CreateButton(Localization.Get("settings.change"), () => _ = PickExecutableAsync()));
+            UiElements.CreateButton(Localization.Get("settings.change"), () => _ = PickGameAsync()));
 
         Control prerelease = CreateRow(
             Localization.Get("settings.showPrerelease"),
             Localization.Get("settings.showPrereleaseDescription"),
-            ViewsHelper.CreateToggle(Settings.ShowPrereleaseVersions, value => Settings.ShowPrereleaseVersions = value));
+            UiElements.CreateToggle(Settings.ShowPrereleaseVersions, value => Settings.ShowPrereleaseVersions = value));
 
         Control storeLaunch = CreateRow(
             Localization.Get("settings.useStoreLaunch"),
             Localization.Get("settings.useStoreLaunchDescription"),
-            ViewsHelper.CreateToggle(Settings.UseStoreLaunch, value => Settings.UseStoreLaunch = value));
+            UiElements.CreateToggle(Settings.UseStoreLaunch, value => Settings.UseStoreLaunch = value));
 
         Control disablePolyMod = CreateRow(
             Localization.Get("settings.disablePolyMod"),
             Localization.Get("settings.disablePolyModDescription"),
-            ViewsHelper.CreateToggle(Settings.IsPolyModDisabled, value =>
+            UiElements.CreateToggle(Settings.IsPolyModDisabled, value =>
             {
                 Settings.IsPolyModDisabled = value;
-                LaunchGate.Disarm();
+                GameLauncher.DisableLoader();
             }));
 
         Control developerMode = CreateRow(
             Localization.Get("settings.developerMode"),
             Localization.Get("settings.developerModeDescription"),
-            ViewsHelper.CreateToggle(Settings.DeveloperMode, value =>
+            UiElements.CreateToggle(Settings.DeveloperMode, value =>
             {
                 Settings.DeveloperMode = value;
                 _logsSection.IsVisible = value;
-                if (Platforms.Current.IsInstalled(Settings.ExecutablePath))
+                if (Platform.Current.IsPolyModInstalled(Settings.ExecutablePath))
                     _ = PolyModConfig.SetDebugAsync(Settings.ExecutablePath, value);
             }));
 
         List<Control> rows = new();
-        if (Platforms.Current.CanPickGame)
+        if (Platform.Current.CanPickGame)
             rows.Add(gameFolder);
 
-        IReadOnlyList<InstalledGame> games = Platforms.Current.FindGames();
+        IReadOnlyList<InstalledGame> games = Platform.Current.FindGames();
         if (games.Count > 1)
             rows.Add(CreateRow(Localization.Get("settings.game"), Localization.Get("settings.gameDescription"), CreateGamePicker(games)));
 
         rows.Add(prerelease);
-        if (Platforms.Current.HasStoreLaunch)
+        if (Platform.Current.HasStoreLaunch)
             rows.Add(storeLaunch);
         rows.Add(disablePolyMod);
         rows.Add(developerMode);
@@ -168,7 +167,7 @@ public sealed class SettingsView : ViewBase
         Control openLogs = CreateRow(
             Localization.Get("settings.gameLogs"),
             Localization.Get("settings.gameLogsDescription"),
-            ViewsHelper.CreateButton(Localization.Get("settings.openLogs"), () => Nav.NavigateTo(new LogsView(Nav))));
+            UiElements.CreateButton(Localization.Get("settings.openLogs"), () => Nav.NavigateTo(new LogsView(Nav))));
 
         Border section = CreateSection(MaterialIconKind.TextBoxOutline, Localization.Get("logs.title"), openLogs);
         section.IsVisible = Settings.DeveloperMode;
@@ -209,7 +208,7 @@ public sealed class SettingsView : ViewBase
         AddLink(links, Localization.Get("settings.discord"), MaterialIconKind.Forum, DiscordUrl);
         AddLink(links, Localization.Get("settings.donate"), MaterialIconKind.HandCoin, DonateUrl);
 
-        Control team = BuildTeam();
+        Control team = TeamSection.Create();
 
         TextBlock updateStatus = new()
         {
@@ -218,7 +217,7 @@ public sealed class SettingsView : ViewBase
             FontSize = 13,
             TextWrapping = TextWrapping.Wrap,
         };
-        Button updateButton = ViewsHelper.CreateButton(Localization.Get("settings.checkUpdates"), () => { });
+        Button updateButton = UiElements.CreateButton(Localization.Get("settings.checkUpdates"), () => { });
         updateButton.Click += async (_, _) =>
         {
             updateButton.IsEnabled = false;
@@ -226,7 +225,7 @@ public sealed class SettingsView : ViewBase
 
             try
             {
-                string? newVersion = await Platforms.Current.FindNewVersionAsync();
+                string? newVersion = await Platform.Current.FindLauncherUpdateAsync();
                 if (newVersion is null)
                 {
                     updateStatus.Text = Localization.Get("settings.updateNone");
@@ -234,8 +233,8 @@ public sealed class SettingsView : ViewBase
                 }
 
                 updateStatus.Text = Localization.Get(
-                    Platforms.Current.CanUpdateItself ? "settings.updateInstalling" : "settings.updateDownloading", newVersion);
-                await Platforms.Current.ApplyUpdateAndRestartAsync();
+                    Platform.Current.CanUpdateItself ? "settings.updateInstalling" : "settings.updateDownloading", newVersion);
+                await Platform.Current.InstallLauncherUpdateAsync();
             }
             catch (Exception exception)
             {
@@ -253,109 +252,6 @@ public sealed class SettingsView : ViewBase
         return CreateSection(MaterialIconKind.InformationOutline, Localization.Get("settings.about"), identity, updateRow, links, team);
     }
 
-    private static Control BuildTeam()
-    {
-        StackPanel team = new()
-        {
-            Spacing = 14,
-            MaxWidth = TeamMemberWidth * TeamColumns,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            Margin = new Thickness(0, 14, 0, 0),
-            Children =
-            {
-                CreateTeamHeading(Localization.Get("settings.team")),
-                BuildTeamRow(
-                    CreateTeamMember("head_exploit.png", "___exploit___", Localization.Get("settings.teamFounder")),
-                    CreateTeamMember("head_johnklipi.png", "johnklipi", Localization.Get("settings.teamDeveloper")),
-                    CreateTeamMember("head_paranoia.png", "Paranoia", Localization.Get("settings.teamMultiplayer"))),
-                CreateTeamHeading(Localization.Get("settings.teamModders")),
-                BuildTeamRow(
-                    CreateTeamMember("head_fapingvin.png", "Fapingvin", null),
-                    CreateTeamMember("head_bananique.png", "Bananique", null),
-                    CreateTeamMember("head_sol.png", "Sol", null)),
-                CreateTeamHeading(Localization.Get("settings.teamHelpers")),
-                BuildTeamRow(
-                    CreateTeamMember("head_highflyer.png", "highflyer", null),
-                    CreateTeamMember("head_incompletetree.png", "incompletetree", null),
-                    CreateTeamMember("head_mrb.png", "MRB", null)),
-            },
-        };
-
-        return team;
-    }
-
-    private static Control CreateTeamHeading(string text)
-    {
-        return new TextBlock
-        {
-            Text = text,
-            FontWeight = FontWeight.SemiBold,
-            Foreground = AppTheme.BaseContentBrush,
-            TextAlignment = TextAlignment.Center,
-            TextWrapping = TextWrapping.Wrap,
-        };
-    }
-
-    private static Control BuildTeamRow(params Control[] members)
-    {
-        WrapPanel row = new()
-        {
-            Orientation = Orientation.Horizontal,
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        foreach (Control member in members)
-            row.Children.Add(member);
-
-        return row;
-    }
-
-    private static Control CreateTeamMember(string asset, string name, string? role)
-    {
-        Image sprite = new()
-        {
-            Height = TeamSpriteSize,
-            Stretch = Stretch.Uniform,
-            HorizontalAlignment = HorizontalAlignment.Center,
-        };
-        Assets.ShowBitmap(sprite, asset, TeamSpriteSize * 2);
-        RenderOptions.SetBitmapInterpolationMode(sprite, BitmapInterpolationMode.HighQuality);
-
-        StackPanel member = new()
-        {
-            Width = TeamMemberWidth,
-            Spacing = 6,
-            Margin = new Thickness(0, 0, 0, 24),
-            Children =
-            {
-                new Border
-                {
-                    Height = TeamSpriteSize,
-                    Child = sprite,
-                },
-                new TextBlock
-                {
-                    Text = name,
-                    FontWeight = FontWeight.SemiBold,
-                    FontSize = 14,
-                    TextAlignment = TextAlignment.Center,
-                    Foreground = AppTheme.BaseContentBrush,
-                },
-            },
-        };
-
-        if (!string.IsNullOrWhiteSpace(role))
-            member.Children.Add(new TextBlock
-            {
-                Text = role,
-                Foreground = AppTheme.MutedBrush,
-                FontSize = 12,
-                TextAlignment = TextAlignment.Center,
-                TextWrapping = TextWrapping.Wrap,
-            });
-
-        return member;
-    }
-
     private static void AddLink(StackPanel panel, string text, MaterialIconKind icon, string url)
     {
         if (string.IsNullOrWhiteSpace(url))
@@ -369,26 +265,14 @@ public sealed class SettingsView : ViewBase
                 Spacing = 8,
                 Children =
                 {
-                    ViewsHelper.CreateIcon(icon, 15, AppTheme.BaseContentBrush),
+                    UiElements.CreateIcon(icon, 15, AppTheme.BaseContentBrush),
                     new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center, Foreground = AppTheme.BaseContentBrush },
                 },
             },
             Classes = { "outline" },
         };
-        button.Click += (_, _) => OpenUrl(url);
+        button.Click += (_, _) => WebLinks.Open(url);
         panel.Children.Add(button);
-    }
-
-    private static void OpenUrl(string url)
-    {
-        try
-        {
-            Platforms.Current.OpenUrl(url);
-        }
-        catch (Exception exception)
-        {
-            Console.WriteLine($"[SettingsView] Couldn't open '{url}': {exception.Message}");
-        }
     }
 
     private static Border CreateSection(MaterialIconKind icon, string title, params Control[] rows)
@@ -400,7 +284,7 @@ public sealed class SettingsView : ViewBase
             Margin = new Avalonia.Thickness(0, 0, 0, 6),
             Children =
             {
-                ViewsHelper.CreateIcon(icon, 20, AppTheme.PrimaryBrush),
+                UiElements.CreateIcon(icon, 20, AppTheme.PrimaryBrush),
                 new TextBlock { Text = title, FontSize = 17, FontWeight = FontWeight.Bold, VerticalAlignment = VerticalAlignment.Center },
             },
         };
@@ -408,7 +292,7 @@ public sealed class SettingsView : ViewBase
         List<Control> children = new() { heading };
         children.AddRange(rows);
 
-        Border card = ViewsHelper.CreateCard(children);
+        Border card = UiElements.CreateCard(children);
         card.Padding = new Avalonia.Thickness(22);
         return card;
     }
@@ -454,31 +338,9 @@ public sealed class SettingsView : ViewBase
         return row;
     }
 
-    private async Task PickExecutableAsync()
+    private async Task PickGameAsync()
     {
-        Window? window = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-        if (window is null) return;
-
-        IReadOnlyList<IStorageFile> files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = Localization.Get("chooseExecutable"),
-            AllowMultiple = false,
-            FileTypeFilter = new[]
-            {
-                new FilePickerFileType(Platforms.Current.ExecutableFilterName)
-                {
-                    Patterns = Platforms.Current.ExecutableExtensions
-                        .Select(extension => string.IsNullOrEmpty(extension) ? "*" : $"*.{extension}")
-                        .ToArray(),
-                }
-            }
-        });
-
-        IStorageFile? file = files.Count > 0 ? files[0] : null;
-        if (file is null) return;
-
-        Settings.ExecutablePath = file.Path.LocalPath;
-        LaunchGate.Disarm();
-        _executablePathLabel.Text = DescribeExecutablePath();
+        if (await GameFilePicker.PickAsync(Localization.Get("chooseExecutable")))
+            _executablePathLabel.Text = DescribeExecutablePath();
     }
 }
