@@ -4,9 +4,7 @@ namespace PolyModLauncher.Core;
 
 public static class Settings
 {
-    private static readonly string StorePath = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-        "PolyModLauncher", "settings.json");
+    private static readonly string StorePath = Path.Combine(LauncherFolders.Data, "settings.json");
 
     private static readonly SavedSettings InitialSettings = Load();
     private static string? _executablePath = InitialSettings.ExecutablePath;

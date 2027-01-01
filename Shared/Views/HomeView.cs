@@ -2,10 +2,14 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Material.Icons;
 using PolyModLauncher.Core;
+using PolyModLauncher.Game;
+using PolyModLauncher.Installation;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.PolyMod;
+using PolyModLauncher.UI;
 
 namespace PolyModLauncher.Views;
 
@@ -39,15 +43,10 @@ public sealed class HomeView : ViewBase, IDisposable
     private IReadOnlyList<PolyModVersion>? _compatibleVersions;
     private string? _gameVersion;
     private string? _installedPolyModVersion;
-    private static string? _updatingToVersion;
-    private static InstallProgress? _installStatus;
-    private static string? _installError;
-    private static bool _switchedToWindowsVersion;
-    private static event Action? InstallStatusChanged;
 
     public HomeView(Navigator navigator) : base(navigator)
     {
-        Assets.ShowBitmap(_appIcon, "logo_halfbg.png", 160);
+        AssetImages.Show(_appIcon, "logo_halfbg.png", 160);
         RenderOptions.SetBitmapInterpolationMode(_appIcon, BitmapInterpolationMode.HighQuality);
     }
 
@@ -84,7 +83,7 @@ public sealed class HomeView : ViewBase, IDisposable
             Children = { _appIcon, _appName, _subtitle, _statusArea },
         };
 
-        Border card = ViewsHelper.CreateCard(new Control[] { cardContent });
+        Border card = UiElements.CreateCard(new Control[] { cardContent });
         card.Padding = new Avalonia.Thickness(24);
 
         StackPanel page = new()
@@ -102,14 +101,14 @@ public sealed class HomeView : ViewBase, IDisposable
     public override void OnShown()
     {
         InstallTracker.Changed += OnInstallStateChanged;
-        InstallStatusChanged += ApplyInstallStatus;
+        PolyModInstaller.StatusChanged += ApplyInstallStatus;
         _ = RefreshAsync();
     }
 
     public override void OnHidden()
     {
         InstallTracker.Changed -= OnInstallStateChanged;
-        InstallStatusChanged -= ApplyInstallStatus;
+        PolyModInstaller.StatusChanged -= ApplyInstallStatus;
         _loadCancellation?.Cancel();
     }
 
@@ -129,7 +128,7 @@ public sealed class HomeView : ViewBase, IDisposable
         _gameWatch = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         _gameWatch.Tick += (_, _) =>
         {
-            if (Platforms.Current.IsGameRunning(Settings.ExecutablePath))
+            if (Platform.Current.IsGameRunning(Settings.ExecutablePath))
             {
                 _gameSeen = true;
                 return;
@@ -157,10 +156,10 @@ public sealed class HomeView : ViewBase, IDisposable
         if (string.IsNullOrWhiteSpace(Settings.ExecutablePath))
             return;
 
-        if (!InstallTracker.IsRunning(InstallTracker.LoaderId))
+        if (!PolyModInstaller.IsRunning)
             await ReadInstalledPolyModVersionAsync();
 
-        if (Platforms.Current.NeedsWindowsVersion(Settings.ExecutablePath))
+        if (Platform.Current.NeedsWindowsVersion(Settings.ExecutablePath))
             ShowWindowsVersionNeededState();
         else
             ShowReadyControls();
@@ -169,7 +168,7 @@ public sealed class HomeView : ViewBase, IDisposable
     private async Task ReadInstalledPolyModVersionAsync()
     {
         string? executablePath = Settings.ExecutablePath;
-        _installedPolyModVersion = await Task.Run(() => Platforms.Current.GetInstalledPolyModVersion(executablePath));
+        _installedPolyModVersion = await Task.Run(() => Platform.Current.GetInstalledPolyModVersion(executablePath));
     }
 
     private async Task RefreshAsync()
@@ -181,20 +180,20 @@ public sealed class HomeView : ViewBase, IDisposable
         _subtitle.Text = Localization.Get("home.detecting");
         _statusArea.Children.Clear();
 
-        string? executablePath = await Task.Run(() => Platforms.Current.FindGame());
+        string? executablePath = await Task.Run(() => Platform.Current.FindGame());
         Settings.ExecutablePath = executablePath;
         if (cancellationToken.IsCancellationRequested) return;
 
         if (string.IsNullOrWhiteSpace(executablePath))
         {
-            if (Platforms.Current.CanPickGame)
+            if (Platform.Current.CanPickGame)
                 ShowNoFolderState();
             else
                 ShowGameNotInstalledState();
             return;
         }
 
-        if (Platforms.Current.NeedsWindowsVersion(executablePath))
+        if (Platform.Current.NeedsWindowsVersion(executablePath))
         {
             ShowWindowsVersionNeededState();
             return;
@@ -220,29 +219,29 @@ public sealed class HomeView : ViewBase, IDisposable
             new TextBlock { Text = Localization.Get("home.selectFolder"), VerticalAlignment = VerticalAlignment.Center },
             MaterialIconKind.FolderOpenOutline,
             "primary");
-        selectFolder.Click += (_, _) => _ = PickExecutableAsync();
+        selectFolder.Click += (_, _) => _ = PickGameAsync();
         _statusArea.Children.Add(selectFolder);
     }
 
     private void ShowWindowsVersionNeededState()
     {
-        bool isBusy = InstallTracker.IsRunning(InstallTracker.LoaderId);
+        bool isBusy = PolyModInstaller.IsRunning;
         _subtitle.Text = Localization.Get("home.linuxVersion");
         _taglineAction.Text = Localization.Get("home.installPolyMod");
         _statusArea.Children.Clear();
 
-        if (!isBusy && _installError is not null)
-            _statusArea.Children.Add(ViewsHelper.CreateBanner(MaterialIconKind.AlertCircleOutline, _installError));
+        if (!isBusy && PolyModInstaller.Error is not null)
+            _statusArea.Children.Add(UiElements.CreateBanner(MaterialIconKind.AlertCircleOutline, PolyModInstaller.Error));
 
         _statusArea.Children.Add(new TextBlock
         {
-            Text = Localization.Get(_switchedToWindowsVersion ? "home.waitForWindowsVersion" : "home.windowsVersionNeeded"),
+            Text = Localization.Get(PolyModInstaller.SwitchedToWindowsVersion ? "home.waitForWindowsVersion" : "home.windowsVersionNeeded"),
             Foreground = AppTheme.MutedBrush,
             TextAlignment = TextAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
         });
 
-        if (_switchedToWindowsVersion)
+        if (PolyModInstaller.SwitchedToWindowsVersion)
         {
             Button checkAgain = CreateWideButton(
                 new TextBlock { Text = Localization.Get("home.checkAgain"), VerticalAlignment = VerticalAlignment.Center },
@@ -262,7 +261,7 @@ public sealed class HomeView : ViewBase, IDisposable
             MaterialIconKind.Download,
             "primary");
         switchVersion.IsEnabled = !isBusy;
-        switchVersion.Click += (_, _) => _ = SwitchToWindowsVersionAsync(Settings.ExecutablePath!);
+        switchVersion.Click += (_, _) => _ = PolyModInstaller.SwitchToWindowsVersionAsync(Settings.ExecutablePath!);
 
         _progressBar.IsVisible = isBusy;
         ApplyInstallStatus();
@@ -289,7 +288,7 @@ public sealed class HomeView : ViewBase, IDisposable
         try
         {
             string executablePath = Settings.ExecutablePath!;
-            IReadOnlyList<PolyModVersion> allVersions = await Task.Run(() => Platforms.Current.GetCompatibleVersionsAsync(executablePath));
+            IReadOnlyList<PolyModVersion> allVersions = await Task.Run(() => Platform.Current.GetCompatibleVersionsAsync(executablePath));
             await ReadInstalledPolyModVersionAsync();
             if (cancellationToken.IsCancellationRequested) return;
 
@@ -312,10 +311,10 @@ public sealed class HomeView : ViewBase, IDisposable
     {
         Console.WriteLine($"[HomeView] {exception.Message}");
 
-        if (Platforms.Current.IsInstalled(Settings.ExecutablePath))
+        if (Platform.Current.IsPolyModInstalled(Settings.ExecutablePath))
         {
             ShowReadyControls(null);
-            _statusArea.Children.Insert(0, ViewsHelper.CreateBanner(
+            _statusArea.Children.Insert(0, UiElements.CreateBanner(
                 MaterialIconKind.WifiOff,
                 Localization.Get("home.offline"),
                 Localization.Get("home.retry"),
@@ -324,7 +323,7 @@ public sealed class HomeView : ViewBase, IDisposable
         }
 
         _statusArea.Children.Clear();
-        _statusArea.Children.Add(ViewsHelper.CreateBanner(
+        _statusArea.Children.Add(UiElements.CreateBanner(
             MaterialIconKind.WifiOff,
             Localization.Get("home.versionListFailed"),
             Localization.Get("home.retry"),
@@ -342,13 +341,13 @@ public sealed class HomeView : ViewBase, IDisposable
         IReadOnlyList<PolyModVersion>? compatibleVersions = _compatibleVersions;
         _statusArea.Children.Clear();
 
-        bool installed = Platforms.Current.IsInstalled(Settings.ExecutablePath);
-        bool isBusy = InstallTracker.IsRunning(InstallTracker.LoaderId);
-        bool isGameRunning = _gameWatch is not null || Platforms.Current.IsGameRunning(Settings.ExecutablePath);
+        bool installed = Platform.Current.IsPolyModInstalled(Settings.ExecutablePath);
+        bool isBusy = PolyModInstaller.IsRunning;
+        bool isGameRunning = _gameWatch is not null || Platform.Current.IsGameRunning(Settings.ExecutablePath);
         _taglineAction.Text = Localization.Get(installed ? "home.readyToPlay" : "home.installPolyMod");
 
-        if (!isBusy && _installError is not null)
-            _statusArea.Children.Add(ViewsHelper.CreateBanner(MaterialIconKind.AlertCircleOutline, _installError));
+        if (!isBusy && PolyModInstaller.Error is not null)
+            _statusArea.Children.Add(UiElements.CreateBanner(MaterialIconKind.AlertCircleOutline, PolyModInstaller.Error));
 
         if (!installed && !isBusy && compatibleVersions is { Count: 0 })
         {
@@ -376,8 +375,8 @@ public sealed class HomeView : ViewBase, IDisposable
         ApplyInstallStatus();
 
         string primaryText;
-        if (isBusy && _updatingToVersion is not null)
-            primaryText = Localization.Get("home.updating", _updatingToVersion);
+        if (isBusy && PolyModInstaller.UpdatingToVersion is not null)
+            primaryText = Localization.Get("home.updating", PolyModInstaller.UpdatingToVersion);
         else if (isBusy)
             primaryText = Localization.Get(installed ? "home.uninstalling" : "home.installing");
         else if (installed)
@@ -411,18 +410,18 @@ public sealed class HomeView : ViewBase, IDisposable
         uninstallButton.IsEnabled = !isBusy;
 
         PolyModVersion? newerVersion = installed && !isBusy && !isGameRunning && compatibleVersions is not null
-            ? FindNewerPolyModVersion(compatibleVersions, _installedPolyModVersion)
+            ? PolyModVersions.FindNewer(compatibleVersions, _installedPolyModVersion)
             : null;
         if (newerVersion is not null)
-            _statusArea.Children.Add(ViewsHelper.CreateBanner(
+            _statusArea.Children.Add(UiElements.CreateBanner(
                 MaterialIconKind.ArrowUpBoldCircleOutline,
                 Localization.Get("home.polyModUpdate", newerVersion.Version),
                 Localization.Get("home.update"),
-                () => _ = UpdatePolyModAsync(newerVersion)));
+                () => _ = PolyModInstaller.UpdateAsync(Settings.ExecutablePath!, newerVersion)));
 
         if (selectedVersion is not null && _gameVersion is not null
             && VersionComparer.Compare(selectedVersion.PolytopiaVersion, _gameVersion) != 0)
-            _statusArea.Children.Add(ViewsHelper.CreateBanner(
+            _statusArea.Children.Add(UiElements.CreateBanner(
                 MaterialIconKind.AlertOutline,
                 Localization.Get("home.olderGameVersion", selectedVersion.PolytopiaVersion)));
 
@@ -438,37 +437,17 @@ public sealed class HomeView : ViewBase, IDisposable
         {
             string path = Settings.ExecutablePath!;
 
-            if (Platforms.Current.IsInstalled(path))
+            if (Platform.Current.IsPolyModInstalled(path))
             {
-                await LaunchGate.LaunchAsync(path);
+                await GameLauncher.LaunchAsync(path);
                 StartGameWatch();
                 return;
             }
 
-            await InstallSelectedVersionAsync(path);
+            await PolyModInstaller.InstallAsync(path);
         };
 
-        uninstallButton.Click += async (_, _) =>
-        {
-            string path = Settings.ExecutablePath!;
-            _installError = null;
-
-            await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
-            {
-                try
-                {
-                    if (Settings.DeveloperMode)
-                        await Platforms.Current.UninstallPluginOnlyAsync(path);
-                    else
-                        await Platforms.Current.UninstallAsync(path);
-                }
-                catch (Exception exception)
-                {
-                    Console.WriteLine($"[HomeView] Uninstall failed: {exception.Message}");
-                    _installError = Localization.Get("home.uninstallFailed", exception.Message);
-                }
-            });
-        };
+        uninstallButton.Click += (_, _) => _ = PolyModInstaller.UninstallAsync(Settings.ExecutablePath!);
 
         _statusArea.Children.Add(primaryButton);
 
@@ -480,8 +459,8 @@ public sealed class HomeView : ViewBase, IDisposable
                 "outline");
             restartButton.Click += async (_, _) =>
             {
-                await Platforms.Current.StopGameAsync(Settings.ExecutablePath);
-                await LaunchGate.LaunchAsync(Settings.ExecutablePath!);
+                await Platform.Current.StopGameAsync(Settings.ExecutablePath);
+                await GameLauncher.LaunchAsync(Settings.ExecutablePath!);
                 StartGameWatch();
             };
             _statusArea.Children.Add(restartButton);
@@ -503,94 +482,9 @@ public sealed class HomeView : ViewBase, IDisposable
             });
     }
 
-    private static PolyModVersion? FindNewerPolyModVersion(IReadOnlyList<PolyModVersion> versions, string? installedVersion)
-    {
-        if (installedVersion is null)
-            return null;
-
-        PolyModVersion? newest = null;
-        foreach (PolyModVersion version in versions)
-        {
-            if (VersionComparer.Compare(version.Version, installedVersion) <= 0)
-                continue;
-
-            if (newest is null || VersionComparer.Compare(version.Version, newest.Version) > 0)
-                newest = version;
-        }
-
-        return newest;
-    }
-
-    private static async Task UpdatePolyModAsync(PolyModVersion version)
-    {
-        Settings.SelectedPolyModVersion = version.Version;
-        _updatingToVersion = version.Version;
-
-        try
-        {
-            await InstallSelectedVersionAsync(Settings.ExecutablePath!);
-        }
-        finally
-        {
-            _updatingToVersion = null;
-        }
-    }
-
-    private static Task InstallSelectedVersionAsync(string path)
-    {
-        return RunInstallAsync(async progress =>
-        {
-            if (Settings.DeveloperMode)
-                await Platforms.Current.InstallPluginOnlyAsync(path, progress);
-            else
-                await Platforms.Current.InstallAsync(path, progress);
-        });
-    }
-
-    private static Task SwitchToWindowsVersionAsync(string path)
-    {
-        return RunInstallAsync(async progress =>
-        {
-            await Platforms.Current.SwitchToWindowsVersionAsync(path, progress);
-            _switchedToWindowsVersion = true;
-        });
-    }
-
-    private static async Task RunInstallAsync(Func<IProgress<InstallProgress>, Task> install)
-    {
-        _installError = null;
-        _installStatus = null;
-
-        Progress<InstallProgress> progress = new(status =>
-        {
-            if (!InstallTracker.IsRunning(InstallTracker.LoaderId))
-                return;
-
-            _installStatus = status;
-            InstallStatusChanged?.Invoke();
-        });
-
-        await InstallTracker.RunAsync(InstallTracker.LoaderId, async () =>
-        {
-            try
-            {
-                await install(progress);
-            }
-            catch (Exception exception)
-            {
-                Console.WriteLine($"[HomeView] Install failed: {exception.Message}");
-                _installError = Localization.Get("home.installFailed", exception.Message);
-            }
-            finally
-            {
-                _installStatus = null;
-            }
-        });
-    }
-
     private void ApplyInstallStatus()
     {
-        InstallProgress? status = InstallTracker.IsRunning(InstallTracker.LoaderId) ? _installStatus : null;
+        InstallProgress? status = PolyModInstaller.Status;
 
         _progressBar.IsIndeterminate = status?.Fraction is null;
         _progressBar.Value = status?.Fraction ?? 0;
@@ -606,7 +500,7 @@ public sealed class HomeView : ViewBase, IDisposable
             Spacing = 8,
             Children =
             {
-                ViewsHelper.CreateIcon(MaterialIconKind.SourceBranch, 15, AppTheme.MutedBrush),
+                UiElements.CreateIcon(MaterialIconKind.SourceBranch, 15, AppTheme.MutedBrush),
                 new TextBlock { Text = Localization.Get("home.version"), FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center },
             },
         };
@@ -640,7 +534,7 @@ public sealed class HomeView : ViewBase, IDisposable
                 HorizontalAlignment = HorizontalAlignment.Center,
                 Children =
                 {
-                    ViewsHelper.CreateIcon(icon, 16, styleClass == "primary" ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush),
+                    UiElements.CreateIcon(icon, 16, styleClass == "primary" ? AppTheme.PrimaryContentBrush : AppTheme.BaseContentBrush),
                     label,
                 },
             },
@@ -651,39 +545,17 @@ public sealed class HomeView : ViewBase, IDisposable
         };
     }
 
-    private async Task PickExecutableAsync()
+    private async Task PickGameAsync()
     {
-        Window? window = (Avalonia.Application.Current?.ApplicationLifetime as Avalonia.Controls.ApplicationLifetimes.IClassicDesktopStyleApplicationLifetime)?.MainWindow;
-        if (window is null) return;
-
-        IReadOnlyList<IStorageFile> files = await window.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-        {
-            Title = Localization.Get("home.selectFolder"),
-            AllowMultiple = false,
-            FileTypeFilter = new[]
-            {
-                new FilePickerFileType(Platforms.Current.ExecutableFilterName)
-                {
-                    Patterns = Platforms.Current.ExecutableExtensions
-                        .Select(extension => string.IsNullOrEmpty(extension) ? "*" : $"*.{extension}")
-                        .ToArray(),
-                }
-            }
-        });
-
-        IStorageFile? file = files.Count > 0 ? files[0] : null;
-        if (file is null) return;
-
-        Settings.ExecutablePath = file.Path.LocalPath;
-        LaunchGate.Disarm();
-        _ = RefreshAsync();
+        if (await GameFilePicker.PickAsync(Localization.Get("home.selectFolder")))
+            await RefreshAsync();
     }
 
     private static async Task<string?> TryGetInstalledVersionAsync(string executablePath, CancellationToken cancellationToken)
     {
         try
         {
-            return await Platforms.Current.GetInstalledGameVersionAsync(executablePath);
+            return await Platform.Current.GetGameVersionAsync(executablePath);
         }
         catch (OperationCanceledException)
         {

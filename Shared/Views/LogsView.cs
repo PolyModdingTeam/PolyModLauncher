@@ -9,6 +9,9 @@ using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using Material.Icons;
 using PolyModLauncher.Core;
+using PolyModLauncher.Game;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.UI;
 
 namespace PolyModLauncher.Views;
 
@@ -51,8 +54,8 @@ public sealed class LogsView : ViewBase
 
     public LogsView(Navigator navigator) : base(navigator)
     {
-        _copyButton = ViewsHelper.CreateButton(Localization.Get("logs.copy"), () => _ = CopyAsync());
-        _saveButton = ViewsHelper.CreateButton(Localization.Get("logs.saveAll"), () => _ = SaveAllAsync(), "primary");
+        _copyButton = UiElements.CreateButton(Localization.Get("logs.copy"), () => _ = CopyAsync());
+        _saveButton = UiElements.CreateButton(Localization.Get("logs.saveAll"), () => _ = SaveAllAsync(), "primary");
         _picker.SelectionChanged += (_, _) => _ = ShowSelectedLogAsync();
     }
 
@@ -64,7 +67,7 @@ public sealed class LogsView : ViewBase
             Spacing = 10,
             Children =
             {
-                ViewsHelper.CreateIcon(MaterialIconKind.TextBoxOutline, 28, AppTheme.PrimaryBrush),
+                UiElements.CreateIcon(MaterialIconKind.TextBoxOutline, 28, AppTheme.PrimaryBrush),
                 new TextBlock { Text = Localization.Get("logs.title"), Classes = { "page-title" } },
             },
         };
@@ -72,8 +75,8 @@ public sealed class LogsView : ViewBase
         WrapPanel buttons = new();
         AddButton(buttons, _saveButton);
         AddButton(buttons, _copyButton);
-        AddButton(buttons, ViewsHelper.CreateButton(Localization.Get("logs.refresh"), () => _ = RefreshAsync()));
-        AddButton(buttons, ViewsHelper.CreateButton(Localization.Get("logs.back"), () => Nav.GoBack()));
+        AddButton(buttons, UiElements.CreateButton(Localization.Get("logs.refresh"), () => _ = RefreshAsync()));
+        AddButton(buttons, UiElements.CreateButton(Localization.Get("logs.back"), () => Nav.GoBack()));
 
         StackPanel controls = new()
         {
@@ -82,7 +85,7 @@ public sealed class LogsView : ViewBase
             Children = { title, _picker, buttons, _status },
         };
 
-        _logScroller.Content = Platforms.Current.IsMobile ? _logLines : _logText;
+        _logScroller.Content = Platform.Current.IsMobile ? _logLines : _logText;
         Border logCard = new() { Child = _logScroller, Padding = new Thickness(12), Classes = { "card" } };
 
         Grid page = new()
@@ -127,7 +130,7 @@ public sealed class LogsView : ViewBase
 
         try
         {
-            _logs = await LogFiles.FindAsync(Settings.ExecutablePath);
+            _logs = await GameLogs.FindAsync(Settings.ExecutablePath);
         }
         catch (Exception exception)
         {
@@ -157,7 +160,7 @@ public sealed class LogsView : ViewBase
 
     private void ShowLines(List<string> lines)
     {
-        if (Platforms.Current.IsMobile)
+        if (Platform.Current.IsMobile)
             _logLines.ItemsSource = lines;
         else
             _logText.Text = string.Join('\n', lines);
@@ -170,7 +173,7 @@ public sealed class LogsView : ViewBase
 
         try
         {
-            string text = await LogFiles.ReadAsync(log);
+            string text = await GameLogs.ReadAsync(log);
             string[] lines = text.TrimEnd().Split('\n');
 
             ShowLines(lines.TakeLast(MaxVisibleLines).Select(line => line.TrimEnd('\r')).ToList());
@@ -194,7 +197,7 @@ public sealed class LogsView : ViewBase
 
         try
         {
-            await clipboard.SetTextAsync(await LogFiles.ReadAsync(log));
+            await clipboard.SetTextAsync(await GameLogs.ReadAsync(log));
             _status.Text = Localization.Get("logs.copied", log);
         }
         catch (Exception exception)
@@ -222,7 +225,7 @@ public sealed class LogsView : ViewBase
             if (file is null)
                 return;
 
-            byte[] zipBytes = await LogFiles.CreateZipAsync(_logs);
+            byte[] zipBytes = await GameLogs.CreateZipAsync(_logs);
             using Stream target = await file.OpenWriteAsync();
             await target.WriteAsync(zipBytes);
 

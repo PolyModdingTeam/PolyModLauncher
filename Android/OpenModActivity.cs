@@ -1,5 +1,5 @@
 using Android.Content;
-using PolyModLauncher.Core;
+using PolyModLauncher.Mods;
 
 namespace PolyModLauncher;
 

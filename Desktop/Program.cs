@@ -1,5 +1,8 @@
 using Avalonia;
 using PolyModLauncher.Core;
+using PolyModLauncher.Mods;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.Updates;
 
 namespace PolyModLauncher;
 
@@ -19,8 +22,11 @@ internal static class Program
             if (modPath is not null)
                 OpenedModFiles.Add(File.ReadAllBytes(modPath));
 
-            DesktopPlatform.DeleteReplacedFiles();
-            DesktopPlatformConfiguration.Configure();
+            LauncherUpdater.DeleteReplacedFiles();
+            Platform.Configure(CreatePlatform());
+            if (OperatingSystem.IsWindows())
+                ModFileType.Register();
+
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
         }
         catch (Exception exception)
@@ -28,6 +34,16 @@ internal static class Program
             LogCrash(exception);
             throw;
         }
+    }
+
+    private static DesktopPlatform CreatePlatform()
+    {
+        if (OperatingSystem.IsWindows())
+            return new WindowsPlatform();
+        if (OperatingSystem.IsLinux())
+            return new LinuxPlatform();
+
+        throw new PlatformNotSupportedException("Only Windows and Linux desktop hosts are supported.");
     }
 
     private static bool IsHandledByRunningLauncher(string? modPath)
@@ -39,24 +55,15 @@ internal static class Program
         return !isFirstLauncher && modPath is not null && ModFilePipe.TrySend(modPath);
     }
 
-    public static string CrashLogPath
-    {
-        get
-        {
-            return Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "PolyModLauncher", "crash.log");
-        }
-    }
-
     private static void LogCrash(Exception? exception)
     {
         if (exception is null) return;
 
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(CrashLogPath)!);
-            File.AppendAllText(CrashLogPath, $"{DateTime.Now:u}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
+            Directory.CreateDirectory(LauncherFolders.Data);
+            string crashLogPath = Path.Combine(LauncherFolders.Data, "crash.log");
+            File.AppendAllText(crashLogPath, $"{DateTime.Now:u}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}");
         }
         catch
         {

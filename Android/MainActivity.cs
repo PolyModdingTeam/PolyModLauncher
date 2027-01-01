@@ -1,7 +1,8 @@
 using Android.Content.PM;
 using AndroidX.Core.View;
 using Avalonia.Android;
-using PolyModLauncher.Core;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.UI;
 
 namespace PolyModLauncher;
 
@@ -20,7 +21,7 @@ public sealed class MainActivity : AvaloniaMainActivity<App>
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create);
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.Create);
 
-        AndroidPlatformConfiguration.Configure();
+        Platform.Configure(new AndroidPlatform());
         base.OnCreate(savedInstanceState);
 
         AppTheme.Changed += UpdateSystemBarIcons;

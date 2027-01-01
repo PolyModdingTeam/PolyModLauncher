@@ -4,6 +4,8 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using PolyModLauncher.Core;
 using PolyModLauncher.Net;
+using PolyModLauncher.UI;
+using PolyModLauncher.Views.Components;
 
 namespace PolyModLauncher.Views;
 
@@ -48,13 +50,13 @@ public sealed class AccountView : ViewBase
 
     private Control BuildAccountPage()
     {
-        AuthSession.MeResponse? account = App.Session.Me;
+        MeResponse? account = App.Session.Me;
         string username = account?.Username ?? Localization.Get("account.defaultName");
         string plan = string.IsNullOrWhiteSpace(account?.Plan) ? Localization.Get("account.defaultPlan") : account.Plan;
         string role = string.IsNullOrWhiteSpace(account?.Role) ? Localization.Get("account.defaultRole") : account.Role;
 
         Image avatar = new() { Width = 54, Height = 54, Stretch = Stretch.UniformToFill };
-        ViewsHelper.FetchImage(avatar, account?.IconUrl);
+        RemoteImages.Show(avatar, account?.Icon);
 
         StackPanel profile = new()
         {
@@ -87,7 +89,7 @@ public sealed class AccountView : ViewBase
             },
         };
 
-        Button signOutButton = ViewsHelper.CreateButton(Localization.Get("account.signOut"), () => _ = SignOutAsync(), "danger");
+        Button signOutButton = UiElements.CreateButton(Localization.Get("account.signOut"), () => _ = SignOutAsync(), "danger");
         signOutButton.HorizontalAlignment = HorizontalAlignment.Stretch;
         signOutButton.HorizontalContentAlignment = HorizontalAlignment.Center;
 
@@ -134,7 +136,7 @@ public sealed class AccountView : ViewBase
             HorizontalAlignment = HorizontalAlignment.Center,
         };
 
-        Border card = ViewsHelper.CreateCard(new Control[] { body });
+        Border card = UiElements.CreateCard(new Control[] { body });
         card.Padding = new Thickness(24);
 
         return new StackPanel

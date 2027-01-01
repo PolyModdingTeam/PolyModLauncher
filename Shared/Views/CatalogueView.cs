@@ -8,7 +8,13 @@ using Avalonia.VisualTree;
 using Material.Icons;
 using Material.Icons.Avalonia;
 using PolyModLauncher.Core;
+using PolyModLauncher.Game;
+using PolyModLauncher.Installation;
+using PolyModLauncher.Mods;
 using PolyModLauncher.Net;
+using PolyModLauncher.Platforms;
+using PolyModLauncher.UI;
+using PolyModLauncher.Views.Components;
 
 namespace PolyModLauncher.Views;
 
@@ -54,7 +60,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
         {
             MaxWidth = 1180,
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = ViewsHelper.PageMargin,
+            Margin = UiElements.PageMargin,
             Spacing = 16,
         };
 
@@ -64,7 +70,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
             Spacing = 10,
             Children =
             {
-                ViewsHelper.CreateIcon(MaterialIconKind.Puzzle, 26, AppTheme.PrimaryBrush),
+                UiElements.CreateIcon(MaterialIconKind.Puzzle, 26, AppTheme.PrimaryBrush),
                 new TextBlock { Text = Localization.Get("mods.catalogue"), FontSize = 22, FontWeight = FontWeight.Bold },
             },
         };
@@ -87,7 +93,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
     private static Panel CreateGrid()
     {
-        if (Platforms.Current.IsMobile)
+        if (Platform.Current.IsMobile)
             return new StackPanel { Spacing = 12 };
 
         return new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center };
@@ -123,7 +129,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
         ToggleButton MakeSortIcon(SortMode mode, MaterialIconKind icon)
         {
-            MaterialIcon glyph = ViewsHelper.CreateIcon(icon, 16, AppTheme.MutedBrush);
+            MaterialIcon glyph = UiElements.CreateIcon(icon, 16, AppTheme.MutedBrush);
             ToggleButton button = new() { Content = glyph, Classes = { "icon-chip" } };
             button.Click += (_, _) => SetSort(mode);
             _sortButtons.Add((mode, button, glyph));
@@ -154,12 +160,12 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
         UpdateSortButtons();
 
-        if (Platforms.Current.IsMobile)
+        if (Platform.Current.IsMobile)
         {
             _searchBox.Width = double.NaN;
             _searchBox.HorizontalAlignment = HorizontalAlignment.Stretch;
             _searchBox.Margin = new Thickness(0);
-            return new StackPanel { Spacing = 12, Children = { _searchBox, ViewsHelper.CreateHorizontalScroller(sortRow) } };
+            return new StackPanel { Spacing = 12, Children = { _searchBox, UiElements.CreateHorizontalScroller(sortRow) } };
         }
 
         Grid grid = new() { ColumnDefinitions = new ColumnDefinitions("*, Auto"), VerticalAlignment = VerticalAlignment.Center };
@@ -178,13 +184,13 @@ public sealed class CatalogueView : ViewBase, IDisposable
             Spacing = 8,
             Children =
             {
-                ViewsHelper.CreateIcon(MaterialIconKind.TagOutline, 14, AppTheme.MutedBrush),
+                UiElements.CreateIcon(MaterialIconKind.TagOutline, 14, AppTheme.MutedBrush),
                 new TextBlock { Text = Localization.Get("mods.filter"), Foreground = AppTheme.MutedBrush, VerticalAlignment = VerticalAlignment.Center },
                 _tagFilters,
             },
         };
         RebuildTagFilters();
-        return Platforms.Current.IsMobile ? ViewsHelper.CreateHorizontalScroller(row) : row;
+        return Platform.Current.IsMobile ? UiElements.CreateHorizontalScroller(row) : row;
     }
 
     private void RebuildTagFilters()
@@ -303,10 +309,10 @@ public sealed class CatalogueView : ViewBase, IDisposable
         int requestedPage = _page;
         string cacheKey = $"{search}|{sort}|{_selectedTag}|{requestedPage}";
 
-        _gameVersion = await ModCompatibility.ReadGameVersionAsync();
+        _gameVersion = await GameVersion.ReadAsync();
         if (cancellationToken.IsCancellationRequested) return;
 
-        ModsReponse? cached = CatalogueCache.Get(cacheKey);
+        ModsResponse? cached = CatalogueCache.Get(cacheKey);
         if (cached is not null)
             ShowCatalogue(cached, requestedPage);
         else
@@ -315,7 +321,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
         try
         {
             Task<Dictionary<string, string?>> readingInstalled = ReadInstalledVersionsAsync();
-            ModsReponse? catalogue = await BackendApi.GetModsAsync(
+            ModsResponse? catalogue = await BackendApi.GetModsAsync(
                 App.Backend, search, requestedPage, sort, _selectedTag, cancellationToken);
             _installedVersions = await readingInstalled;
             if (cancellationToken.IsCancellationRequested) return;
@@ -362,8 +368,8 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
         try
         {
-            foreach (InstalledArchive archive in await InstalledMods.ReadAsync(Settings.ExecutablePath))
-                versions[archive.Id] = archive.Version;
+            foreach (InstalledMod installedMod in await InstalledMods.ReadAsync(Settings.ExecutablePath))
+                versions[installedMod.Id] = installedMod.Version;
         }
         catch (Exception exception)
         {
@@ -373,7 +379,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
         return versions;
     }
 
-    private void ShowCatalogue(ModsReponse? catalogue, int requestedPage)
+    private void ShowCatalogue(ModsResponse? catalogue, int requestedPage)
     {
         _currentPageMods = catalogue?.Mods ?? new List<Mod>();
         RenderGrid();
@@ -413,7 +419,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
             else
                 _grid.Children.Add(card);
 
-            await ViewsHelper.LetScreenUpdateAsync();
+            await UiElements.LetScreenUpdateAsync();
             if (thisRender != _renderCount)
                 return;
         }
@@ -442,7 +448,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
 
     private Border CreateModCard(Mod mod)
     {
-        bool isMobile = Platforms.Current.IsMobile;
+        bool isMobile = Platform.Current.IsMobile;
 
         Image previewImage = new()
         {
@@ -451,7 +457,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
             HorizontalAlignment = HorizontalAlignment.Stretch,
             Stretch = Stretch.UniformToFill,
         };
-        ViewsHelper.FetchImage(previewImage, mod.PreviewUrl, PreviewSize);
+        RemoteImages.Show(previewImage, mod.PreviewUrl, PreviewSize);
 
         StackPanel authorRow = new()
         {
@@ -463,13 +469,13 @@ public sealed class CatalogueView : ViewBase, IDisposable
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = 4,
-                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.AccountCircleOutline, 14, AppTheme.MutedBrush), new TextBlock { Text = DescribeAuthors(mod), Foreground = AppTheme.MutedBrush, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = isMobile ? 110 : 170 } },
+                    Children = { UiElements.CreateIcon(MaterialIconKind.AccountCircleOutline, 14, AppTheme.MutedBrush), new TextBlock { Text = DescribeAuthors(mod), Foreground = AppTheme.MutedBrush, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, MaxWidth = isMobile ? 110 : 170 } },
                 },
                 new StackPanel
                 {
                     Orientation = Orientation.Horizontal,
                     Spacing = 4,
-                    Children = { ViewsHelper.CreateIcon(MaterialIconKind.Download, 14, AppTheme.MutedBrush), new TextBlock { Text = mod.DownloadsCount.ToString(CultureInfo.CurrentCulture), Foreground = AppTheme.MutedBrush, FontSize = 12 } },
+                    Children = { UiElements.CreateIcon(MaterialIconKind.Download, 14, AppTheme.MutedBrush), new TextBlock { Text = mod.DownloadsCount.ToString(CultureInfo.CurrentCulture), Foreground = AppTheme.MutedBrush, FontSize = 12 } },
                 },
             },
         };
@@ -490,7 +496,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
                     MaxLines = 2,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                 },
-                ViewsHelper.CreateTagRow(mod.Tags),
+                UiElements.CreateTagRow(mod.Tags),
             },
         };
 
@@ -505,7 +511,7 @@ public sealed class CatalogueView : ViewBase, IDisposable
         if (_installMessages.TryGetValue(mod.Id, out string? message))
             content.Children.Add(new TextBlock { Text = message, Foreground = AppTheme.MutedBrush, FontSize = 12, TextWrapping = TextWrapping.Wrap });
 
-        Border card = ViewsHelper.CreateCard(new Control[] { content }, isMobile ? double.NaN : 300);
+        Border card = UiElements.CreateCard(new Control[] { content }, isMobile ? double.NaN : 300);
         card.Margin = new Thickness(isMobile ? 0 : 6);
         card.Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand);
         card.Tapped += (_, args) =>
